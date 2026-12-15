@@ -1,26 +1,56 @@
 # NewDrunkeryRealtime
 
-沙漠题材的合作料理肉鸽游戏，融合实时料理经营、战斗采集和局内成长。目前处于可玩 Demo 的系统整合与体验测试阶段。
+沙漠题材的实时料理经营与战斗肉鸽游戏，融合食材采集、厨房生产、客人服务和局内成长。合作玩法是设计方向；当前可玩 Demo 主要围绕单人流程、设施交互和经营节奏进行测试。
+
+当前项目使用 **Godot 4.8 Stable（Steam）**，默认采用 **Forward+** 渲染。说明更新于 **2026-12-15**。
 
 ## 当前内容
 
-- 料理区与战斗区，以及食材采集、加工、组合、装盘、上菜和盘子清洗流程。
-- 普通、精英和 BOSS 特殊客人；精英与 BOSS 客人逐道点单，甜品可额外招待。
-- 声望、金币、经验、技能、祝福、全局强化和随机负面效果。
-- 三个小 BOSS、最终 BOSS，以及对应机制、特殊食材与料理。
-- 夜间 NPC 事件、设施商店、设施图鉴与基础音乐音效。
+- 七日经营流程，包含夜间规划、白天备菜与营业，以及第四日、最终日的 BOSS 宴会。
+- 料理区、三个常规战斗区和 BOSS 战斗区；支持采集、狩猎、切、烤、磨、酿酒、组合、装盘、上菜及清洗盘子。
+- 酒水、小菜、主菜和甜品，以及初级、中级、高级配方与独立的 BOSS 料理。菜单、图鉴可查看配方和基础金币、经验收益。
+- 每日菜谱解锁、自定义营业菜单、“有味”菜单奖励，以及帮助提前备菜的“今日热菜”。
+- 普通客人、逐道点单的精英客人和共享耐心的 BOSS 团体客人；支持额外招待甜品。
+- 池饱饱的“幸运骰子”被动、冲刺、小技能、大技能，以及通用和角色专属祝福；一局最多获得一个终极祝福。
+- 可搬运设施、履带运输与自动投料、自动上菜、微型传送门、培养皿、火神炉等设施，以及按设施分类的专属强化。
+- 夜间 NPC 事件、设施商店、图鉴、说明书、祝福与效果查看、可自定义按键和音乐音效。
+- 合并为连续流程的教学关卡，以及可从主菜单直接进入的 BOSS 宴会测试。
 
-当前优先测试逐道点单、接单与上菜、剩余道数和耐心值，以及二级菜单、图鉴、商店、事件与升级界面的字体和布局。合作玩法的完整联机能力尚未在此说明中验收。
+### 菜单与备菜
 
-当前采用正常时长：每天 **60 秒备菜**，普通日 **180 秒营业**，BOSS 日 **260 秒营业**；BOSS 特殊客人的收尾流程保留。
+第一日使用固定菜单，后续每日营业结束按规则解锁新菜谱。玩家从本局已解锁的菜品中搭配 **3 道酒水、2 道小菜、2 道主菜**，并可选 **1 道甜品**；随天数推进，菜单需要满足相应的中高级菜品要求。
+
+“有味”根据菜单涉及的食材种类和菜品等级提供奖励；最终日的菜单挑战还影响上菜能量获取和魔力自然恢复。BOSS 指定菜品会在菜单中显示锁定标识。
+
+前两日选出 2 道热门菜品，第三日起选出 3 道。同等级内，热门菜品的点单权重提高。白天开始时先展示热门卡片约 2 秒，再缩小至左下角：常驻版仅保留“今日热菜”标题、菜品图标及完整配方，方便备菜。甜品配方另在右上方常驻显示。
+
+### 营业与 BOSS 宴会
+
+普通营业结束后进入收尾：未点单客人离店，已点单客人继续等待，耐心流失逐渐加快。每次成功上菜即可获得该道菜的金币和经验。
+
+BOSS 宴会入场时有独立转场，普通客人退场，后续普通来客停止；右侧营业时间条切换为整场宴会的共享耐心倒计时。
+
+| 宴会 | 客人数 | 菜品总数 | 初始共享耐心 |
+| --- | --- | --- | --- |
+| 第四日 | 3 位 | 7 道 | 300 秒 |
+| 第七日 | 5 位 | 10 道 | 420 秒 |
+
+各桌独立推进订单，主宾的专属料理无需等待随从完成。全部订单完成后宴会结束。团体客人拒绝冰水，可以接受甜品，所有耐心恢复效果仅发挥正常效果的 20%。
+
+### 设施与成长
+
+玩家可以调整厨房动线，通过履带连接运输路线。履带购买“自动交互”强化后，出口可向合法设施投入物品，或向出口对准的客人桌上菜。脏盘子会占用餐桌，玩家可以叠拿后集中清洗。
+
+商店强化按设施分类，仅显示当前已拥有设施的相关项目。角色与祝福、设施专属强化、夜间事件共同构成本局的成长选择。
 
 ## 运行
 
-使用 **Godot 4.7**；当前本机已验证版本为 **4.7.2 Steam**。项目默认使用 Forward+ 渲染。
+使用 **Godot 4.8 Stable**。当前本机版本为 `4.8.stable.steam.6b1d9928d`，项目配置声明 Godot 4.8。
 
 1. 克隆仓库，在 Godot 项目管理器中导入 `NewDrunkeryRealtime/project.godot`。
 2. 首次打开时等待 Godot 导入素材。
-3. 按 F6 可运行当前场景；按 F5 运行项目，从标题界面开始。
+3. 按 **F5** 运行项目，从主菜单选择“开始”进入正常流程，或选择“教学模式”。主场景为 `Scenes/Main/game_start.tscn`。
+4. 开始营业前，面对空组合台按 **K** 打开菜单；菜单界面会显示“开始营业”及 **L** 按键提示。
 
 Windows PowerShell 命令行启动示例（按本机安装位置修改 `$godotExe`）：
 
@@ -35,47 +65,53 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 & $godotExe --path .\NewDrunkeryRealtime --rendering-method gl_compatibility
 ```
 
-沙宴巨蜥测试入口：
+### 游戏内 BOSS 测试
 
-```powershell
-& $godotExe --path .\NewDrunkeryRealtime --rendering-method gl_compatibility -- --test-monitor
-```
+在主菜单选择 **“BOSS测试”**，再选择第四日或第七日宴会，即可直接体验群体客人入场和上菜流程。
 
-启动前确认只保留一个 `NewDrunkeryRealtime (DEBUG)` 实例，避免音乐叠加。已有 `NewDrunkeryRealtime/试玩沙宴巨蜥.cmd` 也可启动测试，但其中的引擎路径为本机固定路径。
+- 测试提供 1000 金币、各普通食材 30 份，并包含一道甜品。
+- 两份对应的 BOSS 专属食材放在出生点右侧，可以直接拾取。
+- 测试暂停战斗与地图干扰，集中检验宴会服务。
+- 屏幕下方可“重新测试”或“返回主菜单”。
+
+这些物资和跳日设置仅作用于测试入口；正常游戏仍从第一日、100 金币开始。
 
 ## 基本操作
 
 | 按键 | 功能 |
 | --- | --- |
-| WASD / 方向键 | 移动 |
-| J | 拾取 / 放下 |
-| K | 交互 |
-| L | 攻击 |
-| 空格 | 冲刺 |
+| WASD | 移动；菜单中也可使用方向键导航 |
+| J | 拾取 / 放下 / 上菜 / 清洗 |
+| K | 交互 / 加工 / 搬运设施；面对空组合台查看菜单；菜单中返回 |
+| L | 轻攻击，按住蓄力重攻击；搬运时转向；菜单中开始营业或刷新 |
+| 空格 | 游戏中冲刺；菜单中选择 / 确认 |
 | U / I | 小技能 / 大招 |
-| Tab | 切换订单显示 |
-| Esc | 暂停菜单（含图鉴） |
+| Tab | 收展订单；支持的界面中切换简述 / 详细说明 |
+| Q / E | 订单超宽时逐个滑动；菜单中切换分类 |
+| Esc | 暂停 / 返回，可进入设置等页面 |
 
-具体设施操作以游戏内提示为准。
+以上为默认绑定，可在主菜单或暂停菜单的设置中自定义。具体设施操作以游戏内提示为准。
 
 ## 验证
 
-项目提供独立的 Godot 验证脚本。在仓库根目录运行，例如：
+项目在 `tools/` 中提供独立的 Godot 验证脚本。在仓库根目录运行，例如：
 
 ```powershell
-& $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_customer_orders.gd
-& $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_elite_customers_and_desserts.gd
-& $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_order_flow.gd
-& $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_order_target_sync.gd
+& $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_banquet_and_popular.gd
+& $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_popular_recipe_hud.gd
+& $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_boss_playtest_panel.gd
+& $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_daily_menu_planner.gd
+& $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_facility_item_inputs.gd
 ```
 
-这四项订单回归在首次入库准备时已通过。自动检查不替代实际游玩的体验、字体与布局验收。其余专项脚本见 `NewDrunkeryRealtime/tools/`。
+这些脚本分别覆盖宴会与热门点单、配方 HUD、游戏内测试入口、菜单规划和设施投料。其他脚本还覆盖履带、碰撞、教学、技能、祝福和经济等机制。自动检查之外，仍需实际游玩检验节奏、布局和操作体验。
 
 ## 目录
 
 ```text
 NewDrunkeryRealtime/
   project.godot   Godot 项目配置
+  README.md      项目内快速启动说明
   Scripts/       游戏逻辑与界面脚本
   Scenes/        场景
   ArtResource/   美术资源
