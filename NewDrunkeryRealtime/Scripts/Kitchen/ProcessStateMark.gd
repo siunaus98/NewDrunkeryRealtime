@@ -47,6 +47,8 @@ func set_item_data(new_item_id: StringName, state: StringName, data: Dictionary,
 		count_label.text = str(int(payload.get("servings", 0)))
 	elif item_id == TestItemDefs.PLATE_ID:
 		count_label.text = "%d/6" % Array(payload.get("items", [])).size()
+	elif item_id == TestItemDefs.DIRTY_PLATE_ID:
+		count_label.text = str(preload("res://Scripts/Kitchen/CarryItemRules.gd").dirty_plate_count(payload))
 	queue_redraw()
 
 func _ready() -> void:

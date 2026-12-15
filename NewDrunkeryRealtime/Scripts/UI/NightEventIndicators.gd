@@ -72,7 +72,8 @@ func _create_card(id: StringName) -> Control:
 	var label: Label = Label.new()
 	label.position = Vector2(64, 8)
 	label.size = Vector2(132, 60)
-	label.text = "%s\n! 可交谈" % Defs.TITLES[id]
+	label.text = "!"
+	label.tooltip_text = String(Defs.TITLES[id])
 	label.add_theme_font_size_override("font_size", 22)
 	label.add_theme_color_override("font_color", Color("ffe1a0"))
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE

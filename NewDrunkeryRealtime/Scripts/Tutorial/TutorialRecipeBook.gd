@@ -1,4 +1,5 @@
 extends StaticBody2D
+var key_hint: Label
 
 func _ready() -> void:
 	add_to_group("pickup_drop_targets")
@@ -10,7 +11,9 @@ func _ready() -> void:
 	shape.shape = rectangle
 	add_child(shape)
 	var label := Label.new()
-	label.text = "菜谱书 · K"
+	key_hint = label
+	label.text = preload("res://Scripts/Input/GameKeys.gd").text("菜谱书 · K")
+	preload("res://Scripts/Input/GameKeys.gd").manager().bindings_changed.connect(_refresh_keys)
 	label.position = Vector2(-90, 45)
 	label.size = Vector2(180, 32)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -25,6 +28,9 @@ func _draw() -> void:
 	for side in [-1, 1]:
 		for row in range(4):
 			draw_line(Vector2(side * 10, -29 + row * 14), Vector2(side * 44, -29 + row * 14), Color("a47c4c"), 3)
+
+func _refresh_keys() -> void:
+	key_hint.text = preload("res://Scripts/Input/GameKeys.gd").text("菜谱书 · K")
 
 func _page_style(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()

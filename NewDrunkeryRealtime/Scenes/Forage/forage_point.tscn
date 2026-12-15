@@ -1,31 +1,33 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://bmnyxvhlu3l7f"]
 
-[ext_resource type="Script" path="res://Scripts/Forage/ForagePoint.gd" id="1_forage_point"]
+[ext_resource type="Script" uid="uid://cujvmoyqx5htf" path="res://Scripts/Forage/ForagePoint.gd" id="1_forage_point"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_forage"]
 radius = 42.0
 
-[node name="ForagePoint" type="StaticBody2D"]
+[node name="ForagePoint" type="StaticBody2D" unique_id=1517897953]
 collision_layer = 4
 collision_mask = 0
 script = ExtResource("1_forage_point")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=132994963]
 position = Vector2(0, -10)
 shape = SubResource("CircleShape2D_forage")
 
-[node name="NameLabel" type="Label" parent="."]
+[node name="NameLabel" type="Label" parent="." unique_id=1170404373]
 offset_left = -72.0
 offset_top = -86.0
 offset_right = 72.0
 offset_bottom = -62.0
-horizontal_alignment = 1
 theme_override_font_sizes/font_size = 18
+text = "采集点"
+horizontal_alignment = 1
 
-[node name="PromptLabel" type="Label" parent="."]
+[node name="PromptLabel" type="Label" parent="." unique_id=488386961]
 offset_left = -90.0
 offset_top = 36.0
 offset_right = 90.0
 offset_bottom = 60.0
-horizontal_alignment = 1
 theme_override_font_sizes/font_size = 15
+text = "按住 K 搜寻"
+horizontal_alignment = 1

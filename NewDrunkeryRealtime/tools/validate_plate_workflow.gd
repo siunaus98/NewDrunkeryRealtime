@@ -36,6 +36,7 @@ func _test_assembly_and_delivery() -> void:
 	var assembly: Node2D = main.get_node("AssemblyStation")
 	var table: Node = main.get_node("PrepTableA")
 	assembly.reset_state()
+	assembly.clean_plates = 0 # Explicitly cover fallback when preloaded plates run out.
 	table.reset_state()
 	_focus(assembly)
 	for i in range(2):
@@ -100,7 +101,7 @@ func _test_assembly_and_delivery() -> void:
 	_check(assembly.stored_items.size() == 1 and assembly.stored_items[0].item_id == Items.DRINK_DOUBLE_FERMENT_ID, "Drink recipe assembles empty-handed.")
 	_hold(Items.PLATE_ID)
 	player._handle_pickup_drop()
-	_check(player.get_held_item_id() == Items.PLATE_ID and assembly.stored_items.size() == 1, "A plate cannot collect a finished drink.")
+	_check(not player.is_holding_item() and assembly.clean_plates == 4 and assembly.stored_items.size() == 1, "A plate is stored separately while a finished drink stays put.")
 	player.clear_held_item()
 	player._handle_pickup_drop()
 	_check(player.get_held_item_id() == Items.DRINK_DOUBLE_FERMENT_ID and not player.get_held_item_payload().get("uses_plate", false), "Empty hands collect a drink without consuming a plate.")
@@ -129,7 +130,8 @@ func _test_collection_and_split() -> void:
 	var loose: Node2D = load("res://Scenes/Restaurant/loose_item.tscn").instantiate()
 	main.add_child(loose)
 	_stop_ticks(loose)
-	loose.position = Vector2(3000, 1100)
+	# These focus checks need open ground, independent of the kitchen layout.
+	loose.global_position = main.get_node("PrototypeMap").get_world_bounds().end + Vector2(512, 512)
 	loose.setup_item(Items.EGG_ID, Items.get_item_texture(Items.EGG_ID))
 	player.global_position = loose.global_position + Vector2(0, 100)
 	var result: Dictionary = Focus.select_target(player, [loose], true, player.global_position, Vector2.UP, 190.0, PI * 0.25)
@@ -203,7 +205,8 @@ func _test_hand_to_plate_and_station_storage() -> void:
 	var loose: Node2D = load("res://Scenes/Restaurant/loose_item.tscn").instantiate()
 	main.add_child(loose)
 	_stop_ticks(loose)
-	loose.position = Vector2(3000, 1100)
+	loose.global_position = main.get_node("PrototypeMap").get_world_bounds().end + Vector2(512, 512)
+	player.global_position = loose.global_position + Vector2(0, 100)
 	loose.setup_item(Items.PLATE_ID, Items.get_item_texture(Items.PLATE_ID))
 	_hold(Items.VEG_LEAF_ID, Items.PROCESS_STATE_CUT)
 	var result: Dictionary = Focus.select_target(player, [loose], true, loose.global_position + Vector2(0, 100), Vector2.UP, 190.0, PI * 0.25)
@@ -300,6 +303,8 @@ func _test_occupied_hands_at_plate_rack() -> void:
 					loose.free()
 	player.clear_held_item()
 	sink.reset_state()
+	sink.clean_plates = 3 # Previously washed inventory; starting plates now live in assembly.
+	sink._refresh()
 	_focus(rack)
 	player._handle_pickup_drop()
 	_check(player.get_held_item_id() == Items.PLATE_ID and sink.clean_plates == 2, "Empty hands can still take exactly one clean plate.")
@@ -340,7 +345,7 @@ func _test_trash_bin() -> void:
 	_check(player.get_carried_facility_node() == bin and bin.is_carried and bin.collision_layer == 0 and not bin.is_visible_in_tree(), "Bin K uses normal movable-facility pickup.")
 	_check(not player.facility_carry_controller.get_sprite_previews().is_empty(), "Bin carry ghost uses its real artwork.")
 	player.facility_carry_controller.cancel_carry()
-	_check(bin.global_position == origin and bin.collision_layer == (4 | 16) and bin.is_visible_in_tree() and not bin.is_carried, "Bin cancellation restores its position, collision and visibility.")
+	_check(bin.global_position == origin and bin.collision_layer == 0 and bin.is_visible_in_tree() and not bin.is_carried and not bin.get_node("WalkFootprint/Shape").disabled and bin.get_node("WalkFootprint").collision_layer == 4 and bin.get_node("ItemFootprint").collision_layer == 16 and not bin.get_node("ItemFootprint/Shape").disabled, "Bin cancellation restores item collision, separate walk collision and visibility.")
 
 func _test_wash_input() -> void:
 	var sink: Node2D = main.get_node("PlateSink")

@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://csi45f1f0anyh"]
 
-[ext_resource type="Script" path="res://Scripts/UI/GameStartController.gd" id="1_start_controller"]
+[ext_resource type="Script" uid="uid://cdn2aaua3b24v" path="res://Scripts/UI/GameStartController.gd" id="1_start_controller"]
 
-[node name="GameStart" type="Control"]
+[node name="GameStart" type="Control" unique_id=1115208459]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

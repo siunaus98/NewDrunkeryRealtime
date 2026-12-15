@@ -1,13 +1,13 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://bm2quxxo3qcpd"]
 
-[ext_resource type="Script" path="res://Scripts/Enemies/RangedEnemy.gd" id="1_enemy"]
-[ext_resource type="Texture2D" path="res://ArtResource/Generated/Enemy/sand_scarab_enemy.svg" id="2_texture"]
-[ext_resource type="Script" path="res://Scripts/Enemies/LinearWarningTelegraph.gd" id="3_telegraph"]
+[ext_resource type="Script" uid="uid://divs23p56225b" path="res://Scripts/Enemies/RangedEnemy.gd" id="1_enemy"]
+[ext_resource type="Texture2D" uid="uid://38ihdulqtf6m" path="res://ArtResource/Generated/Enemy/sand_scarab_enemy.svg" id="2_texture"]
+[ext_resource type="Script" uid="uid://cucq67ebtq1x4" path="res://Scripts/Enemies/LinearWarningTelegraph.gd" id="3_telegraph"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_enemy"]
 radius = 24.0
 
-[node name="SniperEnemy" type="CharacterBody2D"]
+[node name="SniperEnemy" type="CharacterBody2D" unique_id=794899086]
 collision_layer = 2
 collision_mask = 4
 script = ExtResource("1_enemy")
@@ -23,19 +23,19 @@ projectile_damage = 20
 projectile_range = 560.0
 telegraph_half_width = 22.0
 
-[node name="LinearWarningTelegraph" type="Node2D" parent="."]
-position = Vector2(0, -6)
+[node name="LinearWarningTelegraph" type="Node2D" parent="." unique_id=1417984941]
 visible = false
+position = Vector2(0, -6)
 script = ExtResource("3_telegraph")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=187944695]
 scale = Vector2(0.78, 0.78)
 texture = ExtResource("2_texture")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1845883294]
 shape = SubResource("CircleShape2D_enemy")
 
-[node name="HealthLabel" type="Label" parent="."]
+[node name="HealthLabel" type="Label" parent="." unique_id=377203199]
 offset_left = -42.0
 offset_top = -72.0
 offset_right = 42.0

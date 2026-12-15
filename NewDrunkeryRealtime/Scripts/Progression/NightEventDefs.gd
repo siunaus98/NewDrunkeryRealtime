@@ -31,7 +31,7 @@ static func choices(id: StringName) -> Array[Dictionary]:
 				{"id": &"sell", "text": "卖出瓷盘 · 获得 50 金币", "detail": "交出 1 只净盘，所有净化池清洗速度 +25%。全店至少保留 2 只盘子。"}]
 		&"gambler":
 			return [{"id": &"charm", "text": "买下护身符 · 100 金币", "detail": "本局每天免除首位普通或精英客人的全部声望损失。特殊客人不受影响。"},
-				{"id": &"wager", "text": "与他打赌", "detail": "下一营业日不能有客人耐心归零（包括点单等待）。成功：护身符与 150 金币；失败：失去当日上菜金币收入的 50%。特殊客人不计入。"}]
+				{"id": &"wager", "text": "与他打赌", "detail": "下一营业日不能流失客人（包括点单、等餐与满位候位）。成功：护身符与 150 金币；失败：失去当日上菜金币收入的 50%。特殊客人不计入。"}]
 		&"repayment":
 			return [{"id": &"collect", "text": "收下本息", "detail": "取回约定金额后才能开始下一天营业。"}]
 		&"merchant":
@@ -46,7 +46,7 @@ static func choices(id: StringName) -> Array[Dictionary]:
 
 static func chaos_choices(seed_value: int) -> Array[Dictionary]:
 	var buffs: Array[Dictionary] = [
-		{"key": &"gold", "text": "金币收益", "values": [1.15, 1.30, 1.50]}, {"key": &"xp", "text": "经验收益", "values": [1.15, 1.30, 1.50]},
+		{"key": &"gold", "text": "金币收益", "values": [1.05, 1.10, 1.20]}, {"key": &"xp", "text": "经验收益", "values": [1.15, 1.30, 1.50]},
 		{"key": &"attack", "text": "攻击伤害", "values": [1.20, 1.40, 1.65]}, {"key": &"move", "text": "玩家移动速度", "values": [1.12, 1.24, 1.36]},
 		{"key": &"work", "text": "手动工作速度", "values": [1.20, 1.40, 1.60]}, {"key": &"energy", "text": "大招能量获取", "values": [1.15, 1.30, 1.50]},
 		{"key": &"patience_decay", "text": "客人耐心下降速度", "values": [0.90, 0.80, 0.65]},

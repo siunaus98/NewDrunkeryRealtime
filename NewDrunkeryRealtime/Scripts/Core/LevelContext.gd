@@ -15,7 +15,8 @@ enum LevelState {
 	LEVEL_SUCCESS,
 	LEVEL_FAILED,
 	GLOBAL_MODIFIER_SELECT,
-	NIGHT_EVENT
+	NIGHT_EVENT,
+	RECIPE_REWARDS
 }
 
 var state: LevelState = LevelState.OUT_OF_LEVEL
@@ -30,6 +31,7 @@ var danger_time_remaining: float = 0.0
 var active_map_mechanism_ids: Array[StringName] = []
 var boss_enhanced_map_mechanism_id: StringName = &""
 var special_guest_arrived: bool = false
+var service_closing: bool = false
 
 func initialize(order_group: Dictionary, new_reputation_max: int = 100) -> void:
 	selected_order_group = order_group.duplicate(true)
@@ -37,6 +39,7 @@ func initialize(order_group: Dictionary, new_reputation_max: int = 100) -> void:
 	completed_orders = 0
 	failed_orders = 0
 	special_guest_arrived = false
+	service_closing = false
 	reputation_max = max(new_reputation_max, 1)
 	reputation = reputation_max
 	danger_active = false

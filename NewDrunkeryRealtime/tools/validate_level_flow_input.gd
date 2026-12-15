@@ -3,6 +3,7 @@ extends SceneTree
 const Context = preload("res://Scripts/Core/LevelContext.gd")
 const Adapter = preload("res://Scripts/Core/LevelFlowInputAdapter.gd")
 var failures: Array[String] = []
+var checks: int = 0
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -15,6 +16,7 @@ func _key(code: Key, pressed: bool = true, echo: bool = false) -> InputEventKey:
 	return event
 
 func _check(condition: bool, message: String) -> void:
+	checks += 1
 	if not condition:
 		failures.append(message)
 		push_error(message)
@@ -43,7 +45,9 @@ func _run() -> void:
 	_check(flow.order_group_select_controller.selected_group_index == selected, "Echo, key release and modifier-only events must not move selection.")
 	flow._input(_key(KEY_L))
 	_check(flow.get_current_level_state() == Context.LevelState.MENU_DISH_SELECT, "L must open the menu from order selection.")
-	flow.menu_update_is_mandatory = true
+	var introductory_offer: Array[StringName] = [preload("res://Scripts/Kitchen/TestItemDefs.gd").DISH_GOLDEN_FLATBREAD_ID]
+	flow.progression_state.restore_menu_offer(introductory_offer, &"non_drink")
+	flow._open_menu_dish_overlay(true)
 	flow.menu_dish_select_controller.pending_offer_index = 0
 	flow._input(_key(KEY_K))
 	_check(not flow.menu_dish_select_controller.has_pending_selection(), "Cancel must first clear a pending dish selection.")
@@ -102,9 +106,12 @@ func _run() -> void:
 	wheel.pressed = true
 	_check(Adapter.decode(wheel, Context.LevelState.NIGHT_SHOP) == Adapter.Action.SCROLL_DOWN, "Shop mouse wheel must remain mapped.")
 	_check(Adapter.decode(wheel, Context.LevelState.NIGHT_SHOP, true) == Adapter.Action.CONSUME, "Forge overlay must consume wheel events without scrolling the shop.")
-	_check(Adapter.decode(_key(KEY_J), Context.LevelState.MENU_DISH_SELECT) == Adapter.Action.CONFIRM, "J must still confirm a dish selection.")
+	_check(Adapter.decode(_key(KEY_J), Context.LevelState.MENU_DISH_SELECT) == Adapter.Action.NONE, "New-dish selection no longer requires J.")
+	_check(Adapter.decode(_key(KEY_SPACE), Context.LevelState.MENU_DISH_SELECT) == Adapter.Action.CONFIRM, "Space handles selection and confirmation.")
 	_check(Adapter.decode(_key(KEY_L), Context.LevelState.BLESSING_SELECT) == Adapter.Action.REFRESH, "L must still refresh blessings.")
 	_check(Adapter.decode(_key(KEY_K), Context.LevelState.WAVE_ACTIVE) == Adapter.Action.NONE, "Gameplay interaction must pass through during service.")
+	await _validate_menu_preselection(flow)
+	flow.progression_state.reset(12, 0, 925)
 	flow._enter_order_group_select()
 	flow._on_blessing_card_mouse_entered(0)
 	_check(flow.order_group_select_controller.hovered_group_index == 0, "Existing card hover route must remain intact.")
@@ -117,6 +124,53 @@ func _run() -> void:
 	main.queue_free()
 	paused = false
 	await process_frame
-	if failures.is_empty():
-		print("PASS: real flow navigation, menu/forge constraints, K suppression, echo/release filters, held-input transition guards, remapping and mouse routes.")
+	print("LEVEL FLOW INPUT: %d checks, %d failures" % [checks, failures.size()])
 	quit(0 if failures.is_empty() else 1)
+
+func _validate_menu_preselection(flow: Node) -> void:
+	const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+	var offers: Array[StringName] = [Items.DISH_GOLDEN_FLATBREAD_ID]
+	var full_menu: Array[StringName] = [Items.DISH_CRISP_PLATE_ID, Items.DISH_SAND_POTATO_PLATE_ID, Items.DISH_WHITE_PLATE_ID, Items.DISH_FOWL_POT_ID, Items.DISH_QINGMEI_SWEET_BOWL_ID]
+	var selector: Node = flow.menu_dish_select_controller
+	# Exercise both entry columns through the host's real input and progression path.
+	for replace: bool in [false, true]:
+		for column: int in [0, 1]:
+			flow.progression_state.reset(12, 4, 923)
+			if replace:
+				flow.progression_state.apply_snapshot({"menu_non_drink_ids": full_menu})
+			flow.progression_state.restore_menu_offer(offers, &"non_drink")
+			flow.input_release_guard_active = false
+			flow._open_menu_dish_overlay(false)
+			var before: Array[StringName] = flow.progression_state.get_menu_dish_ids().duplicate()
+			if column == 1:
+				flow._input(_key(KEY_D))
+			_check(selector.focused_column == column, "Navigation reaches the requested menu column")
+			flow._input(_key(KEY_SPACE))
+			_check(selector.has_pending_selection() and flow.progression_state.get_menu_dish_ids() == before, "First Space selects without changing the menu")
+			await process_frame
+			flow._input(_key(KEY_SPACE))
+			_check(flow.progression_state.get_menu_dish_ids() == before, "Space must be released before the next step")
+			flow._input(_key(KEY_SPACE, false))
+			_check(bool(selector.confirm_pending_selection().get("commit", false)), "A staged offer and optional target are ready for Space")
+			await process_frame
+			flow._input(_key(KEY_SPACE))
+			var after: Array[StringName] = flow.progression_state.get_menu_dish_ids()
+			_check(Items.DISH_GOLDEN_FLATBREAD_ID in flow.progression_state.unlocked_dish_ids and not flow.progression_state.has_pending_menu_offer(), "Space learns the real progression offer from either entry column")
+			_check(after == before, "Learning a recipe preserves the current active menu")
+			flow._input(_key(KEY_K))
+			flow._process(0.0)
+			_check(flow.run_context.state == Context.LevelState.NIGHT_REST and not paused, "Optional menu closes normally after commitment")
+	# Cancelling learning clears its pending confirmation, then closes the page.
+	flow.progression_state.reset(12, 4, 924)
+	flow.progression_state.apply_snapshot({"menu_non_drink_ids": full_menu})
+	flow.progression_state.restore_menu_offer(offers, &"non_drink")
+	flow._open_menu_dish_overlay(false)
+	flow.input_release_guard_active = false
+	flow._input(_key(KEY_D))
+	flow._input(_key(KEY_SPACE))
+	flow._input(_key(KEY_SPACE, false))
+	flow._input(_key(KEY_K))
+	_check(not selector.has_pending_selection() and flow.run_context.state == Context.LevelState.MENU_DISH_SELECT, "First K clears the learning confirmation and stays in menu")
+	flow._input(_key(KEY_K))
+	flow._process(0.0)
+	_check(flow.run_context.state == Context.LevelState.NIGHT_REST and not paused and flow.progression_state.has_pending_menu_offer(), "Second K closes without consuming the unconfirmed offer")

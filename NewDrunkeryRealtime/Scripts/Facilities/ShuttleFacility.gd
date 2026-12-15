@@ -94,6 +94,7 @@ func _process(delta: float) -> void:
 		cargo_icons[index].visible = index < cargo.size() and destination == null
 		if index < cargo.size():
 			cargo_icons[index].texture = Cargo.Items.get_world_item_texture(StringName(cargo[index].item_id), cargo[index].get("payload", {}))
+			preload("res://Scripts/Kitchen/DishPresentation.gd").apply(cargo_icons[index], StringName(cargo[index].item_id))
 	if destination != null and is_instance_valid(destination) and is_day():
 		progress = minf(progress + delta / journey_seconds, 1)
 		cart.global_position = global_position.lerp(destination.global_position, progress) + Vector2(0, -20)
@@ -113,4 +114,4 @@ func _draw() -> void:
 		draw_line(Vector2.ZERO, endpoint, Color("c9ac77"), 4)
 
 func get_interaction_button_prompt(_player: Node) -> String:
-	return "J 装卸 · 最多3件 / K 发车（空车K搬起）"
+	return "J 装卸 / K 发车" if not cargo.is_empty() or not cart_here else "J 装卸 / K 搬起"

@@ -78,6 +78,20 @@ func _run() -> void:
 		station.queue_free()
 		await process_frame
 		_check(not is_instance_valid(bar), "Freeing a station must free all progress visual children.")
+	# Focusing a brewing barrel must clear any previous manual-work bar,
+	# while the automatic brew continues on the barrel's own display.
+	var barrel: Node = main.get_node("FixedBarrelLeftA")
+	player.clear_held_item()
+	player.pick_up_item(Items.VEG_LEAF_ID, Items.get_item_texture(Items.VEG_LEAF_ID))
+	_check(barrel.receive_item_from_player(player), "Barrel accepts raw brewing ingredient.")
+	barrel._advance_fill(barrel.fill_duration * .5)
+	player.interaction_progress_bar.set_state(true, .5)
+	player.interaction_controller._set_current_interaction_target(barrel)
+	player.interaction_controller.update_interaction_progress_ui()
+	_check(not player.interaction_progress_bar.visible, "Barrel focus clears the redundant player-head progress bar.")
+	_check(barrel.fill_progress > 0 and barrel.serving_count == 0, "Brewing remains in progress without the player-head bar.")
+	barrel._advance_fill(barrel.fill_duration)
+	_check(barrel.serving_count > 0, "Automatic brewing still finishes normally.")
 	main.queue_free()
 	await process_frame
 	if failures.is_empty():

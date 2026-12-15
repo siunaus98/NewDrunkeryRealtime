@@ -16,7 +16,7 @@ enum AttackState { ACTIVE, WINDUP, RECOVERY, CHARGE }
 enum Attack { NEEDLES, TAIL, SLAM, RUSH, PULSE, STING, SWEEP, LEAP, SUMMON, GUST, DIVE, CYCLONE, BITE }
 
 @export var boss_kind: StringName = MapMechanismDefs.QUICKSAND
-@export var max_health: int = 24000
+@export var max_health: int = 10000
 @export var move_speed: float = 96.0
 @export var combat_spacing: float = 190.0
 @export var hit_radius: float = 92.0
@@ -51,7 +51,7 @@ enum Attack { NEEDLES, TAIL, SLAM, RUSH, PULSE, STING, SWEEP, LEAP, SUMMON, GUST
 @export var leap_min_distance: float = 256.0
 @export var rush_min_distance: float = 384.0
 @export var scorpion_scarab_bonus: int = 2
-@export var scorpion_escape_heal_per_item: int = 400
+@export var scorpion_escape_heal_per_item: int = 200
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var health_label: Label = $HealthLabel
@@ -104,7 +104,7 @@ func _ready() -> void:
 	level_refs = LevelRefs.find_from(self)
 	if level_refs != null:
 		prototype_map = level_refs.get_prototype_map()
-	player = get_tree().get_first_node_in_group("player") as Node2D
+	player = preload("res://Scripts/Enemies/PlayerTargetQuery.gd").find_player(self)
 	_update_health_label()
 	skill_effect_layer = Node2D.new()
 	skill_effect_layer.z_index = 2
@@ -117,8 +117,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_dead:
 		return
-	if not is_instance_valid(player):
-		player = get_tree().get_first_node_in_group("player") as Node2D
+	if not preload("res://Scripts/Enemies/PlayerTargetQuery.gd").can_target(player):
+		player = preload("res://Scripts/Enemies/PlayerTargetQuery.gd").find_player(self)
 	impact_remaining = maxf(impact_remaining - delta, 0.0)
 	feedback_remaining = maxf(feedback_remaining - delta, 0.0)
 	state_remaining = maxf(state_remaining - delta, 0.0)
@@ -304,7 +304,7 @@ func _enter_recovery() -> void:
 	_update_health_label()
 
 func _player_in_arena() -> bool:
-	return is_instance_valid(player) and movement_bounds.has_point(_player_point())
+	return preload("res://Scripts/Enemies/PlayerTargetQuery.gd").can_target(player) and movement_bounds.has_point(_player_point())
 
 func _player_point() -> Vector2:
 	if not is_instance_valid(player):

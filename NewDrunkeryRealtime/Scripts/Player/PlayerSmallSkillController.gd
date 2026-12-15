@@ -59,7 +59,8 @@ func tick(delta: float, cooldown_rate: float) -> void:
 			_end_buff()
 
 func try_activate(cooldown_multiplier: float) -> bool:
-	if not player.is_skill_gameplay_active() or cooldown_remaining > 0.0:
+	var practice: bool = player.is_night_skill_practice()
+	if not player.is_skill_gameplay_active() or (not practice and cooldown_remaining > 0.0):
 		return false
 	if variant_id == Defs.FIELD and not is_in_kitchen():
 		player.show_hint("加速区域只能在料理区释放")
@@ -70,17 +71,13 @@ func try_activate(cooldown_multiplier: float) -> bool:
 	# A refreshed work skill can replace its current short buff.
 	_end_buff()
 	cooldown_duration = maxf(float(definition.cooldown) * cooldown_multiplier, 0.01)
-	cooldown_remaining = cooldown_duration
+	cooldown_remaining = 0.0 if practice else cooldown_duration
 	speed_bonus = float(definition.bonus)
 	buff_duration = float(definition.duration)
-	var magic_delta: int = 0
 	if variant_id == Defs.RANDOM:
 		speed_bonus = float(rng.randi_range(roundi(float(definition.random_bonus_min) * 100.0), roundi(float(definition.random_bonus_max) * 100.0))) / 100.0
 		buff_duration = float(rng.randi_range(roundi(float(definition.random_duration_min) * 10.0), roundi(float(definition.random_duration_max) * 10.0))) / 10.0
-		magic_delta = rng.randi_range(-1, 1)
-		magic_feedback_delta = player.adjust_skill_magic(magic_delta)
-		magic_flash_remaining = MAGIC_FLASH_DURATION if magic_feedback_delta != 0 else 0.0
-		player.show_hint("移速 +%d%%\n持续 %.1f 秒" % [roundi(speed_bonus * 100.0), buff_duration])
+		preload("res://Scripts/UI/ProcFeedback.gd").show_for(player, String(definition.name), "移速 +%d%% · %.1f秒" % [roundi(speed_bonus * 100.0), buff_duration], Color("a6e3da"))
 	elif variant_id == Defs.KITCHEN:
 		kitchen_empowered = is_in_kitchen()
 		if kitchen_empowered:
@@ -106,6 +103,7 @@ func try_activate(cooldown_multiplier: float) -> bool:
 			locked_direction = Vector2.ZERO
 		Defs.TRAIL:
 			_spawn_field(true)
+	if practice: player.skill_controller.night_practice_used = true
 	player.queue_redraw()
 	return true
 

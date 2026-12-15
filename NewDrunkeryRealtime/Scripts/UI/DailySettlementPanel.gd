@@ -11,6 +11,21 @@ var stats: GridContainer
 var summary_scroll: ScrollContainer
 var summary: VBoxContainer
 var hint: Label
+const ENTRANCE_DURATION := 1.0
+var entrance_tween: Tween
+var entrance_progress := 1.0
+var entrance_active := false
+var continue_needs_release := true
+
+func _process(_delta: float) -> void:
+	if visible and not entrance_active and not _confirm_held():
+		continue_needs_release = false
+
+func can_continue() -> bool:
+	return visible and not entrance_active and not continue_needs_release
+
+func _confirm_held() -> bool:
+	return Input.is_action_pressed("ui_confirm")
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -53,7 +68,7 @@ func _ready() -> void:
 
 func present(success: bool, message: String, context: Context, progression: Object, notice: String) -> void:
 	var final_victory: bool = success and context != null and bool(context.selected_order_group.get("final_boss", false))
-	var day: int = int(context.selected_order_group.get("day_index", 1)) if context != null else 1
+	var day: int = int(context.selected_order_group.get("day_index", 0)) + 1 if context != null else 1
 	heading.text = "第 %d 天  /  营业结算" % day
 	title.text = "七日盛宴 · 通关" if final_victory else ("今日营业完成" if success else "营业未能完成")
 	title.modulate = Color.WHITE if success else Color("f0b3a1")
@@ -78,10 +93,25 @@ func present(success: bool, message: String, context: Context, progression: Obje
 	if not notice.is_empty():
 		summary.add_child(_label(notice, 22, Color("e4e0d5")))
 	summary_scroll.scroll_vertical = 0
-	hint.text = "Space  返回标题" if final_victory else ("Space  继续 · 进入夜间备战" if success else "Space  返回标题 · 重新开始")
+	hint.text = preload("res://Scripts/Input/GameKeys.gd").text("Space  返回标题" if final_victory else ("Space  继续 · 进入夜间备战" if success else "Space  返回标题 · 重新开始"))
 	visible = true
+	if entrance_tween != null:
+		entrance_tween.kill()
+	entrance_progress = 0.0
+	entrance_active = true
+	continue_needs_release = true
+	hint.modulate.a = 0.0
 	_layout()
 	_layout.call_deferred()
+	entrance_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	entrance_tween.tween_method(_set_entrance_progress, 0.0, 1.0, ENTRANCE_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	entrance_tween.tween_callback(func() -> void:
+		entrance_active = false
+		hint.modulate.a = 1.0)
+
+func _set_entrance_progress(progress: float) -> void:
+	entrance_progress = progress
+	_layout()
 
 func _add_stat(caption: String, value: String, color: Color) -> void:
 	var card := PanelContainer.new()
@@ -102,6 +132,7 @@ func _layout() -> void:
 		return
 	panel.size = Vector2(minf(size.x - 64.0, 1040.0), minf(size.y - 64.0, 820.0))
 	panel.position = (size - panel.size) * 0.5
+	panel.position.y -= (size.y + panel.size.y) * 0.5 * (1.0 - entrance_progress)
 
 func _label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()

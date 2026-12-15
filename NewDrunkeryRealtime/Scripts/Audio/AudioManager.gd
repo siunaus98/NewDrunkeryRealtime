@@ -2,8 +2,8 @@ extends Node
 
 ## Only this catalog owns asset paths. AudioCue safely dispatches from tests,
 ## editor tools and gameplay. Voices, duplicate suppression and mix live here.
-const MUSIC_IDS: Array[StringName] = [&"title", &"night", &"day", &"boss", &"success", &"end"]
-const LOOPING_MUSIC_IDS: Array[StringName] = [&"title", &"night", &"day", &"boss"]
+const MUSIC_IDS: Array[StringName] = [&"title", &"night", &"day", &"boss", &"success", &"end", &"tutorial"]
+const LOOPING_MUSIC_IDS: Array[StringName] = [&"title", &"night", &"day", &"boss", &"tutorial"]
 const SFX_IDS: Array[StringName] = [
 	&"ui_confirm", &"ui_cancel", &"ui_move", &"ui_refresh", &"ui_tab",
 	&"interaction", &"pickup", &"drop", &"work_tick", &"attack_light",

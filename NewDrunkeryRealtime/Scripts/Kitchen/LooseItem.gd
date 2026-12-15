@@ -1,5 +1,8 @@
 extends CharacterBody2D
 
+var conveyor_transport_state: Dictionary = {}
+var conveyor_input_receipts: Dictionary = {}
+
 const InteractionGeometry = preload("res://Scripts/Core/InteractionGeometry.gd")
 
 const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
@@ -85,6 +88,8 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 func _physics_process(delta: float) -> void:
+	if is_queued_for_deletion():
+		return
 	if not is_instance_valid(player):
 		_find_player()
 
@@ -92,7 +97,15 @@ func _physics_process(delta: float) -> void:
 	if velocity.length() > max_slide_speed:
 		velocity = velocity.limit_length(max_slide_speed)
 
-	move_and_slide()
+	# Every displacement (including player-given inertia) uses the same
+	# swept collision and playable-area checks as direct shoves and belts.
+	_move_with_collision(velocity * delta)
+	var conveyor_velocity := preload("res://Scripts/Facilities/ConveyorTransport.gd").velocity_for(self, global_position, delta, conveyor_transport_state, true)
+	if not conveyor_velocity.is_zero_approx(): apply_conveyor_motion(conveyor_velocity * delta)
+	if is_transportable_item():
+		preload("res://Scripts/Facilities/ConveyorTransport.gd").try_auto_insert(self, global_position, delta, conveyor_transport_state)
+		if is_queued_for_deletion():
+			return
 	_resolve_overlaps()
 	_clamp_to_map_bounds()
 	_update_spin(delta)
@@ -103,6 +116,62 @@ func setup_item(new_item_id: StringName, new_item_texture: Texture2D, new_item_p
 	item_texture = new_item_texture
 	item_process_state = TestItemDefs.normalize_process_state(new_item_process_state)
 	item_recipe_signature = new_recipe_signature
+	_refresh_visual()
+
+## Loose items expose the same small carrier interface as the player while
+## travelling on a belt. Facilities can therefore validate and consume the
+## item through their existing receive rules without a second transport path.
+func is_transportable_item() -> bool:
+	return not is_queued_for_deletion() and item_id != &""
+
+func is_holding_item() -> bool:
+	return is_transportable_item()
+
+func get_held_item_id() -> StringName:
+	return item_id
+
+func get_held_item_process_state() -> StringName:
+	return item_process_state
+
+func get_held_item_payload() -> Dictionary:
+	return item_payload.duplicate(true)
+
+func set_held_item_payload(payload: Dictionary) -> void:
+	item_payload = payload.duplicate(true)
+	_refresh_visual()
+
+func pick_up_item(incoming_id: StringName, texture: Texture2D, state: StringName = TestItemDefs.PROCESS_STATE_NONE, signature: String = "", payload: Dictionary = {}) -> bool:
+	if is_transportable_item():
+		return false
+	setup_item(incoming_id, texture, state, signature, payload)
+	return true
+
+func get_held_item_texture() -> Texture2D:
+	return item_texture
+
+func get_held_item_recipe_signature() -> String:
+	return item_recipe_signature
+
+func can_pick_up_item(_incoming_id: StringName = &"", _incoming_state: StringName = TestItemDefs.PROCESS_STATE_NONE, _payload: Dictionary = {}) -> bool:
+	return false
+
+func try_spend_magic(amount: int) -> bool:
+	var refs := LevelRefs.find_from(self)
+	var flow: Node = refs.get_level_flow_controller() if refs != null else null
+	var actor_id := int(item_payload.get("serving_player_id", 0))
+	var actor: Node = instance_from_id(actor_id) if actor_id > 0 and is_instance_id_valid(actor_id) else null
+	return flow != null and flow.spend_magic(amount, actor if actor != null else self)
+
+func show_hint(_message: String) -> void:
+	# Automated inputs wait silently, rather than spamming the player's HUD.
+	pass
+
+func clear_held_item() -> void:
+	item_id = &""
+	item_texture = null
+	item_process_state = TestItemDefs.PROCESS_STATE_NONE
+	item_recipe_signature = ""
+	item_payload = {}
 	_refresh_visual()
 
 func _apply_initial_item_state() -> void:
@@ -161,7 +230,7 @@ func receive_item_from_player(target_player: Node) -> bool:
 
 func get_interaction_button_prompt(target_player: Node) -> String:
 	if can_receive_item(target_player):
-		return "J 放入盘中"
+		return "J 放盘"
 	if can_take_plate_portion(target_player):
 		return "J 拿起整盘 / K 取出最后一份"
 	return "J TAKE" if can_take_item(target_player) else ""
@@ -211,6 +280,7 @@ func _update_item_visual() -> void:
 		return
 
 	sprite.texture = TestItemDefs.get_world_item_texture(item_id, item_payload, item_texture)
+	preload("res://Scripts/Kitchen/DishPresentation.gd").apply(sprite, item_id)
 	sprite.scale = highlight_scale if is_highlighted else normal_scale
 	var state_modulate: Color = TestItemDefs.get_item_modulate(item_process_state, item_id)
 	sprite.modulate = state_modulate * (highlight_modulate if is_highlighted else normal_modulate)
@@ -254,19 +324,27 @@ func _apply_drag(delta: float) -> void:
 	spin_velocity = move_toward(spin_velocity, 0.0, angular_drag * delta)
 
 func _update_spin(delta: float) -> void:
+	# Rotate the art around its collision centre rather than orbiting the
+	# offset circle into walls or outside the playable area.
+	var center := get_push_center()
 	rotation += spin_velocity * delta
+	global_position += center - get_push_center()
 
 func _clamp_to_map_bounds() -> void:
 	var item_center: Vector2 = to_global(interaction_area_center)
 	var min_pos: Vector2 = movement_bounds.position + edge_padding
 	var max_pos: Vector2 = movement_bounds.position + movement_bounds.size - edge_padding
 	var clamped_center: Vector2 = item_center.clamp(min_pos, max_pos)
+	var map_node: Node = level_refs.get_prototype_map() if level_refs != null else null
+	if map_node != null and map_node.has_method("clamp_point_to_playable_from"):
+		clamped_center = map_node.clamp_point_to_playable_from(clamped_center, item_center, Vector2.ONE * collision_radius)
 	if clamped_center != item_center:
-		_move_with_collision(clamped_center - item_center)
+		# Recovery for legacy/spawn positions still respects facility bodies;
+		# it must never teleport an item through one to reach the map.
+		move_and_collide(clamped_center - item_center)
 
 func _resolve_overlaps() -> void:
 	var own_center: Vector2 = get_push_center()
-	var min_distance: float = collision_radius * 2.0
 
 	for candidate in get_tree().get_nodes_in_group("pushable_items"):
 		if candidate == self or not is_instance_valid(candidate):
@@ -291,14 +369,44 @@ func _resolve_overlaps() -> void:
 		else:
 			direction = offset / distance
 
-		var overlap_amount: float = maxf(target_distance - distance, 0.0)
-		var separation: Vector2 = direction * overlap_amount * 0.5 * overlap_push_strength
-		_move_with_collision(-separation)
-		if candidate.has_method("_move_with_collision"):
-			candidate._move_with_collision(separation)
-		if candidate.has_method("_clamp_to_map_bounds"):
-			candidate._clamp_to_map_bounds()
+		# Sweeping two already overlapping bodies against each other rejects
+		# both motions. Recover only genuine penetration (not touching belt
+		# queues), temporarily excluding the penetrated items from the sweep.
+		if not _recover_item_overlap(-direction):
+			if candidate.has_method("_recover_item_overlap"):
+				candidate._recover_item_overlap(direction)
 		own_center = get_push_center()
+
+func _recover_item_overlap(preferred: Vector2) -> bool:
+	var overlapping: Array[PhysicsBody2D] = []
+	var center := get_push_center()
+	var distance_to_clear := 0.0
+	for other: Node in get_tree().get_nodes_in_group("pushable_items"):
+		if other == self or not other is PhysicsBody2D or other.is_queued_for_deletion(): continue
+		var gap: float = center.distance_to(other.get_push_center())
+		var needed: float = collision_radius + other.get_push_radius()
+		if gap < needed - overlap_epsilon:
+			overlapping.append(other)
+			distance_to_clear = maxf(distance_to_clear, needed - gap + 0.5)
+	if overlapping.is_empty(): return false
+	for other in overlapping: add_collision_exception_with(other)
+	var moved := false
+	# Try directly outward first, then escape tangentially when near a wall.
+	for angle: float in [0.0, PI / 4, -PI / 4, PI / 2, -PI / 2, PI]:
+		var motion := preferred.rotated(angle) * distance_to_clear
+		var target := center + motion
+		var clear := true
+		for other in overlapping:
+			if target.distance_to(other.get_push_center()) < collision_radius + other.get_push_radius() + 0.1:
+				clear = false
+				break
+		# Reuse the swept map/facility/player safety checks. No inertia or chain
+		# push is added, so separation cannot launch an item through the player.
+		if clear and apply_conveyor_obstacle_motion(motion):
+			moved = true
+			break
+	for other in overlapping: remove_collision_exception_with(other)
+	return moved
 
 func _get_spin_sign(direction: Vector2) -> float:
 	if absf(direction.x) >= 0.01:
@@ -349,8 +457,44 @@ func apply_player_push(
 func apply_conveyor_motion(motion: Vector2) -> void:
 	if motion.length_squared() <= 0.000001:
 		return
-	_move_with_collision(motion, true)
+	# Belts carry cargo, but may clear a genuinely contacted off-belt item
+	# before their own movement. Centre-line cargo remains a normal queue.
+	var steps := maxi(1, int(ceil(motion.length() / maxf(immediate_move_substep_pixels, 0.001))))
+	var step := motion / float(steps)
+	for i in range(steps):
+		preload("res://Scripts/Facilities/ConveyorTransport.gd").clear_side_obstacles(self, step)
+		_move_with_collision(step)
 	_clamp_to_map_bounds()
+
+## Move an off-belt loose item as a conveyor obstacle. This path deliberately
+## carries no velocity, spin, player input, or chain-push side effects.
+func apply_conveyor_obstacle_motion(motion: Vector2) -> bool:
+	if motion.length_squared() <= 0.000001:
+		return false
+	var center := get_push_center()
+	var map: Node = level_refs.get_prototype_map() if level_refs != null else null
+	var steps := maxi(1, int(ceil(motion.length() / maxf(immediate_move_substep_pixels, 0.001))))
+	for i in range(1, steps + 1):
+		var target := center + motion * float(i) / float(steps)
+		if map != null and map.has_method("is_point_in_playable_area"):
+			if not map.is_point_in_playable_area(target, Vector2.ONE * collision_radius):
+				return false
+			if map.has_method("is_segment_blocked_by_dune_wall") and map.is_segment_blocked_by_dune_wall(center, target, Vector2.ONE * collision_radius):
+				return false
+		elif not movement_bounds.grow(-collision_radius).has_point(target):
+			return false
+	# A conveyor clears loose clutter, never players. Keep the normal player
+	# pushing mask unchanged and add the player layer only for this query.
+	var original_mask := collision_mask
+	collision_mask = original_mask | 1
+	var blocked := test_move(global_transform, motion)
+	collision_mask = original_mask
+	if blocked:
+		return false
+	# Test the whole diagonal before committing, so a blocked diagonal falls
+	# back to the preferred side rather than silently sliding along an axis.
+	global_position += motion
+	return true
 
 func _move_with_collision(motion: Vector2, allow_chain_push: bool = false, chain_depth: int = 0, pushed_item_ids: Dictionary = {}) -> bool:
 	if motion.length_squared() <= 0.000001:
@@ -375,6 +519,15 @@ func _move_with_collision(motion: Vector2, allow_chain_push: bool = false, chain
 func _try_move_axis(axis_motion: Vector2, allow_chain_push: bool = false, chain_depth: int = 0, pushed_item_ids: Dictionary = {}) -> bool:
 	if axis_motion.length_squared() <= 0.000001:
 		return false
+	if level_refs != null:
+		var map: Node = level_refs.get_prototype_map()
+		if map != null and map.has_method("is_point_in_playable_area"):
+			var from_center := get_push_center()
+			var to_center := from_center + axis_motion
+			if not map.is_point_in_playable_area(to_center, Vector2.ONE * collision_radius):
+				return false
+			if map.has_method("is_segment_blocked_by_dune_wall") and map.is_segment_blocked_by_dune_wall(from_center, to_center, Vector2.ONE * collision_radius):
+				return false
 	if allow_chain_push and _should_abort_chain_push(chain_depth, pushed_item_ids, "_try_move_axis"):
 		return false
 

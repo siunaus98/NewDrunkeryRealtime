@@ -3,7 +3,7 @@ extends Node2D
 const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 
 var direction := Vector2.RIGHT
-var damage := 180
+var damage := 150
 var life := 3.0
 var ignored: Array[RID] = []
 
@@ -14,10 +14,7 @@ func _physics_process(delta: float) -> void:
 	if not hit.is_empty():
 		AudioCue.at(self, &"impact", -7.0)
 		var target: Node = hit.collider
-		if target.has_method("take_damage"):
-			target.take_damage(damage, direction, &"ballista")
-		elif target.has_method("receive_hit"):
-			target.receive_hit(damage, direction)
+		preload("res://Scripts/Facilities/FacilityDamage.gd").hit(target, damage, direction, &"ballista")
 		queue_free()
 		return
 	global_position = end

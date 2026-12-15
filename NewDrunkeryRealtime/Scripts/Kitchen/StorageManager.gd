@@ -156,15 +156,6 @@ func get_stock_breakdown(item_id: StringName) -> Dictionary:
 		"total": get_stock(item_id)
 	}
 
-func halve_all_stock() -> void:
-	for item_id in fresh_stock.keys():
-		var available := get_available_stock_by_kind(item_id, STOCK_KIND_FRESH)
-		var reserved := get_fresh_stock(item_id) - available
-		var halved_amount: int = reserved + maxi(int(floor(float(available) * 0.5)), 0)
-		fresh_stock[item_id] = halved_amount
-		_emit_item_stock_changed(item_id)
-	inventory_changed.emit()
-
 func _get_stock_dictionary(stock_kind: StringName) -> Dictionary:
 	return frozen_stock if stock_kind == STOCK_KIND_FROZEN else fresh_stock
 

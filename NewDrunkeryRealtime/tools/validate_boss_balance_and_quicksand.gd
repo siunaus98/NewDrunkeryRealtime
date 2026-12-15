@@ -35,11 +35,9 @@ func _run() -> void:
 	manager.configure_for_order_group(group)
 	flow.run_context = Context.new()
 	flow.run_context.initialize(group)
+	flow.progression_state.day_index = 3
 	flow._enter_prepare_phase()
-	flow._process(flow.prepare_phase_duration * 0.5 - 0.01)
-	_check(not manager.has_active_boss(), "Boss must not appear before preparation midpoint.")
-	flow._process(0.02)
-	_check(manager.has_active_boss(), "Boss must appear at preparation midpoint.")
+	_check(manager.has_active_boss(), "Boss must appear immediately when BOSS-day preparation starts.")
 	var worm: Boss = get_first_node_in_group("sandworm_bosses") as Boss
 	if worm == null:
 		quit(1)
@@ -52,7 +50,7 @@ func _run() -> void:
 	manager.set_process(false)
 	var light_damage := int(round(player.attack_damage * player.light_attack_damage_multiplier))
 	var ideal_seconds: float = float(worm.max_health) / float(light_damage) * player.attack_cooldown
-	_check(ideal_seconds >= 60.0 and ideal_seconds <= 90.0, "Sandworm must require 60-90 seconds of uninterrupted base light attacks.")
+	_check(worm.max_health == 10000 and is_equal_approx(ideal_seconds, 100.0 * player.attack_cooldown), "Regional boss has ten thousand health against one-hundred-percent base light attacks.")
 	for enemy_id in [&"chaser", &"sprinter", &"slammer", &"ranged", &"bullet_fan", &"bruiser", &"sniper", &"splitter", &"orbiter"]:
 		var enemy: Node2D = manager._get_enemy_scene_for_id(enemy_id).instantiate()
 		main.add_child(enemy)

@@ -7,7 +7,7 @@ func _initialize() -> void:
 	var state := RunProgressionState.new()
 	state.reset(0)
 	var attrs := AttributeForgeDefs.ATTRIBUTE_NAMES.keys()
-	assert(attrs.size() == 9, "attribute pool should contain 9 attributes")
+	assert(attrs.size() == 7 and not attrs.has(&"cooldown_haste") and not attrs.has(&"skill_power"), "attribute pool contains seven attributes after removing cooldown haste and skill power")
 	var ids: Array[StringName] = []
 	for i in range(3):
 		ids.append(StringName(attrs[i]))

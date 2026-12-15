@@ -30,11 +30,10 @@ static func calculate(player: Node2D, carried_facility: Node2D) -> Dictionary:
 		is_valid = carried_facility.validate_placement(place_position)
 	if is_valid:
 		is_valid = _is_facility_placement_clear(player, carried_facility, rect_global)
-	if is_valid:
-		# The broad grid rectangle can miss an edge overlap when a facility's
-		# authored collision shape is offset inside the cell. Check the actual
-		# facility shapes against the player's body before restoring collisions.
-		is_valid = not would_overlap_player_at(player, carried_facility, place_position)
+	# The player is allowed to stand on the target while dropping a facility.
+	# The player is moved to a safe nearby position immediately after the drop;
+	# rejecting the preview here made ordinary rearrangement feel needlessly
+	# strict and also made it impossible to recover from a tight approach.
 	return {
 		"valid": is_valid,
 		"rect": rect_global,
@@ -42,13 +41,7 @@ static func calculate(player: Node2D, carried_facility: Node2D) -> Dictionary:
 	}
 
 static func _get_carried_facility_footprint(carried_facility: Node2D) -> Vector2i:
-	if carried_facility.has_method("get_layout_footprint"):
-		var footprint_variant: Variant = carried_facility.get_layout_footprint()
-		if footprint_variant is Vector2i:
-			return Vector2i(maxi(footprint_variant.x, 1), maxi(footprint_variant.y, 1))
-		if footprint_variant is Vector2:
-			return Vector2i(maxi(int(footprint_variant.x), 1), maxi(int(footprint_variant.y), 1))
-	return Vector2i(1, 1)
+	return preload("res://Scripts/Facilities/FacilityGeometry.gd").footprint(carried_facility) if carried_facility != null else Vector2i.ONE
 
 static func _get_cardinal_aim_cell_direction(safe_aim: Vector2) -> Vector2i:
 	safe_aim = safe_aim.normalized() if safe_aim.length_squared() > 0.0001 else Vector2.RIGHT
@@ -95,8 +88,50 @@ static func _is_facility_placement_clear(player: Node2D, carried_facility: Node2
 		var collider: Node = hit.get("collider", null)
 		if collider == null or _is_node_inside_carried_facility(collider, carried_facility):
 			continue
+		if _is_node_in_player(collider, player):
+			continue
+		if _is_serving_counter_front_feed_space(collider, carried_facility, rect_global, player):
+			continue
 		return false
 	return true
+
+static func _is_serving_counter_front_feed_space(collider: Node, facility: Node2D, rect: Rect2, player: Node2D) -> bool:
+	# Facilities created from authored scenes do not all expose facility_type.
+	# Do not construct StringName from a missing/null property during the live
+	# placement preview: this path runs every frame while carrying a fixture.
+	var facility_type: Variant = facility.get("facility_type")
+	if facility_type == null:
+		return false
+	if facility_type is StringName:
+		if facility_type != &"conveyor": return false
+	elif facility_type is String:
+		if String(facility_type) != "conveyor": return false
+	else:
+		return false
+	var counter: Node = collider
+	while counter != null and not counter.is_in_group("serving_counters"): counter = counter.get_parent()
+	if not is_instance_valid(counter) or not counter is Node2D or not counter.has_method("get_layout_footprint"): return false
+	var map: Node = player.get_prototype_map_node() if player.has_method("get_prototype_map_node") else null
+	if map == null: return false
+	var tile: Vector2 = map.get_tile_size()
+	var footprint: Vector2i = counter.get_layout_footprint()
+	var counter_rect := Rect2(counter.global_position - Vector2(footprint) * tile * .5, Vector2(footprint) * tile)
+	var horizontal_overlap := rect.position.x < counter_rect.end.x and rect.end.x > counter_rect.position.x
+	var vertical_overlap := rect.position.y < counter_rect.end.y and rect.end.y > counter_rect.position.y
+	var kitchen: Rect2 = map.get_kitchen_zone_bounds()
+	if counter.global_position.x < kitchen.position.x:
+		return vertical_overlap and absf(rect.position.x - counter_rect.end.x) <= 2.0
+	if counter.global_position.x > kitchen.end.x:
+		return vertical_overlap and absf(rect.end.x - counter_rect.position.x) <= 2.0
+	return horizontal_overlap and absf(rect.end.y - counter_rect.position.y) <= 2.0
+
+static func _is_node_in_player(node: Node, player: Node) -> bool:
+	var current: Node = node
+	while current != null:
+		if current == player:
+			return true
+		current = current.get_parent()
+	return false
 
 static func would_overlap_player_at(player: Node2D, carried_facility: Node2D, place_position: Vector2) -> bool:
 	if player == null or not is_instance_valid(player) or not is_instance_valid(carried_facility):
@@ -106,15 +141,24 @@ static func would_overlap_player_at(player: Node2D, carried_facility: Node2D, pl
 		return true
 	var offset := place_position - carried_facility.global_position
 	var facility_shapes: Array[CollisionShape2D] = []
-	_collect_collision_shapes(carried_facility, facility_shapes)
+	collect_walk_shapes(carried_facility, facility_shapes)
 	for facility_shape in facility_shapes:
-		if facility_shape.disabled or facility_shape.shape == null:
+		if facility_shape.shape == null:
 			continue
 		var shape_transform := facility_shape.global_transform
 		shape_transform.origin += offset
 		if facility_shape.shape.collide(shape_transform, player_body.shape, player_body.global_transform):
 			return true
 	return false
+
+static func collect_walk_shapes(facility: Node2D, output: Array[CollisionShape2D]) -> void:
+	# Include the carried body's intended shape even while its collision layer
+	# is disabled. Legacy item blockers must not undo the new movement inset.
+	var walk_shape := facility.get_node_or_null("WalkFootprint/Shape") as CollisionShape2D
+	if walk_shape != null:
+		output.append(walk_shape)
+	else:
+		_collect_collision_shapes(facility, output)
 
 static func _collect_collision_shapes(root: Node, output: Array[CollisionShape2D]) -> void:
 	if root is CollisionShape2D:
@@ -129,4 +173,3 @@ static func _is_node_inside_carried_facility(node: Node, carried_facility: Node2
 			return true
 		current = current.get_parent()
 	return false
-

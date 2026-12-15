@@ -45,8 +45,10 @@ func _physics_process(delta: float) -> void:
 		return
 	feedback_remaining = maxf(feedback_remaining - delta, 0.0)
 	contact_cooldown_remaining = maxf(contact_cooldown_remaining - delta, 0.0)
-	if not is_instance_valid(player):
-		player = get_tree().get_first_node_in_group("player") as Node2D
+	if not preload("res://Scripts/Enemies/PlayerTargetQuery.gd").can_target(player):
+		player = preload("res://Scripts/Enemies/PlayerTargetQuery.gd").find_player(self)
+		if state in [AttackState.WINDUP, AttackState.CHARGE]:
+			_enter_recovery()
 	velocity = Vector2.ZERO
 	if preload("res://Scripts/Facilities/FacilityControlEffect.gd").rooted(self):
 		_update_visuals()
@@ -172,7 +174,7 @@ func _update_facing(delta: float) -> void:
 	var nearest: Node2D
 	var distance := INF
 	for actor: Node2D in get_tree().get_nodes_in_group("player"):
-		if not movement_bounds.has_point(actor.global_position):
+		if not preload("res://Scripts/Enemies/PlayerTargetQuery.gd").can_target(actor) or not movement_bounds.has_point(actor.global_position):
 			continue
 		var offset := actor.global_position - global_position
 		if offset.length_squared() < distance:

@@ -31,19 +31,19 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 18)
 	margin.add_child(column)
-	column.add_child(_label("小沙的料理课堂 · 选择教学小关", 38))
-	column.add_child(_label("十二张独立地图，全部开放。点击卡片开始，退出后可随时回来补课。", 23))
+	column.add_child(_label("小沙的料理课堂", 38))
+	column.add_child(_label("一张连续地图，小沙会带你从取料一路学到 BOSS 日。操作忘了可随时从 Esc 打开说明书。", 23))
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 1
 	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 18)
 	column.add_child(grid)
-	for index in range(Lessons.TITLES.size()):
+	for index in [0]:
 		var card := Button.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(420, 240)
+		card.custom_minimum_size = Vector2(900, 360)
 		card.focus_mode = Control.FOCUS_NONE
 		card.add_theme_stylebox_override("normal", Style.panel())
 		card.pressed.connect(start_lesson.bind(index))
@@ -66,8 +66,8 @@ func _ready() -> void:
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inner.add_child(icon)
-		inner.add_child(_label("%02d · %s" % [index + 1, Lessons.TITLES[index]], 24))
-		inner.add_child(_label(DESCRIPTIONS[index], 20))
+		inner.add_child(_label("连续教学 · 从取料到 BOSS 客人", 30))
+		inner.add_child(_label("%d 个主题会在同一张地图依次解锁：制作、上菜、战斗、技能、夜间与特殊客人。" % Lessons.TITLES.size(), 24))
 	var back := Button.new()
 	back.text = "返回标题 · Esc / K        方向键 / WASD 选择 · Enter / 空格确认"
 	back.custom_minimum_size.y = 48
@@ -95,8 +95,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Scene changes detach this Control immediately, so consume input first.
 	get_viewport().set_input_as_handled()
 	match event.keycode:
-		KEY_W, KEY_UP: _select(selected - 4)
-		KEY_S, KEY_DOWN: _select(selected + 4)
+		KEY_W, KEY_UP: _select(selected - 1)
+		KEY_S, KEY_DOWN: _select(selected + 1)
 		KEY_A, KEY_LEFT: _select(selected - 1)
 		KEY_D, KEY_RIGHT: _select(selected + 1)
 		KEY_ENTER, KEY_SPACE: start_lesson(selected)

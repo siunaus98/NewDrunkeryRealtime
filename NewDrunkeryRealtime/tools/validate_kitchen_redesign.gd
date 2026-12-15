@@ -35,6 +35,8 @@ func _test_grid_layout() -> void:
 	for facility: Node in main.get_children():
 		if not facility is Node2D or not facility.has_method("get_layout_footprint"):
 			continue
+		if not facility.is_visible_in_tree() or not (facility.is_in_group("movable_facilities") or facility.is_in_group("assembly_stations")):
+			continue # Visitors use safe free placement; locked cabinets reserve no cells.
 		var footprint: Vector2i = facility.get_layout_footprint()
 		var corner: Vector2 = map.to_local(facility.global_position) / map.tile_size - Vector2(footprint) * 0.5
 		_check(corner.is_equal_approx(corner.round()), "Facility footprint must align with grid edges: %s" % facility.name)
@@ -53,6 +55,8 @@ func _test_grid_layout() -> void:
 
 func _test_plate_focus() -> void:
 	var sink: Node2D = main.get_node("PlateSink")
+	sink.clean_plates = 3
+	sink._refresh()
 	var rack: Node2D = sink.get_node("CleanPlateRack")
 	player.clear_held_item()
 	for target: Node2D in [rack, sink]:
@@ -85,16 +89,15 @@ func _test_recipes() -> void:
 			complexity = complexity or not Array(entry.get("accepted_process_states", [])).is_empty() or Items.is_barrel_drink(StringName(entry.item_id))
 			has_variable_maturation = has_variable_maturation or not Array(entry.get("accepted_process_states", [])).is_empty()
 		if int(recipe.difficulty) >= 2 and boss_portions == 0 and not Items.is_drink(dish_id):
-			var counts: Dictionary = variant_counts if complexity else fixed_counts
+			var counts: Dictionary = variant_counts if has_variable_maturation else fixed_counts
 			counts[int(recipe.difficulty)] += 1
 		var expected: int = 2
 		if int(recipe.difficulty) == 2:
-			expected = 3 if complexity else 4
+			expected = 2 if Items.is_drink(dish_id) else 3
 		elif int(recipe.difficulty) == 3:
-			expected = 6 if boss_portions > 0 else (4 if complexity else 5)
-		# Authored poultry dishes gained a sprout/wine portion in the regional menu revision.
-		if dish_id == Items.DISH_FOWL_SAND_ROLL_ID: expected = 3
-		if dish_id == Items.DISH_DILL_FOWL_POT_ID: expected = 4
+			expected = 3 if Items.is_drink(dish_id) else 4
+		if boss_portions > 0:
+			expected = 5
 		_check(portions == expected, "Wrong portion count for %s: %d expected %d" % [dish_id, portions, expected])
 		_check(boss_portions <= 1, "Boss dishes use exactly one boss ingredient.")
 		var authored_recipe: Array = recipe.ingredients.duplicate(true)
@@ -144,7 +147,7 @@ func _test_prepared_fixed_dishes() -> void:
 			for count in range(int(entry.get("count", 1))):
 				_check(player.pick_up_item(entry.item_id, Items.get_item_texture(entry.item_id), entry.process_state), "Prepared repeated portions must all fit the transport plate.")
 		_check(assembly.interact_with_player(player), "Prepared fixed ingredients can be unloaded before any customer arrives.")
-		_check(assembly.stored_items.size() == (4 if Items.get_dish_difficulty(dish_id) == 2 else 5), "Each repeated ingredient counts as a separate portion.")
+		_check(assembly.stored_items.size() == (3 if Items.get_dish_difficulty(dish_id) == 2 else 4), "Each recipe input counts as a separate portion.")
 		_check(assembly.interact_with_player(player) and assembly.take_item_to_player(player), "Fixed dishes can be made and plated before orders exist.")
 		_check(player.get_held_item_id() == dish_id, "Preparation must produce the intended fixed dish.")
 		_check(table.receive_item_from_player(player) and table.take_item_to_player(player), "Prepared plated dishes remain valid after storage.")
@@ -162,6 +165,8 @@ func _test_plate_transfers() -> void:
 	var table: Node = main.get_node("PrepTableA")
 	var assembly: Node = main.get_node("AssemblyStation")
 	player.clear_held_item()
+	sink.clean_plates = 3 # Exercise rack transfers using previously washed stock.
+	sink._refresh()
 	_check(rack.take_item_to_player(player) and sink.clean_plates == 2, "Taking a plate decrements rack once.")
 	for i in range(6):
 		_check(player.pick_up_item(Items.VEG_LEAF_ID, Items.get_item_texture(Items.VEG_LEAF_ID), Items.PROCESS_STATE_CUT), "Plate accepts six separate portions.")
@@ -173,8 +178,13 @@ func _test_plate_transfers() -> void:
 	assembly.stored_items.append(Carry.portion(Items.EGG_ID, &""))
 	_check(not assembly.interact_with_player(player) and _entries().size() == 6 and assembly.stored_items.size() == 1, "Rejected dump must be atomic.")
 	assembly.reset_state()
-	_check(assembly.interact_with_player(player), "Six portions fit an empty assembly station via K.")
-	_check(assembly.stored_items.size() == 6 and player.get_held_item_id() == Items.PLATE_ID and _entries().is_empty(), "Unloading leaves an empty clean plate in hand.")
+	_check(not assembly.interact_with_player(player) and _entries().size() == 6 and assembly.stored_items.is_empty(), "Six ordinary portions exceed the four side wells atomically.")
+	player.clear_held_item()
+	_hold(Items.PLATE_ID)
+	for i in range(4):
+		player.pick_up_item(Items.VEG_LEAF_ID, Items.get_item_texture(Items.VEG_LEAF_ID), Items.PROCESS_STATE_CUT)
+	_check(assembly.interact_with_player(player), "Four portions unload into the four side wells via K.")
+	_check(assembly.stored_items.size() == 4 and player.get_held_item_id() == Items.PLATE_ID and _entries().is_empty(), "Unloading leaves an empty clean plate in hand.")
 	player.clear_held_item()
 	_check(assembly.interact_with_player(player), "Invalid ingredients can be assembled empty-handed.")
 	_hold(Items.PLATE_ID)
@@ -205,7 +215,8 @@ func _test_plate_transfers() -> void:
 	_check(sink.dirty_plates == 0 and sink.clean_plates == 3, "Exactly five active seconds restores one clean plate.")
 	assembly.reset_state()
 	_check(rack.take_item_to_player(player), "Washed plate is automatically available at the clean rack again.")
-	_check(not assembly.receive_item_from_player(player) and player.get_held_item_id() == Items.PLATE_ID, "An empty plate is never dirtied at assembly.")
+	_check(assembly.receive_item_from_player(player) and not player.is_holding_item(), "An empty plate can be preloaded into assembly.")
+	_check(assembly.take_item_to_player(player) and player.get_held_item_id() == Items.PLATE_ID, "An empty assembly can return its stored clean plate.")
 	_check(not sink.can_receive_item(player), "Clean plates do not go into the basin.")
 	_check(rack.receive_item_from_player(player) and sink.clean_plates == 3, "An empty clean plate can be returned to the rack.")
 	_check(rack.take_item_to_player(player), "Ground transport starts with a real rack plate.")
@@ -219,7 +230,7 @@ func _test_plate_transfers() -> void:
 	_check(table.receive_item_from_player(player), "Stage circulating plate before daily reset.")
 	main.get_node("LevelFlowController").run_setup_controller._reset_player_state()
 	main.get_node("LevelFlowController").run_setup_controller._reset_all_station_states()
-	_check(not table.has_item and sink.clean_plates == 3, "Phase reset restores exactly three plates and clears staged containers.")
+	_check(not table.has_item and sink.clean_plates == 0 and assembly.clean_plates == 3, "Phase reset restores three plates in assembly and clears staged containers.")
 
 func _test_seasoning() -> void:
 	var grind: Node = main.get_node("GrindCooker")
@@ -267,12 +278,12 @@ func _test_fixed_and_shop() -> void:
 			station._process(1.0)
 		_check(station.global_position == start, "Cookers must remain fixed during service.")
 	flow.run_context.state = Context.LevelState.NIGHT_REST
-	_check(flow.purchase_kitchen_upgrade({"upgrade_id": &"station_speed"}), "Station upgrade callback succeeds.")
+	_check(not flow.purchase_kitchen_upgrade({"upgrade_id": &"station_speed"}), "Removed generic kitchen processing upgrade cannot be purchased.")
 	for kind: StringName in [&"cut_station", &"roast_station", &"grind_station", &"prep_table"]:
 		_check(flow.purchase_support_facility({"facility_type": kind}), "Equipment purchase must find a legal kitchen position: %s" % kind)
 		await physics_frame
 	for station: Node in get_nodes_in_group("cooking_stations"):
-		_check(is_equal_approx(station.processing_speed_multiplier, 1.15), "Upgrade affects existing and future cookers equally.")
+		_check(is_equal_approx(station.processing_speed_multiplier, 1.0), "Removed global station speed upgrade leaves cookers at baseline.")
 	var roast: Node = main.get_node("BakeCooker")
 	_hold(Items.MEAT_RED_ID)
 	roast.receive_item_from_player(player)
@@ -280,7 +291,7 @@ func _test_fixed_and_shop() -> void:
 	_check(roast.progress_view.station_bar.maturity_icon.texture == Items.get_process_icon_texture(roast.item_process_state), "Roast progress explicitly displays actual current maturity as an icon.")
 	var bounds: Rect2 = main.get_node("PrototypeMap").get_kitchen_zone_bounds()
 	_check(bounds.size == Vector2(2304, 1280), "Expanded kitchen uses the new dimensions.")
-	_check(is_equal_approx(player.move_speed, 336.0) and is_equal_approx(flow.service_phase_duration, 260.0), "Initial pacing applies to player and formal service.")
+	_check(is_equal_approx(player.move_speed, 336.0) and is_equal_approx(flow.service_phase_duration, 180.0), "Initial pacing applies to player and formal service.")
 	_test_grid_layout()
 
 func _test_dispatch_and_sources() -> void:
@@ -338,6 +349,8 @@ func _test_plate_carry() -> void:
 	var controller: RefCounted = player.facility_carry_controller
 	var origin: Vector2 = sink.global_position
 	var rack_offset: Vector2 = rack.position
+	var original_layer: int = sink.collision_layer
+	var original_rack_layer: int = rack.collision_layer
 	sink.wash_progress = 2.0
 	sink._refresh()
 	player.clear_held_item()
@@ -367,7 +380,7 @@ func _test_plate_carry() -> void:
 	_check(hand.visible and hand.get_child_count() == sprites.size() and hand.get_child(0) is Sprite2D, "Hand preview must use the complete artwork rather than a generic rectangle.")
 	controller.cancel_carry()
 	_check(sink.global_position == origin and rack.position == rack_offset and not sink.is_carried and rack.is_visible_in_tree(), "Cancel restores the complete fixture to its original location.")
-	_check(sink.collision_layer == (4 | 16) and rack.collision_layer == (4 | 16), "Cancel restores both collision bodies.")
+	_check(sink.collision_layer == original_layer and rack.collision_layer == original_rack_layer, "Cancel restores both collision bodies.")
 	_check(sink.clean_plates == 2 and sink.dirty_plates == 1 and is_equal_approx(sink.wash_progress, 2.0), "Inventory and partial wash progress survive cancellation.")
 	player._handle_interact()
 	_check(player.get_carried_facility_node() == sink, "Fixture can be picked up again after cancellation.")
@@ -390,7 +403,7 @@ func _test_plate_carry() -> void:
 		var destination: Vector2 = controller.get_placement_position()
 		player._handle_interact()
 		_check(not player.is_carrying_facility() and sink.global_position == destination, "K commits whole-fixture relocation through the standard placement route.")
-		_check(rack.global_position == destination + rack_offset and sink.collision_layer == (4 | 16) and rack.collision_layer == (4 | 16), "Rack follows the basin and both collisions restore at destination.")
+		_check(rack.global_position == destination + rack_offset and sink.collision_layer == original_layer and rack.collision_layer == original_rack_layer, "Rack follows the basin and both collisions restore at destination.")
 		_check(sink.clean_plates == 2 and sink.dirty_plates == 1 and is_equal_approx(sink.wash_progress, 2.0), "Relocation preserves all plate and wash state.")
 		_test_grid_layout()
 		player.global_position = sink.get_interaction_rect_global().get_center() + Vector2(0, 110)

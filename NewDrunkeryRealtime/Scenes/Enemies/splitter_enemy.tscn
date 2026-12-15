@@ -1,13 +1,13 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://cv03te0wfhn16"]
 
-[ext_resource type="Script" path="res://Scripts/Enemies/DashEnemy.gd" id="1_enemy"]
-[ext_resource type="Texture2D" path="res://ArtResource/Generated/Enemy/thorn_splitter_enemy.svg" id="2_texture"]
-[ext_resource type="Script" path="res://Scripts/Enemies/DashAttackTelegraph.gd" id="3_telegraph"]
+[ext_resource type="Script" uid="uid://c40leahfghxc2" path="res://Scripts/Enemies/DashEnemy.gd" id="1_enemy"]
+[ext_resource type="Texture2D" uid="uid://cpuju3jioaj8u" path="res://ArtResource/Generated/Enemy/thorn_splitter_enemy.svg" id="2_texture"]
+[ext_resource type="Script" uid="uid://d2tgsgpcydrq7" path="res://Scripts/Enemies/DashAttackTelegraph.gd" id="3_telegraph"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_enemy"]
 radius = 28.0
 
-[node name="SplitterEnemy" type="CharacterBody2D"]
+[node name="SplitterEnemy" type="CharacterBody2D" unique_id=1116149947]
 collision_layer = 2
 collision_mask = 4
 script = ExtResource("1_enemy")
@@ -25,19 +25,19 @@ dash_hit_radius = 40.0
 dash_length = 310.0
 telegraph_half_width = 36.0
 
-[node name="DashTelegraph" type="Node2D" parent="."]
-position = Vector2(0, -4)
+[node name="DashTelegraph" type="Node2D" parent="." unique_id=494240710]
 visible = false
+position = Vector2(0, -4)
 script = ExtResource("3_telegraph")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1047666865]
 scale = Vector2(0.92, 0.92)
 texture = ExtResource("2_texture")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=24805455]
 shape = SubResource("CircleShape2D_enemy")
 
-[node name="HealthLabel" type="Label" parent="."]
+[node name="HealthLabel" type="Label" parent="." unique_id=600422360]
 offset_left = -42.0
 offset_top = -72.0
 offset_right = 42.0

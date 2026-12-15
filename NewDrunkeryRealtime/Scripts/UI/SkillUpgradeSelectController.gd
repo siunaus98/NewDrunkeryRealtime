@@ -11,6 +11,36 @@ var progression_state: Object
 var kind: StringName = &""
 var options: Array[Dictionary] = []
 var selected_index: int = 0
+var detailed_descriptions := false
+var description_toggle: Button
+
+func set_description_toggle_visible(value: bool) -> void:
+	if is_instance_valid(description_toggle):
+		description_toggle.visible = value
+
+func toggle_description_mode() -> void:
+	detailed_descriptions = not detailed_descriptions
+	refresh_cards()
+
+func _sync_description_toggle() -> void:
+	if overlay_title_label == null:
+		return
+	if not is_instance_valid(description_toggle):
+		description_toggle = Button.new()
+		description_toggle.name = "SkillDescriptionToggle"
+		description_toggle.focus_mode = Control.FOCUS_NONE
+		description_toggle.add_theme_font_size_override("font_size", 20)
+		description_toggle.pressed.connect(toggle_description_mode)
+		description_toggle.set_meta("audio_cue", &"ui_tab")
+		var parent := overlay_title_label.get_parent().get_parent() as Control
+		parent.add_child(description_toggle)
+		description_toggle.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		description_toggle.offset_left = -210
+		description_toggle.offset_right = -20
+		description_toggle.offset_top = 16
+		description_toggle.offset_bottom = 58
+	description_toggle.text = preload("res://Scripts/Input/GameKeys.gd").text("详细 · TAB" if detailed_descriptions else "简述 · TAB")
+	description_toggle.show()
 
 func configure_ui(title_label: Label, body_label: Label, hint_label: Label, root: HBoxContainer, panels: Array[Panel]) -> void:
 	overlay_title_label = title_label
@@ -23,6 +53,7 @@ func set_progression_state(state: Object) -> void:
 	progression_state = state
 
 func clear_state() -> void:
+	set_description_toggle_visible(false)
 	kind = &""
 	options.clear()
 	selected_index = 0
@@ -42,7 +73,7 @@ func enter_selection(upgrade_kind: StringName) -> void:
 		var refreshes := int(progression_state.get_skill_refreshes()) if progression_state != null and progression_state.has_method("get_skill_refreshes") else 0
 		overlay_body_label.text = "选择一项升级。刷新次数：%d" % refreshes
 	if overlay_hint_label != null:
-		overlay_hint_label.text = "鼠标：悬停/点击    左右切换：选择    Space：选定    L：刷新当前选项    K：暂时离开"
+		overlay_hint_label.text = preload("res://Scripts/Input/GameKeys.gd").text("Space 选择 · L 刷新 · K 离开")
 	refresh_cards()
 
 func move_selection(direction: int) -> void:
@@ -92,17 +123,22 @@ func refresh_selected() -> bool:
 	return true
 
 func refresh_cards() -> void:
+	_sync_description_toggle()
 	if cards_root != null:
 		cards_root.visible = true
+		cards_root.alignment = BoxContainer.ALIGNMENT_CENTER
 		cards_root.add_theme_constant_override("separation", 28)
 	for i in range(card_panels.size()):
 		var panel := card_panels[i]
 		for child in panel.get_children():
-			child.queue_free()
+			child.free()
 		panel.visible = i < options.size()
 		if i >= options.size():
 			continue
 		panel.custom_minimum_size = Vector2(480.0, 520.0)
+		panel.size = Vector2(480.0, 520.0)
+		panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var style := StyleBoxFlat.new()
 		style.bg_color = Color("465e57") if i == selected_index else Color("283b39f5")
 		style.border_color = Color("f4d796") if i == selected_index else Color("b79f78")
@@ -115,7 +151,7 @@ func refresh_cards() -> void:
 		content.offset_top = 26.0
 		content.offset_right = -26.0
 		content.offset_bottom = -26.0
-		content.alignment = BoxContainer.ALIGNMENT_CENTER
+		content.alignment = BoxContainer.ALIGNMENT_BEGIN
 		content.add_theme_constant_override("separation", 20)
 		panel.add_child(content)
 		var badge := Label.new()
@@ -129,9 +165,35 @@ func refresh_cards() -> void:
 		title.add_theme_font_size_override("font_size", 36)
 		title.text = String(options[i].get("name", ""))
 		content.add_child(title)
+		var cost_row := HBoxContainer.new()
+		cost_row.name = "UpgradeCost"
+		cost_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		cost_row.add_theme_constant_override("separation", 8)
+		cost_row.tooltip_text = "升级后的单次魔力消耗" if kind == SkillUpgradeDefs.SMALL_KIND else "大技能使用完整能量槽，不消耗魔力"
+		content.add_child(cost_row)
+		var cost_icon := TextureRect.new()
+		cost_icon.texture = load("res://ArtResource/UI/mana_cost.svg" if kind == SkillUpgradeDefs.SMALL_KIND else "res://ArtResource/UI/ultimate_skill.svg")
+		cost_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cost_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		cost_icon.custom_minimum_size = Vector2(34, 34)
+		cost_row.add_child(cost_icon)
+		var cost_value := Label.new()
+		cost_value.name = "Amount"
+		cost_value.text = str(int(options[i].get("cost", 0))) if kind == SkillUpgradeDefs.SMALL_KIND else "100%"
+		cost_value.add_theme_font_size_override("font_size", 30)
+		cost_value.add_theme_color_override("font_color", Color("9edfff"))
+		cost_row.add_child(cost_value)
 		var description := Label.new()
+		description.name = "SkillDescription"
 		description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description.add_theme_font_size_override("font_size", 24)
-		description.text = "%s\n%s" % [String(options[i].get("detail", "")), String(options[i].get("note", ""))]
-		content.add_child(description)
+		description.text = SkillUpgradeDefs.get_description(options[i], detailed_descriptions)
+		var description_scroll := ScrollContainer.new()
+		description_scroll.name = "SkillDescriptionScroll"
+		description_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		description_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		description_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		content.add_child(description_scroll)
+		description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		description_scroll.add_child(description)

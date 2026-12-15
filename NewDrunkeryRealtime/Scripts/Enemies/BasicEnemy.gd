@@ -73,10 +73,10 @@ func _physics_process(_delta: float) -> void:
 	if preload("res://Scripts/Facilities/FacilityControlEffect.gd").rooted(self):
 		velocity = Vector2.ZERO
 		return
-	if not player:
+	if not preload("res://Scripts/Enemies/PlayerTargetQuery.gd").can_target(player):
 		_find_player()
 
-	if is_dead or not player:
+	if is_dead or not is_instance_valid(player):
 		velocity = Vector2.ZERO
 		return
 
@@ -151,9 +151,7 @@ func setup_for_battle(new_drop_item_id: StringName, bounds: Rect2, wave_index: i
 	_update_health_label()
 
 func _find_player() -> void:
-	var found_player: Node = get_tree().get_first_node_in_group("player")
-	if found_player is Node2D:
-		player = found_player
+	player = preload("res://Scripts/Enemies/PlayerTargetQuery.gd").find_player(self)
 
 func _resolve_level_refs() -> void:
 	level_refs = LevelRefs.find_from(self)

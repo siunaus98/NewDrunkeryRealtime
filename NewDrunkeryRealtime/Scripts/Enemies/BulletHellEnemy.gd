@@ -121,7 +121,11 @@ func _physics_process(_delta: float) -> void:
 	if preload("res://Scripts/Facilities/FacilityControlEffect.gd").rooted(self):
 		velocity = Vector2.ZERO
 		return
-	if not is_instance_valid(player):
+	if not preload("res://Scripts/Enemies/PlayerTargetQuery.gd").can_target(player):
+		if attack_state != AttackState.CHASE:
+			bullet_queue.clear()
+			_end_attack_sequence()
+		_enter_chase()
 		_find_player()
 
 	if is_dead or not is_instance_valid(player):
@@ -279,6 +283,10 @@ func _start_windup(target_point: Vector2) -> void:
 	_fire_next_bullet()
 
 func _fire_next_bullet() -> void:
+	if not preload("res://Scripts/Enemies/PlayerTargetQuery.gd").can_target(player):
+		bullet_queue.clear()
+		_end_attack_sequence()
+		return
 	if bullet_queue.is_empty():
 		return
 
@@ -336,9 +344,7 @@ func _enter_chase() -> void:
 	state_time_remaining = 0.0
 
 func _find_player() -> void:
-	var found_player: Node = get_tree().get_first_node_in_group("player")
-	if found_player is Node2D:
-		player = found_player
+	player = preload("res://Scripts/Enemies/PlayerTargetQuery.gd").find_player(self)
 
 func _notify_bullet_warning_started(duration: float) -> void:
 	if not is_instance_valid(player) or not player.has_method("get_blessing_controller"):

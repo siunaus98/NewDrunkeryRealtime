@@ -38,6 +38,8 @@ var navigation_route_index: int = 0
 var escape_navigation_route: Array[Vector2] = []
 var escape_navigation_route_index: int = 0
 var navigation_stuck_time: float = 0.0
+const MAX_HEALTH_HITS := 3.0
+var health_bar: Control
 
 func _ready() -> void:
 	add_to_group("damageables")
@@ -46,6 +48,11 @@ func _ready() -> void:
 	z_index = 6
 	rng.randomize()
 	stolen_limit = rng.randi_range(maxi(max_stolen_items_min, 2), maxi(max_stolen_items_max, max_stolen_items_min))
+	health_bar = preload("res://Scripts/UI/ScarabHealthBar.gd").new()
+	health_bar.name = "HealthBar"
+	health_bar.position = Vector2(-37, -59)
+	add_child(health_bar)
+	_update_health_bar()
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -72,6 +79,7 @@ func _process(delta: float) -> void:
 			# removed by the controller after the signal, so combat and cleanup see
 			# one consistent terminal state.
 			is_dead = true
+			_update_health_bar()
 			escape_finished.emit(self)
 	queue_redraw()
 
@@ -247,7 +255,8 @@ func receive_hit(_damage: int, _hit_direction: Vector2 = Vector2.ZERO) -> void:
 	# Escape casting is a warning state, not an invulnerability state. The
 	# player must still be able to finish a scarab that is about to flee.
 	light_hits += preload("res://Scripts/Facilities/FacilityControlEffect.gd").hit_weight(self)
-	if light_hits >= 3:
+	_update_health_bar()
+	if light_hits >= MAX_HEALTH_HITS:
 		_die()
 
 func receive_charged_hit(
@@ -256,7 +265,16 @@ func receive_charged_hit(
 ) -> void:
 	if is_dead:
 		return
+	light_hits = MAX_HEALTH_HITS
 	_die()
+
+func get_remaining_health_hits() -> float:
+	return 0.0 if is_dead else maxf(MAX_HEALTH_HITS - light_hits, 0.0)
+
+func _update_health_bar() -> void:
+	if not is_instance_valid(health_bar): return
+	health_bar.set_remaining(get_remaining_health_hits())
+	health_bar.visible = not is_dead
 
 func get_hit_position() -> Vector2:
 	return global_position
@@ -288,6 +306,7 @@ func _die() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	_update_health_bar()
 	AudioCue.at(self, &"enemy_down", -6.0)
 	state = State.SEARCHING
 	velocity = Vector2.ZERO
@@ -303,7 +322,7 @@ func _draw() -> void:
 		var fill_color := Color(0.96, 0.72, 0.16, 0.98) if state == State.STEALING else Color(0.96, 0.30, 0.18, 0.98)
 		draw_rect(bar_rect, Color(0.08, 0.05, 0.04, 0.9), true)
 		draw_rect(Rect2(bar_rect.position, Vector2(bar_rect.size.x * get_action_progress(), bar_rect.size.y)), fill_color, true)
-		draw_rect(bar_rect, Color(1.0, 0.92, 0.66, 0.96), false, 2.0)
+		preload("res://Scripts/UI/BarHudStyle.gd").draw_outline(self, bar_rect)
 	elif state == State.ESCAPING_TO_CORNER:
 		# The approach phase has no cast progress yet; the arrow makes its intent
 		# readable without misleading the player into thinking the timer started.
@@ -311,3 +330,8 @@ func _draw() -> void:
 		if direction != Vector2.ZERO:
 			draw_line(Vector2.ZERO, direction * 30.0, Color(1.0, 0.55, 0.18, 0.95), 4.0, true)
 			draw_circle(direction * 34.0, 5.0, Color(1.0, 0.78, 0.25, 0.95))
+
+func receive_player_hit(damage: int, direction: Vector2, actor: Node, heavy: bool) -> void:
+	if heavy or damage >= 100000000 or (actor != null and actor.has_blessing_title("除虫专家")):
+		receive_charged_hit(damage, direction)
+	else: receive_hit(damage, direction)

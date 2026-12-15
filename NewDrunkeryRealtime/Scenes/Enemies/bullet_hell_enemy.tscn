@@ -1,31 +1,31 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://dfvllolli4g5o"]
 
-[ext_resource type="Script" path="res://Scripts/Enemies/BulletHellEnemy.gd" id="1_enemy"]
-[ext_resource type="Texture2D" path="res://ArtResource/Generated/Enemy/sun_moth_enemy.svg" id="2_texture"]
-[ext_resource type="Script" path="res://Scripts/Enemies/LinearWarningTelegraph.gd" id="3_telegraph"]
+[ext_resource type="Script" uid="uid://pk3b2q3yeff1" path="res://Scripts/Enemies/BulletHellEnemy.gd" id="1_enemy"]
+[ext_resource type="Texture2D" uid="uid://bwbrfqddhch43" path="res://ArtResource/Generated/Enemy/sun_moth_enemy.svg" id="2_texture"]
+[ext_resource type="Script" uid="uid://cucq67ebtq1x4" path="res://Scripts/Enemies/LinearWarningTelegraph.gd" id="3_telegraph"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_enemy"]
 radius = 27.0
 
-[node name="BulletHellEnemy" type="CharacterBody2D"]
+[node name="BulletHellEnemy" type="CharacterBody2D" unique_id=388620968]
 collision_layer = 2
 collision_mask = 4
 script = ExtResource("1_enemy")
 
-[node name="BulletTelegraph" type="Node2D" parent="."]
-position = Vector2(0, -6)
+[node name="BulletTelegraph" type="Node2D" parent="." unique_id=141430599]
 visible = false
+position = Vector2(0, -6)
 script = ExtResource("3_telegraph")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
-scale = Vector2(0.9, 0.9)
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=177023053]
 modulate = Color(0.92, 0.78, 1, 1)
+scale = Vector2(0.9, 0.9)
 texture = ExtResource("2_texture")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=876206590]
 shape = SubResource("CircleShape2D_enemy")
 
-[node name="HealthLabel" type="Label" parent="."]
+[node name="HealthLabel" type="Label" parent="." unique_id=202941951]
 offset_left = -42.0
 offset_top = -72.0
 offset_right = 42.0

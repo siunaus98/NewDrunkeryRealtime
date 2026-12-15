@@ -2,7 +2,7 @@ class_name SkillCooldownSlot
 
 extends Control
 
-@export var slot_size: Vector2 = Vector2(92.0, 92.0)
+@export var slot_size: Vector2 = Vector2(112.0, 128.0)
 @export var icon_radius: float = 23.0
 @export var icon_color: Color = Color(0.14, 0.16, 0.2, 0.95)
 @export var ready_ring_color: Color = Color(0.44, 0.88, 1.0, 0.95)
@@ -13,7 +13,7 @@ extends Control
 @export var key_label_bg_color: Color = Color(0.08, 0.09, 0.11, 0.86)
 @export var key_label_border_color: Color = Color(0.72, 0.78, 0.84, 0.65)
 @export var number_color: Color = Color(0.96, 0.96, 0.92, 1.0)
-@export var ready_text: String = "READY"
+@export var ready_text: String = "就绪"
 @export var cooldown_precision: int = 1
 @export var show_remaining_number: bool = true
 
@@ -26,11 +26,25 @@ var progress: float = 1.0
 var remaining_seconds: float = 0.0
 var magic_cost: int = 0
 var energy_mode: bool = false
+var action_id: StringName = &""
+var show_cost: bool = true
+const ARTWORK_SIZE := Vector2(58, 58)
+
+func get_icon_center() -> Vector2:
+	return Vector2(size.x * 0.5, 38)
+
+func _layout_artwork() -> void:
+	if skill_icon != null:
+		skill_icon.position = get_icon_center() - ARTWORK_SIZE * 0.5
+		skill_icon.size = ARTWORK_SIZE
+	queue_redraw()
 
 func _ready() -> void:
 	custom_minimum_size = slot_size
 	size = slot_size
 	_build_ui()
+	resized.connect(_layout_artwork)
+	_layout_artwork()
 	if energy_mode:
 		set_energy_state(progress, remaining_seconds)
 	else:
@@ -44,6 +58,7 @@ func set_slot_state(cooldown_progress: float, remaining_time: float, new_key_lab
 		key_label_text = new_key_label
 	if key_label != null:
 		key_label.text = key_label_text
+		_fit_key_label()
 	if cooldown_label != null:
 		if not show_remaining_number:
 			cooldown_label.text = ready_text if progress >= 1.0 else ""
@@ -60,116 +75,88 @@ func set_key_label(new_key_label: String) -> void:
 	key_label_text = new_key_label
 	if key_label != null:
 		key_label.text = key_label_text
+		_fit_key_label()
 	queue_redraw()
 
 func set_energy_state(energy_progress: float, buff_remaining: float) -> void:
-	set_slot_state(energy_progress, 0.0, "I")
+	set_slot_state(energy_progress, 0.0, preload("res://Scripts/Input/GameKeys.gd").label(&"skill_big"))
 	if cooldown_label != null:
 		cooldown_label.text = ("%.1f 秒" % buff_remaining) if buff_remaining > 0.0 else ("可释放" if progress >= 1.0 else "%d%%" % int(progress * 100.0))
 	if cost_label != null:
-		cost_label.text = "能量"
+		cost_label.text = ""
+		cost_label.tooltip_text = "大技能能量"
+
+func _fit_key_label() -> void:
+	if key_label == null or key_badge == null: return
+	var width := minf(size.x - 16, maxf(40, ThemeDB.fallback_font.get_string_size(key_label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12))
+	key_badge.size.x = width
+	key_label.size.x = width
+	key_label.add_theme_font_size_override("font_size", 13 if key_label_text.length() > 6 else 16)
+	if cost_label != null:
+		cost_label.position.x = width + 14
+		cost_label.size.x = maxf(28, size.x - width - 18)
+		cost_label.add_theme_font_size_override("font_size", 15 if width > 50 else 18)
 
 func set_magic_cost(cost: int) -> void:
 	magic_cost = maxi(cost, 0)
 	if cost_label != null:
-		cost_label.text = "魔力 %d" % magic_cost
+		cost_label.text = "−%d" % magic_cost
+		cost_label.tooltip_text = "消耗魔力 %d" % magic_cost
 
 func _build_ui() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bg := Panel.new()
 	bg.show_behind_parent = true
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var style := StyleBoxFlat.new()
-	style.bg_color = ring_background_color
-	style.border_color = Color(0.98, 0.98, 0.98, 0.08)
-	style.border_width_left = 2
-	style.border_width_top = 2
-	style.border_width_right = 2
-	style.border_width_bottom = 2
-	style.corner_radius_top_left = 18
-	style.corner_radius_top_right = 18
-	style.corner_radius_bottom_left = 18
-	style.corner_radius_bottom_right = 18
-	preload("res://Scripts/UI/AtelierStyle.gd").finish(style)
-	bg.add_theme_stylebox_override("panel", style)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.add_theme_stylebox_override("panel", preload("res://Scripts/UI/AtelierStyle.gd").panel())
 	add_child(bg)
-
-	skill_icon = Control.new()
-	skill_icon.position = Vector2((slot_size.x - icon_radius * 2.0) * 0.5, 10.0)
-	skill_icon.size = Vector2(icon_radius * 2.0, icon_radius * 2.0)
-	add_child(skill_icon)
-
+	var icon := TextureRect.new()
+	icon.name = "SkillArtwork"
+	icon.texture = load("res://ArtResource/UI/dash.svg" if action_id == &"dash" or key_label_text == "SP" else ("res://ArtResource/UI/ultimate_skill.svg" if energy_mode else "res://ArtResource/UI/small_skill.svg"))
+	icon.size = ARTWORK_SIZE
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(icon)
+	skill_icon = icon
 	cooldown_label = Label.new()
-	cooldown_label.position = Vector2(0.0, 52.0)
-	cooldown_label.size = Vector2(slot_size.x, 18.0)
+	cooldown_label.position = Vector2(0, 70)
+	cooldown_label.size = Vector2(slot_size.x, 26)
 	cooldown_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cooldown_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	cooldown_label.add_theme_font_size_override("font_size", 15)
-	cooldown_label.modulate = number_color
+	cooldown_label.add_theme_font_size_override("font_size", 20)
 	add_child(cooldown_label)
-
 	cost_label = Label.new()
-	cost_label.position = Vector2(38.0, slot_size.y - 20.0)
-	cost_label.size = Vector2(slot_size.x - 38.0, 20.0)
-	cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	cost_label.add_theme_font_size_override("font_size", 11)
-	cost_label.modulate = Color(0.72, 0.9, 1.0, 0.9)
-	cost_label.text = "能量" if energy_mode else "魔力 %d" % magic_cost
+	cost_label.position = Vector2(55, slot_size.y - 27)
+	cost_label.size = Vector2(slot_size.x - 60, 24)
+	cost_label.add_theme_font_size_override("font_size", 18)
+	cost_label.modulate = Color("8ed8f1")
+	cost_label.text = "−%d" % magic_cost if show_cost and not energy_mode else ""
 	add_child(cost_label)
-
 	key_badge = Panel.new()
-	key_badge.position = Vector2(6.0, slot_size.y - 20.0)
-	key_badge.size = Vector2(30.0, 20.0)
-	var key_style := StyleBoxFlat.new()
-	key_style.bg_color = key_label_bg_color
-	key_style.border_color = key_label_border_color
-	key_style.border_width_left = 1
-	key_style.border_width_top = 1
-	key_style.border_width_right = 1
-	key_style.border_width_bottom = 1
-	key_style.corner_radius_top_left = 5
-	key_style.corner_radius_top_right = 5
-	key_style.corner_radius_bottom_left = 5
-	key_style.corner_radius_bottom_right = 5
-	key_badge.add_theme_stylebox_override("panel", key_style)
+	key_badge.position = Vector2(8, slot_size.y - 27)
+	key_badge.size = Vector2(40, 23)
+	key_badge.add_theme_stylebox_override("panel", preload("res://Scripts/UI/AtelierStyle.gd").panel(true))
 	add_child(key_badge)
-
 	key_label = Label.new()
 	key_label.text = key_label_text
-	key_label.position = Vector2.ZERO
 	key_label.size = key_badge.size
 	key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	key_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	key_label.add_theme_font_size_override("font_size", 12)
-	key_label.modulate = key_label_color
+	key_label.add_theme_font_size_override("font_size", 16)
 	key_badge.add_child(key_label)
 
 func _draw() -> void:
-	var center := Vector2(slot_size.x * 0.5, 28.0)
-	draw_circle(center, icon_radius, icon_color)
-	draw_arc(center, icon_radius, 0.0, TAU, 48, Color(0.0, 0.0, 0.0, 0.3), 2.0, true)
-	# Authored glyphs distinguish the three formerly empty medallions.
-	var glyph := Color("ebd5a3")
-	if key_label_text == "SP":
-		for offset in [-8.0, 2.0]:
-			draw_polyline(PackedVector2Array([center + Vector2(offset - 5, -9), center + Vector2(offset + 4, 0), center + Vector2(offset - 5, 9)]), glyph, 2.5, true)
-	elif energy_mode:
-		draw_arc(center + Vector2(0, 1), 12, 0, PI, 24, glyph, 2.5, true)
-		draw_line(center + Vector2(-15, 1), center + Vector2(15, 1), glyph, 2.5, true)
-		for offset in [-7.0, 0.0, 7.0]:
-			draw_line(center + Vector2(offset, -11), center + Vector2(offset + 2, -5), glyph, 1.8, true)
-	else:
-		draw_polyline(PackedVector2Array([center + Vector2(-13, 5), center + Vector2(4, 5), center + Vector2(11, -4), center + Vector2(3, -5), center + Vector2(-2, -12)]), glyph, 2.5, true)
-		draw_line(center + Vector2(-12, 11), center + Vector2(5, 11), glyph, 1.5, true)
-
-	if progress >= 1.0:
-		draw_arc(center, icon_radius + 2.0, 0.0, TAU, 48, ready_ring_color, 3.5, true)
-		return
-
-	var start_angle := -PI * 0.5
-	var end_angle := start_angle + TAU * progress
-	draw_arc(center, icon_radius + 2.0, 0.0, TAU, 48, Color(0.18, 0.2, 0.24, 0.4), 3.5, true)
-	draw_arc(center, icon_radius + 2.0, start_angle, end_angle, 48, cooldown_ring_color, 3.5, true)
+	var center := get_icon_center()
+	var color := Color("e8bd75") if energy_mode else Color("82cfdc")
+	var ring_radius := 31.0
+	draw_arc(center, ring_radius, 0, TAU, 64, Color("162b2d"), 4, true)
+	if progress > 0:
+		draw_arc(center, ring_radius, -PI * .5, -PI * .5 + TAU * maxf(progress, .001), 64, color, 3, true)
+	if progress >= 1:
+		for x in [-1, 1]:
+			var at := center + Vector2(x * 41, 0)
+			draw_colored_polygon(PackedVector2Array([at + Vector2(0,-4), at + Vector2(3,0), at + Vector2(0,4), at + Vector2(-3,0)]), color)
 
 func _format_remaining_time(value: float) -> String:
 	if cooldown_precision <= 0:

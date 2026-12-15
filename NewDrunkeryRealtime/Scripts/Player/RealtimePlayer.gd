@@ -1,11 +1,16 @@
 extends CharacterBody2D
 
+var conveyor_transport_state: Dictionary = {}
+var lucky_dice: RefCounted
+var lucky_dice_hud: CanvasLayer
+
 const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 
 const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
 const ZoneInteractionQuery = preload("res://Scripts/Core/ZoneInteractionQuery.gd")
 const SupportFacilityAuraQuery = preload("res://Scripts/Core/SupportFacilityAuraQuery.gd")
+const AttributeMath = preload("res://Scripts/Core/AttributeMath.gd")
 const PlayerInteractionController = preload("res://Scripts/Player/PlayerInteractionController.gd")
 const PlayerCombatController = preload("res://Scripts/Player/PlayerCombatController.gd")
 const PlayerInputGate = preload("res://Scripts/Player/PlayerInputGate.gd")
@@ -34,7 +39,7 @@ const BlessingRuntimeController = preload("res://Scripts/Progression/BlessingRun
 @export var attack_angle_degrees: float = 82.0
 @export var attack_cooldown: float = 0.18
 @export var light_attack_release_window: float = 0.22
-@export var light_attack_damage_multiplier: float = 0.65
+@export var light_attack_damage_multiplier: float = 1.0
 @export var light_attack_auto_aim_angle_degrees: float = 220.0
 @export var light_attack_close_auto_aim_radius: float = 104.0
 @export var heavy_charge_full_duration: float = 0.85
@@ -42,14 +47,15 @@ const BlessingRuntimeController = preload("res://Scripts/Progression/BlessingRun
 @export var heavy_charge_move_slow_min: float = 0.82
 @export var heavy_charge_move_slow_max: float = 0.42
 @export var heavy_damage_multiplier_min: float = 1.25
-@export var heavy_damage_multiplier_max: float = 2.2
+@export var heavy_damage_multiplier_max: float = 3.0
 @export var attack_snap_input_grace_duration: float = 0.12
 @export var attack_auto_aim_angle_degrees: float = 150.0
 @export var dash_speed_multiplier: float = 3.6
 @export var dash_duration: float = 0.16
-@export var dash_cooldown: float = 1.08
+@export var dash_cooldown: float = 0.5
+@export var dash_magic_cost: int = 1
 @export var interaction_radius: float = 80.0
-@export var interaction_angle_degrees: float = 64.0
+@export var interaction_angle_degrees: float = 56.0
 @export var interaction_origin_offset: Vector2 = Vector2(0, -34)
 @export var floor_interaction_radius: float = 86.0
 @export var show_interaction_range: bool = false
@@ -69,10 +75,10 @@ const BlessingRuntimeController = preload("res://Scripts/Progression/BlessingRun
 @export var dash_nearby_push_multiplier: float = 8.0
 @export var dash_nearby_push_ahead_margin: float = 0.05
 @export var dash_horizontal_push_force_multiplier: float = 1.7
-@export var small_skill_cooldown: float = 15.0
-@export var small_skill_magic_cost: int = 2
-@export var small_skill_speed_multiplier: float = 1.4
-@export var small_skill_speed_duration: float = 2.0
+@export var small_skill_cooldown: float = 10.0
+@export var small_skill_magic_cost: int = 3
+@export var small_skill_speed_multiplier: float = 1.6
+@export var small_skill_speed_duration: float = 4.0
 @export var big_skill_buff_duration: float = 10.0
 @export var carried_facility_preview_body_offset: Vector2 = Vector2(0, -22)
 @export var carried_facility_preview_max_size: Vector2 = Vector2(132, 112)
@@ -112,6 +118,7 @@ var facility_preview_controller: RefCounted
 var facility_carry_controller: RefCounted
 var blessing_controller: RefCounted
 var storm_controller: RefCounted
+var dash_vfx: Node2D
 var interaction_input_suppressed_frame: int = -1
 var input_gate: PlayerInputGate = PlayerInputGate.new()
 var wind_jump_velocity: Vector2 = Vector2.ZERO
@@ -165,6 +172,7 @@ func _ready() -> void:
 			"attack_auto_aim_angle_degrees": attack_auto_aim_angle_degrees,
 			"dash_duration": dash_duration,
 			"dash_cooldown": dash_cooldown,
+			"dash_magic_cost": dash_magic_cost,
 			"contact_immunity_duration": contact_immunity_duration
 		}
 	)
@@ -225,11 +233,22 @@ func _ready() -> void:
 		facility_carry_controller.preview_changed.connect(facility_preview_controller._on_preview_changed)
 	blessing_controller = BlessingRuntimeController.new()
 	blessing_controller.setup(self)
+	lucky_dice = preload("res://Scripts/Player/LuckyDicePassive.gd").new()
+	lucky_dice.setup(self)
+	lucky_dice_hud = preload("res://Scripts/UI/LuckyDiceHud.gd").new()
+	lucky_dice_hud.name = "LuckyDiceHud"
+	lucky_dice_hud.actor = self
+	add_child(lucky_dice_hud)
+	lucky_dice.rolled.connect(lucky_dice_hud.show_roll)
 	if combat_controller != null and combat_controller.has_method("set_blessing_controller"):
 		combat_controller.set_blessing_controller(blessing_controller)
 	if interaction_controller != null and interaction_controller.has_method("set_push_controller"):
 		interaction_controller.set_push_controller(push_controller)
 	_build_buff_indicator()
+	dash_vfx = preload("res://Scripts/Player/PlayerDashVfx.gd").new()
+	dash_vfx.name = "DashVfx"
+	add_child(dash_vfx)
+	dash_vfx.setup(self, sprite)
 	_resolve_prototype_map()
 	_refresh_movement_bounds_from_map()
 
@@ -243,6 +262,9 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_WM_WINDOW_FOCUS_IN or what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_clear_focus_input()
 		window_input_focused = true
+		if get_viewport() != null:
+			get_viewport().gui_release_focus()
+		suppress_interaction_input_for_current_frame()
 
 func _clear_focus_input() -> void:
 	# The key-up event can go to another application; discard latched actions
@@ -258,7 +280,13 @@ func _clear_focus_input() -> void:
 	suppress_interaction_input_for_current_frame()
 
 func _process(delta: float) -> void:
+	if get_tree().paused:
+		return
 	input_gate.refresh()
+	if lucky_dice != null:
+		lucky_dice.tick(delta)
+	if blessing_controller != null:
+		blessing_controller.tick(delta)
 	if is_downed():
 		combat_controller.tick_downed(delta)
 		queue_redraw()
@@ -269,8 +297,6 @@ func _process(delta: float) -> void:
 		combat_controller.tick_cooldowns(delta, movement_input_direction)
 	if skill_controller != null and skill_controller.has_method("tick"):
 		skill_controller.tick(delta)
-	if blessing_controller != null:
-		blessing_controller.tick(delta)
 	if has_meta("facility_vehicle"):
 		combat_controller.cancel_input_actions()
 		return
@@ -283,10 +309,15 @@ func _process(delta: float) -> void:
 	# The ultimate must remain reachable while stunned or holding a work key.
 	if input_gate.is_just_pressed(&"skill_big"):
 		_try_big_skill()
+	# Skills are independent actions: carrying an item/facility or holding an
+	# interaction should not make the skill button silently fail. The skill
+	# controllers still validate downed state, cost, cooldown and location.
 	if storm_controller.blocks_actions():
 		interaction_controller.update_interaction_progress_ui()
 		queue_redraw()
 		return
+	if input_gate.is_just_pressed(&"skill_small") and not preload("res://Scripts/Facilities/FacilityControlEffect.gd").rooted(self):
+		_try_small_skill()
 	if facility_carry_controller != null:
 		facility_carry_controller.tick(is_carrying_facility() and _is_facility_rearrange_allowed())
 	if interaction_controller != null:
@@ -320,12 +351,6 @@ func _process(delta: float) -> void:
 		_handle_interact()
 	if get_tree().paused:
 		return
-	if input_gate.is_just_pressed(&"skill_small"):
-		if _should_block_action_for_interaction():
-			return
-		if facility_carry_controller != null and facility_carry_controller.is_carrying():
-			return
-		_try_small_skill()
 	if input_gate.is_just_pressed(&"primary_attack"):
 		if _should_block_action_for_interaction():
 			return
@@ -403,10 +428,13 @@ func _physics_process(_delta: float) -> void:
 	# so opposing movement remains continuous rather than alternating each frame.
 	desired_velocity += quicksand_pull_velocity
 	quicksand_pull_velocity = Vector2.ZERO
+	desired_velocity += preload("res://Scripts/Facilities/ConveyorTransport.gd").velocity_for(self, get_sort_origin(), _delta, conveyor_transport_state)
 
 	velocity = desired_velocity
 	var physics_delta: float = get_physics_process_delta_time()
 	var is_dash_active: bool = combat_controller != null and combat_controller.is_dash_active()
+	if is_dash_active and not dash_vfx.tracking:
+		dash_vfx.begin_dash()
 	if push_controller != null:
 		if is_dash_active:
 			push_controller.push_nearby_items(physics_delta, velocity, get_current_move_speed(), dash_speed_multiplier, true, true)
@@ -414,6 +442,10 @@ func _physics_process(_delta: float) -> void:
 		if is_dash_active:
 			push_controller.push_nearby_items(physics_delta, velocity, get_current_move_speed(), dash_speed_multiplier, true)
 		push_controller.clamp_to_map_bounds()
+	if is_dash_active:
+		dash_vfx.after_motion(skill_motion_start, global_position, combat_controller.get_dash_direction(), get_current_move_speed() * dash_speed_multiplier * physics_delta)
+	else:
+		dash_vfx.tracking = false
 	skill_controller.small.after_motion(input_direction, skill_motion_start, global_position, skill_expected_distance)
 
 func _update_facing() -> void:
@@ -457,7 +489,7 @@ func _release_attack_hold() -> void:
 		combat_controller.release_attack_hold(aim_direction, Callable(self, "_can_damage_target_across_zones"), input_direction)
 
 func _try_dash() -> void:
-	if is_carrying_facility() and not _is_night_rest_active():
+	if is_carrying_facility() and not _is_night_rest_active() and not has_blessing_title("设施亲和"):
 		return
 	var input_direction: Vector2 = input_gate.get_movement()
 	if combat_controller != null:
@@ -481,7 +513,15 @@ func try_spend_magic(amount: int) -> bool:
 	var level_flow_controller: Node = _get_level_flow_controller()
 	if level_flow_controller == null or not level_flow_controller.has_method("spend_magic"):
 		return false
-	return bool(level_flow_controller.spend_magic(amount))
+	return bool(level_flow_controller.spend_magic(amount, self))
+
+func add_magic(amount: int) -> void:
+	var level_flow_controller: Node = _get_level_flow_controller()
+	if level_flow_controller != null and level_flow_controller.has_method("add_magic"):
+		level_flow_controller.add_magic(amount)
+
+func get_dash_magic_cost() -> int:
+	return blessing_controller.dash_magic_cost(dash_magic_cost) if blessing_controller != null else dash_magic_cost
 
 func adjust_skill_magic(amount: int) -> int:
 	var flow: Node = _get_level_flow_controller()
@@ -492,6 +532,8 @@ func adjust_skill_magic(amount: int) -> int:
 func on_work_completed(event: StringName) -> void:
 	if skill_controller != null:
 		skill_controller.on_work_completed(event)
+	if blessing_controller != null and blessing_controller.has_method("on_work_completed"):
+		blessing_controller.on_work_completed(event)
 	var tutorial := get_parent().get_node_or_null("TutorialController")
 	if tutorial != null:
 		tutorial.record_event(event)
@@ -516,6 +558,12 @@ func set_small_skill_variant(id: StringName) -> void:
 func get_small_skill_display_data() -> Dictionary:
 	return skill_controller.small.definition.duplicate(true)
 
+func get_small_skill_display_id() -> StringName:
+	return skill_controller.small.variant_id
+
+func get_small_skill_display_cost() -> int:
+	return int(skill_controller.small.definition.cost)
+
 func _try_rotate_carried_facility() -> void:
 	if facility_carry_controller != null:
 		facility_carry_controller.rotate_carried_facility()
@@ -525,6 +573,27 @@ func take_damage(damage: int, hit_direction: Vector2 = Vector2.ZERO, damage_type
 
 func is_downed() -> bool:
 	return combat_controller != null and combat_controller.is_downed()
+
+func is_enemy_targetable() -> bool:
+	return combat_controller != null and combat_controller.current_health > 0 and not is_downed()
+
+func grant_travel_immunity(duration: float = 1.0) -> void:
+	combat_controller.revive_immunity_remaining = maxf(combat_controller.revive_immunity_remaining, duration)
+
+func teleport_to_safe_position(destination: Vector2) -> void:
+	clear_hostile_control()
+	if wind_jump_remaining > 0.0:
+		sprite.scale = wind_jump_base_sprite_scale
+		held_item_sprite.scale = wind_jump_base_held_scale
+	wind_jump_remaining = 0.0
+	wind_jump_velocity = Vector2.ZERO
+	combat_controller.cancel_input_actions()
+	velocity = Vector2.ZERO
+	movement_input_direction = Vector2.ZERO
+	global_position = destination
+	push_controller.last_playable_position = destination
+	reset_physics_interpolation()
+	suppress_action_inputs_until_release()
 
 func on_downed() -> void:
 	velocity = Vector2.ZERO
@@ -567,7 +636,7 @@ func apply_conveyor_motion(motion: Vector2) -> void:
 		return
 	if motion.length_squared() <= 0.000001:
 		return
-	global_position += motion
+	push_controller.move_with_axis_separation(motion, motion / maxf(get_physics_process_delta_time(), .000001), get_current_move_speed(), false)
 	if push_controller != null:
 		push_controller.clamp_to_map_bounds()
 
@@ -577,14 +646,14 @@ func apply_quicksand_pull(pull_velocity: Vector2) -> void:
 	if not pull_velocity.is_zero_approx() and wind_jump_remaining <= 0.0:
 		_interrupt_processing_for_quicksand()
 	var safe_limit := minf(300.0, get_current_move_speed() * dash_speed_multiplier * 0.4)
-	var candidate := pull_velocity.limit_length(safe_limit)
+	var candidate := pull_velocity.limit_length(safe_limit) * (0.5 if has_blessing_title("止沙铲") else 1.0)
 	if candidate.length_squared() > quicksand_pull_velocity.length_squared():
 		quicksand_pull_velocity = candidate
 
 func apply_quicksand_spawn_pull(center: Vector2, distance: float) -> void:
 	if is_control_immune():
 		return
-	var motion := (center - global_position).limit_length(minf(maxf(distance, 0.0), global_position.distance_to(center)))
+	var motion := (center - global_position).limit_length(minf(maxf(distance, 0.0), global_position.distance_to(center))) * (0.5 if has_blessing_title("止沙铲") else 1.0)
 	if not motion.is_zero_approx() and wind_jump_remaining <= 0.0:
 		_interrupt_processing_for_quicksand()
 	if motion.length_squared() > quicksand_spawn_motion.length_squared():
@@ -673,6 +742,8 @@ func reset_runtime_stats() -> void:
 		combat_controller.reset_runtime_stats()
 
 func reset_temporary_state() -> void:
+	if lucky_dice != null: lucky_dice.reset()
+	if is_instance_valid(lucky_dice_hud): lucky_dice_hud.clear()
 	var facility_effect: Node = get_node_or_null("FacilityControlEffect")
 	if facility_effect != null:
 		facility_effect.queue_free()
@@ -712,16 +783,23 @@ func apply_blessing(blessing_id: StringName) -> bool:
 	return blessing_controller != null and blessing_controller.apply_blessing(blessing_id)
 
 func get_current_move_speed() -> float:
-	var base_speed: float = combat_controller.get_current_move_speed() if combat_controller != null else move_speed
-	if skill_controller != null and skill_controller.has_method("get_move_speed_multiplier"):
-		base_speed *= skill_controller.get_move_speed_multiplier()
-	base_speed *= _get_support_facility_move_multiplier() * preload("res://Scripts/Facilities/FacilityControlEffect.gd").speed(self)
-	if blessing_controller != null:
-		base_speed *= blessing_controller.get_move_speed_multiplier()
+	var ordinary := AttributeMath.add([
+		combat_controller.move_speed_multiplier if combat_controller != null else 1.0,
+		skill_controller.get_move_speed_multiplier() if skill_controller != null else 1.0,
+		_get_support_facility_move_multiplier(),
+		blessing_controller.get_ordinary_move_multiplier() if blessing_controller != null else 1.0,
+		lucky_dice.get_move_multiplier() if lucky_dice != null else 1.0,
+		get_run_modifier_multiplier(&"move")])
+	var total := AttributeMath.add([
+		combat_controller.total_move_speed_multiplier if combat_controller != null else 1.0,
+		blessing_controller.get_total_move_multiplier() if blessing_controller != null else 1.0])
+	var base_speed := AttributeMath.value(combat_controller.move_speed_base if combat_controller != null else move_speed, 0.0, ordinary, total)
+	# Action/terrain penalties are independent of additive stat bonuses.
+	if combat_controller != null: base_speed *= combat_controller.get_attack_charge_move_multiplier()
+	base_speed *= preload("res://Scripts/Facilities/FacilityControlEffect.gd").speed(self)
 	base_speed *= get_facility_carry_move_multiplier()
 	if storm_controller != null:
 		base_speed *= storm_controller.get_speed_multiplier()
-	base_speed *= get_run_modifier_multiplier(&"move")
 	return base_speed
 
 func get_run_modifier_multiplier(key: StringName) -> float:
@@ -757,18 +835,18 @@ func get_dash_cooldown_remaining() -> float:
 	return combat_controller.get_dash_cooldown_remaining() if combat_controller != null and combat_controller.has_method("get_dash_cooldown_remaining") else 0.0
 
 func get_cook_progress_multiplier() -> float:
-	var speed: float = skill_controller.get_cook_progress_multiplier() if skill_controller != null and skill_controller.has_method("get_cook_progress_multiplier") else 1.0
-	return speed * get_run_modifier_multiplier(&"work")
+	return get_work_progress_multiplier()
 
-func get_work_progress_multiplier() -> float:
-	var speed: float = skill_controller.get_work_progress_multiplier() if skill_controller != null and skill_controller.has_method("get_work_progress_multiplier") else 1.0
-	return speed * get_run_modifier_multiplier(&"work")
+func get_work_progress_multiplier(event: StringName = &"", facility_multipliers: Array = []) -> float:
+	var ordinary := AttributeMath.add([
+		skill_controller.get_ordinary_work_multiplier() if skill_controller != null else 1.0,
+		get_run_modifier_multiplier(&"work"),
+		blessing_controller.get_work_multiplier(event) if blessing_controller != null else 1.0,
+		AttributeMath.add(facility_multipliers)])
+	return AttributeMath.value(1.0, 0.0, ordinary, skill_controller.total_work_multiplier if skill_controller != null else 1.0)
 
-func get_station_cook_progress_multiplier(station_state: StringName) -> float:
-	var multiplier := get_cook_progress_multiplier()
-	if blessing_controller != null:
-		multiplier *= blessing_controller.get_work_multiplier(station_state)
-	return multiplier
+func get_station_cook_progress_multiplier(station_state: StringName, facility_multipliers: Array = []) -> float:
+	return get_work_progress_multiplier(station_state, facility_multipliers)
 
 func get_facility_work_multiplier(target: Node2D) -> float:
 	return skill_controller.get_facility_work_multiplier(target) if skill_controller != null and skill_controller.has_method("get_facility_work_multiplier") else 1.0
@@ -801,17 +879,23 @@ func reduce_dash_cooldown_fraction(fraction: float) -> void:
 	if combat_controller != null and combat_controller.has_method("reduce_dash_cooldown_fraction"):
 		combat_controller.reduce_dash_cooldown_fraction(fraction)
 
-func award_ultimate_energy(event: StringName) -> void:
+func award_ultimate_energy(event: StringName, quality: Dictionary = {}) -> void:
 	var tutorial := get_parent().get_node_or_null("TutorialController")
 	if tutorial != null:
 		tutorial.record_event(event)
 	if skill_controller != null and is_skill_gameplay_active():
-		var amount: float = float(preload("res://Scripts/Player/UltimateEnergyRules.gd").REWARDS.get(event, 0))
-		amount *= get_run_modifier_multiplier(&"energy")
+		var amount: float = preload("res://Scripts/Player/UltimateEnergyRules.gd").reward_for(event, quality)
+		var flow := _get_level_flow_controller()
+		var menu_bonus: float = flow.get_menu_energy_gain_bonus(event, quality) if flow != null else 0.0
+		amount *= get_run_modifier_multiplier(&"energy") + menu_bonus
+		if event == &"wash" and has_blessing_title("玩水"): amount *= 3.0
 		skill_controller.add_energy(amount)
 
 func is_skill_gameplay_active() -> bool:
-	return not is_downed() and not get_tree().paused and _is_daytime_facility_rearrange_active()
+	return not is_downed() and not get_tree().paused and (_is_daytime_facility_rearrange_active() or is_night_skill_practice())
+
+func is_night_skill_practice() -> bool:
+	return _is_night_rest_active()
 
 func is_control_immune() -> bool:
 	return is_downed() or (skill_controller != null and skill_controller.has_method("is_control_immune") and skill_controller.is_control_immune())
@@ -853,22 +937,7 @@ func get_level_flow_controller_for_blessings() -> Node:
 	return _get_level_flow_controller()
 
 func relocate_after_facility_snap(snapped_facility: Node2D) -> void:
-	if not is_instance_valid(snapped_facility):
-		return
-	if _is_player_position_safe_after_facility_place(global_position):
-		return
-	var safe_position: Vector2 = _find_safe_player_position_after_facility_place(snapped_facility)
-	if safe_position != Vector2.INF:
-		global_position = safe_position
-		if push_controller != null:
-			push_controller.clamp_to_map_bounds()
-		return
-	var fallback_direction: Vector2 = global_position - snapped_facility.global_position
-	if fallback_direction.length_squared() <= 0.0001:
-		fallback_direction = aim_direction if aim_direction.length_squared() > 0.0001 else Vector2.DOWN
-	global_position = _clamp_position_to_playable(global_position + fallback_direction.normalized() * 96.0)
-	if push_controller != null:
-		push_controller.clamp_to_map_bounds()
+	eject_from_facility_if_needed(snapped_facility)
 
 func is_item_push_debug_enabled() -> bool:
 	return push_controller != null and push_controller.is_item_push_debug_enabled()
@@ -886,6 +955,8 @@ func _handle_interact() -> void:
 	if is_instance_valid(focus) and focus.has_method("can_take_plate_portion") and focus.can_take_plate_portion(self):
 		focus.interact_with_player(self)
 		return
+	if is_instance_valid(focus) and focus.has_method("try_blessing_interaction") and focus.try_blessing_interaction(self): return
+	if blessing_controller.try_dispose_trash(focus): return
 	if _handle_facility_pickup_drop():
 		return
 	if interaction_controller != null:
@@ -973,6 +1044,14 @@ func _find_movable_facility_target() -> Node2D:
 	var best_distance: float = INF
 	var best_angle: float = INF
 
+	# Use the same interaction-area semantics as J. The WalkFootprint is only a
+	# movement obstacle; it must never occlude a facility's own K interaction.
+	var focused_target: Node = interaction_controller.get_current_interaction_target() if interaction_controller != null else null
+	if focused_target is Node2D and focused_target.is_in_group("movable_facilities"):
+		var focused_facility := focused_target as Node2D
+		if focused_facility.can_be_moved_by_player(self) and (not _is_daytime_facility_rearrange_active() or _can_rearrange_facility_during_day(focused_facility)):
+			return focused_facility
+
 	for candidate in get_tree().get_nodes_in_group("movable_facilities"):
 		if not is_instance_valid(candidate) or not (candidate is Node2D):
 			continue
@@ -1011,6 +1090,8 @@ func _get_facility_focus_point(facility: Node2D, interaction_origin: Vector2) ->
 		var rect_variant: Variant = facility.call(rect_method)
 		if rect_variant is Rect2:
 			var rect: Rect2 = rect_variant
+			if facility.is_in_group("movable_facilities") and facility.has_method("get_layout_footprint"):
+				rect = preload("res://Scripts/Facilities/FacilityGeometry.gd").interaction_rect(facility)
 			return Vector2(
 				clampf(interaction_origin.x, rect.position.x, rect.position.x + rect.size.x),
 				clampf(interaction_origin.y, rect.position.y, rect.position.y + rect.size.y)
@@ -1030,23 +1111,25 @@ func _pick_up_facility(facility: Node2D) -> void:
 func _try_place_carried_facility() -> void:
 	if facility_carry_controller == null:
 		return
-	var placed: Node2D = facility_carry_controller.try_place(_is_facility_rearrange_allowed())
-	if is_instance_valid(placed):
-		_eject_player_from_placed_facility_if_needed(placed)
+	facility_carry_controller.try_place(_is_facility_rearrange_allowed())
 
-func _eject_player_from_placed_facility_if_needed(placed_facility: Node2D) -> void:
+func eject_from_facility_if_needed(placed_facility: Node2D) -> bool:
 	if not is_instance_valid(placed_facility):
-		return
-	if _is_player_position_safe_after_facility_place(global_position):
-		return
+		return false
+	if _has_facility_escape_space(global_position, placed_facility, placed_facility.global_position):
+		return true
 	var safe_position: Vector2 = _find_safe_player_position_after_facility_place(placed_facility)
 	if safe_position != Vector2.INF:
 		global_position = safe_position
-		if push_controller != null:
-			push_controller.clamp_to_map_bounds()
+		reset_physics_interpolation()
+		velocity = Vector2.ZERO
+		return true
+	return false
 
-func _find_safe_player_position_after_facility_place(placed_facility: Node2D) -> Vector2:
-	var preferred_direction: Vector2 = global_position - placed_facility.global_position
+func _find_safe_player_position_after_facility_place(placed_facility: Node2D, place_position: Vector2 = Vector2.INF) -> Vector2:
+	if place_position == Vector2.INF:
+		place_position = placed_facility.global_position
+	var preferred_direction: Vector2 = get_sort_origin() - place_position
 	if preferred_direction.length_squared() <= 0.0001:
 		preferred_direction = -aim_direction
 	if preferred_direction.length_squared() <= 0.0001:
@@ -1069,25 +1152,95 @@ func _find_safe_player_position_after_facility_place(placed_facility: Node2D) ->
 		for direction in search_directions:
 			var candidate_position: Vector2 = global_position if ring == 0 else global_position + direction * distance_offset
 			candidate_position = _clamp_position_to_playable(candidate_position)
-			if _is_player_position_safe_after_facility_place(candidate_position):
+			if _has_facility_escape_space(candidate_position, placed_facility, place_position):
 				return candidate_position
 
+	# Crowded corners and large facilities can exceed the short local search.
+	# Search the map grid in distance order, rather than applying an unchecked
+	# shove that can put the player inside another fixture or a narrow pocket.
+	var candidates: Array[Vector2] = []
+	var body_offset: Vector2 = get_sort_origin() - global_position
+	for y in range(int(movement_bounds.position.y) + 64, int(movement_bounds.end.y), 64):
+		for x in range(int(movement_bounds.position.x) + 64, int(movement_bounds.end.x), 64):
+			candidates.append(Vector2(x, y) - body_offset)
+	candidates.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(global_position) < b.distance_squared_to(global_position))
+	for candidate in candidates:
+		if _has_facility_escape_space(candidate, placed_facility, place_position):
+			return candidate
 	return Vector2.INF
 
-func _is_player_position_safe_after_facility_place(candidate_position: Vector2) -> bool:
-	var body_data: Dictionary = push_controller.get_body_collision_data_at_position(candidate_position) if push_controller != null else {}
-	if body_data.is_empty():
+func _has_facility_escape_space(candidate: Vector2, facility: Node2D, place_position: Vector2) -> bool:
+	if not _is_player_position_safe_after_facility_place(candidate, facility, place_position, 4.0):
 		return false
+	for direction: Vector2 in [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]:
+		var straight_exit := true
+		for distance in range(16, 257, 16):
+			if not _is_player_position_safe_after_facility_place(candidate + direction * float(distance), facility, place_position):
+				straight_exit = false
+				break
+		if straight_exit:
+			return true
+	# A short free step can still be inside a sealed one-cell pocket. Follow
+	# connected walkable positions far enough to leave the placement area,
+	# including routes that turn around an adjacent fixture.
+	var frontier: Array[Vector2i] = [Vector2i.ZERO]
+	var visited: Dictionary = {Vector2i.ZERO: true}
+	var cursor := 0
+	while cursor < frontier.size():
+		var at: Vector2i = frontier[cursor]
+		cursor += 1
+		if Vector2(at).length_squared() >= 64.0:
+			return true
+		for direction: Vector2i in [Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]:
+			var next := at + direction
+			if visited.has(next):
+				continue
+			var clear := true
+			for distance in [8.0, 16.0, 24.0, 32.0]:
+				if not _is_player_position_safe_after_facility_place(candidate + Vector2(at) * 32.0 + Vector2(direction) * distance, facility, place_position):
+					clear = false
+					break
+			if clear:
+				visited[next] = true
+				frontier.append(next)
+	return false
 
-	var body_shape := CircleShape2D.new()
-	body_shape.radius = maxf(float(body_data.get("radius", 0.0)), 1.0)
+func _is_player_position_safe_after_facility_place(candidate_position: Vector2, facility: Node2D = null, place_position: Vector2 = Vector2.INF, clearance: float = 0.0) -> bool:
+	if not is_instance_valid(collision_shape) or collision_shape.shape == null:
+		return false
+	if not _clamp_position_to_playable(candidate_position).is_equal_approx(candidate_position):
+		return false
+	var body_transform := collision_shape.global_transform
+	body_transform.origin += candidate_position - global_position
 	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = body_shape
-	query.transform = Transform2D(0.0, body_data.get("center", candidate_position))
-	query.collision_mask = 4 | 8 | 16 | 32
+	query.shape = collision_shape.shape
+	query.transform = body_transform
+	query.margin = clearance
+	# Use the player's movement layers, plus loose items and hazards. Legacy
+	# item-only blockers must not undo the inset of the actual walk body.
+	query.collision_mask = collision_mask | 8 | 32
 	query.exclude = [get_rid()]
-	var hits: Array[Dictionary] = get_world_2d().direct_space_state.intersect_shape(query, 16)
-	return hits.is_empty()
+	# The carried body is still at its pickup transform during preview. Exclude
+	# it from the physics query and test its intended transform explicitly.
+	if is_instance_valid(facility):
+		var objects: Array[Node] = [facility]
+		while not objects.is_empty():
+			var object: Node = objects.pop_back()
+			if object is CollisionObject2D:
+				query.exclude = query.exclude + [object.get_rid()]
+			objects.append_array(object.get_children())
+		if place_position == Vector2.INF:
+			place_position = facility.global_position
+		var shapes: Array[CollisionShape2D] = []
+		preload("res://Scripts/Player/FacilityPlacementQuery.gd").collect_walk_shapes(facility, shapes)
+		for shape in shapes:
+			if shape.shape == null or not shape.get_parent() is PhysicsBody2D:
+				continue
+			var transform := shape.global_transform
+			transform.origin += place_position - facility.global_position
+			if shape.shape.collide(transform, collision_shape.shape, body_transform):
+				return false
+	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 func _is_night_rest_active() -> bool:
 	var level_flow_controller: Node = _get_level_flow_controller()
@@ -1100,9 +1253,18 @@ func _get_level_flow_controller() -> Node:
 	return level_refs.get_level_flow_controller()
 
 func _is_facility_rearrange_allowed() -> bool:
+	if _is_tutorial_mode():
+		return true
 	if _is_night_rest_active():
 		return true
 	return _is_daytime_facility_rearrange_active()
+
+func _is_tutorial_mode() -> bool:
+	var controller := _get_level_flow_controller()
+	return controller != null and bool(controller.get("tutorial_mode"))
+
+func _tutorial_allows_facility_move(facility: Node) -> bool:
+	return facility != null and bool(facility.get_meta("tutorial_facility_move_enabled", false))
 
 func _is_daytime_facility_rearrange_active() -> bool:
 	if level_refs == null:

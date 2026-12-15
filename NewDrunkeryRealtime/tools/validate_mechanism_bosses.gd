@@ -213,7 +213,7 @@ func _run() -> void:
 	worm.receive_hit(worm.max_health)
 	_check(sand.is_queued_for_deletion() and not main.get_node("QuicksandMechanismController").active, "Boss defeat removes quicksand and suspends it for the day.")
 	scarab_controller.configure_for_level({"map_mechanism_ids": [Defs.SCARAB]})
-	_check(not scarab_controller.boss_scarab_mode and scarab_controller.get_scarab_limit() == 2, "Next normal day must not retain boss scarab buffs.")
+	_check(not scarab_controller.boss_scarab_mode and scarab_controller.get_scarab_limit() == scarab_controller.max_active_scarabs, "Next normal day must restore the configured normal scarab limit.")
 	manager.reset_runtime_state()
 	group["boss_enhanced_map_mechanism_id"] = Defs.SANDSTORM
 	manager.start_wave(0, {}, group)

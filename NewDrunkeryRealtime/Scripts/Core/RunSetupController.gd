@@ -44,17 +44,75 @@ func cache_initial_loot_slots() -> void:
 func reset_for_selected_group(run_context: LevelContext) -> void:
 	if run_context == null:
 		return
+	_clear_transient_magic_nets()
 	_reset_player_state()
 	_reset_storage_state()
 	_reset_all_station_states()
 	_respawn_loot_for_selected_group(run_context)
 
 func reset_for_night(current_day_index: int, night_starting_stock_per_item: int) -> void:
+	_clear_transient_magic_nets()
 	_reset_player_state()
 	_reset_all_station_states()
 	if not starting_stock_initialized:
 		_fill_night_starting_stock(current_day_index, night_starting_stock_per_item)
 		starting_stock_initialized = true
+
+func _clear_transient_magic_nets() -> void:
+	# Magic nets are deliberately single-phase tools. Clear every supported
+	# owner so a net cannot bypass the day boundary by being dropped, stored in
+	# a transport facility, or left in flight.
+	if not is_inside_tree():
+		return
+	if player != null and player.has_method("get_held_item_id") and player.get_held_item_id() == &"magic_net" and player.has_method("clear_held_item"):
+		player.clear_held_item()
+	for effect: Node in get_tree().get_nodes_in_group("facility_tool_effects"):
+		if is_instance_valid(effect) and StringName(effect.get("kind")) == &"magic_net":
+			effect.queue_free()
+	for item: Node in get_tree().get_nodes_in_group("loose_items"):
+		if is_instance_valid(item) and StringName(item.get("item_id")) == &"magic_net":
+			item.queue_free()
+	var nodes: Array[Node] = []
+	for group in ["pickup_drop_targets", "new_facilities", "item_portals", "shuttle_endpoints", "table_facilities", "storage_facilities", "assembly_stations"]:
+		for node: Node in get_tree().get_nodes_in_group(group):
+			if is_instance_valid(node) and not nodes.has(node):
+				nodes.append(node)
+	for node: Node in nodes:
+		_strip_magic_net_from_node(node)
+
+func _strip_magic_net_from_node(node: Node) -> void:
+	var stored_value: Variant = node.get("stored")
+	if stored_value is Dictionary and _is_magic_net_item(stored_value):
+		node.set("stored", {})
+	if node.get("has_item") == true and StringName(node.get("item_id")) == &"magic_net":
+		node.set("has_item", false)
+		node.set("item_id", TestItemDefs.TEST_ITEM_ID)
+		node.set("item_texture", null)
+		node.set("item_process_state", TestItemDefs.PROCESS_STATE_NONE)
+		node.set("item_recipe_signature", "")
+		node.set("item_payload", {})
+	var transit_value: Variant = node.get("transit")
+	if transit_value is Dictionary and _is_magic_net_item(transit_value):
+		node.set("transit", {})
+	var cargo_value: Variant = node.get("cargo")
+	if cargo_value is Array:
+		var filtered_cargo: Array[Dictionary] = []
+		for item: Variant in cargo_value:
+			if not _is_magic_net_item(item):
+				filtered_cargo.append(item)
+		if filtered_cargo.size() != cargo_value.size():
+			node.set("cargo", filtered_cargo)
+	var stored_items_value: Variant = node.get("stored_items")
+	if stored_items_value is Array:
+		var filtered_items: Array[Dictionary] = []
+		for item: Variant in stored_items_value:
+			if not _is_magic_net_item(item):
+				filtered_items.append(item)
+		if filtered_items.size() != stored_items_value.size():
+			node.set("stored_items", filtered_items)
+
+func _is_magic_net_item(item: Variant) -> bool:
+	return item is Dictionary and StringName(item.get("item_id", &"")) == &"magic_net"
 
 func build_progression_snapshot(run_context: LevelContext, current_day_index: int, progression_state: Object = null, advance_day: bool = true) -> Dictionary:
 	if progression_state == null:
@@ -167,8 +225,14 @@ func _respawn_loot_for_selected_group(run_context: LevelContext) -> void:
 		battle_manager.configure_for_order_group(selected_order_group)
 
 func _fill_night_starting_stock(current_day_index: int, night_starting_stock_per_item: int) -> void:
-	if storage_manager != null and storage_manager.has_method("fill_test_stock"):
-		storage_manager.fill_test_stock(night_starting_stock_per_item)
+	if storage_manager == null: return
+	storage_manager.clear_all()
+	var refs := preload("res://Scripts/Core/LevelRefs.gd").find_from(player)
+	var flow: Node = refs.get_level_flow_controller() if refs != null else null
+	var menu: Array[StringName] = flow.progression_state.get_menu_dish_ids() if flow != null and flow.progression_state != null else []
+	var required := preload("res://Scripts/Core/MenuRequirementsQuery.gd").collect_ingredient_ids(menu)
+	for item_id: StringName in required:
+		storage_manager.add_stock(item_id, night_starting_stock_per_item)
 
 func _get_spawn_item_for_slot(category: String, allowed_meats: Array, allowed_veggies: Array, slot_index: int) -> StringName:
 	match category:

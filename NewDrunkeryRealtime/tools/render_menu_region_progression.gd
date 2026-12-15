@@ -85,7 +85,7 @@ func run() -> void:
 	flow.run_context.state = preload("res://Scripts/Core/LevelContext.gd").LevelState.MENU_DISH_SELECT
 	flow._set_overlay_layout_mode(true)
 	flow._set_overlay_visible(true)
-	var offers: Array[StringName] = [Items.DISH_FOWL_SAND_ROLL_ID, Items.DISH_QINGMEI_SWEET_BOWL_ID, Items.DISH_SAND_POTATO_PLATE_ID]
+	var offers: Array[StringName] = [Items.DISH_GOLDEN_FOWL_CAKE_ID, Items.DISH_QINGMEI_SWEET_BOWL_ID, Items.DISH_SAND_POTATO_PLATE_ID]
 	for size: Vector2i in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
 		root.content_scale_size = Vector2i(1920, 1080)
 		root.size = size

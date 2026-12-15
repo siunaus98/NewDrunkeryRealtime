@@ -2,7 +2,7 @@ extends RefCounted
 
 ## Content and tuning only. Offers are generated once per night by RunModifierState.
 const BUFFS := {
-	&"gold": ["生意兴隆", "上菜金币收益", [0.15, 0.30, 0.45]],
+	&"gold": ["生意兴隆", "上菜金币收益", [0.05, 0.10, 0.15]],
 	&"xp": ["声名远播", "上菜经验收益", [0.15, 0.30, 0.45]],
 	&"work": ["熟能生巧", "手动工作速度", [0.10, 0.20, 0.30]],
 	&"attack": ["磨砺锋刃", "玩家攻击力", [0.10, 0.20, 0.30]],
@@ -65,6 +65,8 @@ static func difficulty_offers(day_index: int, rng: RandomNumberGenerator) -> Arr
 		var debuff := random_debuff(tier, rng)
 		var reward_text := ""
 		var bonus: float = float([0.25, 0.50, 0.75][tier - 1])
+		if reward == &"gold":
+			bonus = float([0.10, 0.20, 0.30][tier - 1])
 		if reward == &"forge":
 			reward_text = "通关后获得 1 个%s属性锻造器" % ["白银", "黄金", "钻石"][tier - 1]
 		else:

@@ -1,5 +1,7 @@
 extends StaticBody2D
 
+const Upgrades = preload("res://Scripts/Progression/FacilityUpgradeDefs.gd")
+
 const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 
 const Refs = preload("res://Scripts/Core/LevelRefs.gd")
@@ -29,6 +31,7 @@ func configure(id: StringName, title: String) -> void:
 	display_name = title
 
 func _ready() -> void:
+	preload("res://Scripts/Facilities/FacilityItemInput.gd").attach(self)
 	for group in ["new_facilities", "movable_facilities", "pickup_drop_targets", "table_facilities", "facility_layout_blockers"]:
 		add_to_group(group)
 	collision_layer = 4 | 16
@@ -65,6 +68,7 @@ func _process(_delta: float) -> void:
 		work_requires_release = false
 	if item_sprite != null:
 		item_sprite.visible = not stored.is_empty()
+		preload("res://Scripts/Kitchen/DishPresentation.gd").apply(item_sprite, StringName(stored.get("item_id", &"")))
 		if not stored.is_empty():
 			item_sprite.texture = Cargo.Items.get_world_item_texture(StringName(stored.item_id), stored.get("payload", {}))
 			item_sprite.modulate = Cargo.Items.get_item_modulate(StringName(stored.get("process_state", &"")))
@@ -84,15 +88,12 @@ func active() -> bool:
 func efficiency() -> float:
 	if preload("res://Scripts/Facilities/FacilityWorkPause.gd").is_paused(self):
 		return 0.0
-	return Aura.get_cook_multiplier(get_tree(), global_position) * Boost.get_multiplier(self)
+	return maxf(preload("res://Scripts/Core/AttributeMath.gd").add([Aura.get_cook_multiplier(get_tree(), global_position), Boost.get_multiplier(self)]), 0.01)
 
 func set_aura_multiplier(multiplier: float) -> void:
 	aura_multiplier = maxf(multiplier, 0.01)
 
 func pay(player: Node, amount: int) -> bool:
-	if not is_day():
-		player.show_hint("营业与备菜期间才能使用")
-		return false
 	if not player.try_spend_magic(amount):
 		player.show_hint("魔力不足 · 需要 %d" % amount)
 		return false
@@ -163,7 +164,7 @@ func get_hold_interaction_action() -> StringName:
 	return &"pickup_drop"
 
 func get_interaction_button_prompt(_player: Node) -> String:
-	return "J 使用 / K 搬起 / 搬运时 L 转向"
+	return "J 使用 / K 搬起"
 
 func get_interaction_progress_data(_player: Node) -> Dictionary:
 	return {"visible": work_progress > 0.0, "progress": work_progress / maxf(work_duration, 0.01)}
@@ -197,7 +198,7 @@ func work(player: Node, delta: float, seconds: float) -> bool:
 	if work_progress <= 0.0 and player.consume_instant_work(&"collect"):
 		work_progress = seconds
 	else:
-		work_progress += delta * player.get_work_progress_multiplier() * efficiency()
+		work_progress += delta * player.get_work_progress_multiplier(&"collect", [efficiency()])
 	if work_progress < seconds:
 		return false
 	work_progress = 0.0
@@ -225,5 +226,4 @@ func reset_state() -> void:
 
 func _draw() -> void:
 	if active() and work_progress > 0.0:
-		draw_rect(Rect2(-48, -88, 96, 10), Color("513420"))
-		draw_rect(Rect2(-46, -86, 92 * clampf(work_progress / maxf(work_duration, 0.01), 0, 1), 6), Color("78d0c4"))
+		preload("res://Scripts/UI/BarHudStyle.gd").draw_bar(self, Rect2(-48, -88, 96, 10), work_progress / maxf(work_duration, 0.01), Color("78d0c4"), Color("513420"))

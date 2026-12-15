@@ -30,13 +30,15 @@ func _physics_process(delta: float) -> void:
 	if elapsed >= lifetime:
 		queue_free()
 		return
+	if not preload("res://Scripts/Enemies/PlayerTargetQuery.gd").can_target(target):
+		target = preload("res://Scripts/Enemies/PlayerTargetQuery.gd").find_player(self)
 	if is_instance_valid(target) and movement_bounds.has_point(target.global_position):
 		var destination := target.global_position.clamp(movement_bounds.position, movement_bounds.end)
 		global_position = global_position.move_toward(destination, move_speed * delta)
 	for key: int in damage_cooldowns.keys():
 		damage_cooldowns[key] = maxf(float(damage_cooldowns[key]) - delta, 0.0)
 	for player in get_tree().get_nodes_in_group("player"):
-		if not player is Node2D or not movement_bounds.has_point(player.global_position) or global_position.distance_to(player.global_position) > radius:
+		if not preload("res://Scripts/Enemies/PlayerTargetQuery.gd").can_target(player) or not player is Node2D or not movement_bounds.has_point(player.global_position) or global_position.distance_to(player.global_position) > radius:
 			continue
 		if player.has_method("apply_storm_slow"):
 			player.apply_storm_slow(self, slow_multiplier)

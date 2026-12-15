@@ -5,8 +5,16 @@ const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 const MAIN_SCENE_PATH := "res://Scenes/Main/main.tscn"
 const PLAYER_AVATAR := preload("res://ArtResource/Player/CBB_QQ_172x271.png")
 const CodexController = preload("res://Scripts/UI/CodexController.gd")
+const HelpSettingsPanel = preload("res://Scripts/UI/HelpSettingsPanel.gd")
 const SmallSkillDefs = preload("res://Scripts/Player/SmallSkillDefs.gd")
 const BigSkillDefs = preload("res://Scripts/Player/BigSkillDefs.gd")
+const Keys = preload("res://Scripts/Input/GameKeys.gd")
+const DiceDefs = preload("res://Scripts/Player/LuckyDiceDefs.gd")
+const ABILITY_ICONS := {
+	&"dash": preload("res://ArtResource/UI/dash.svg"),
+	&"skill_small": preload("res://ArtResource/UI/small_skill.svg"),
+	&"skill_big": preload("res://ArtResource/UI/ultimate_skill.svg")
+}
 const CHINESE_FONT_NAMES := [
 	"PingFang SC",
 	"Hiragino Sans GB",
@@ -18,18 +26,12 @@ const CHINESE_FONT_NAMES := [
 const CHARACTER_OPTIONS := {
 	&"chi_baobao": {
 		"name": "池饱饱",
-		"role": "",
+		"role": "幸运料理人 / 服务与救场",
 		"intro": "总能把翻车做成能上桌的一盘。",
 		"story": [
 			"她第一次踏进酒馆时，先学会的不是切菜，而是怎么在锅铲、客人和敌人同时喊人的时候，把盘子端稳。",
 			"池饱饱的自我评价很朴素：不一定每局都漂亮，但至少要把每次翻车都修成能上桌的东西。",
 			"她不太信命运会自动帮忙，更信另一件事：只要还在厨房里站着，就总还有一次翻回来的机会。"
-		],
-		"stats": [
-			"生命：6",
-			"移动速度：420",
-			"攻击伤害：10",
-			"冲刺冷却：0.9 秒"
 		]
 	}
 }
@@ -67,13 +69,15 @@ var title_root: Control
 var prepare_root: Control
 var selected_summary_label: Label
 var character_name_label: Label
+var character_role_label: Label
 var character_intro_label: Label
-var stats_body_label: Label
 var character_avatar_button: Button
 var title_menu_buttons: Array[Button] = []
 var prepare_action_buttons: Array[Button] = []
 var prepare_start_button: Button
 var codex_controller: CodexController
+var help_settings_panel: CanvasLayer
+var title_confirm_hint: Label
 var selected_title_menu_index: int = 0
 var prepare_focus_section: PrepareFocusSection = PrepareFocusSection.CHARACTER
 var prepare_focus_index: int = 0
@@ -81,9 +85,14 @@ var is_character_confirmed: bool = false
 var detail_focus_kind: StringName = &"small_skill"
 var detail_focus_id: StringName = &"rush_order"
 var chinese_ui_font: Font
+var starting_profile: Dictionary = {}
+var stat_value_labels: Dictionary = {}
+var ability_key_labels: Dictionary = {}
+var boss_test_panel: Control
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	starting_profile = _read_starting_profile()
 	AudioCue.play_music(&"title")
 	_apply_chinese_ui_font()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -91,9 +100,19 @@ func _ready() -> void:
 	_build_title_screen()
 	_build_prepare_screen()
 	_build_codex()
+	boss_test_panel = preload("res://Scripts/UI/BossPlaytestPanel.gd").new()
+	add_child(boss_test_panel)
+	boss_test_panel.requested.connect(_start_boss_playtest)
+	boss_test_panel.closed.connect(_show_title)
+	help_settings_panel = HelpSettingsPanel.new()
+	add_child(help_settings_panel)
 	_show_title()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(boss_test_panel) and boss_test_panel.visible:
+		return
+	if help_settings_panel != null and help_settings_panel.visible:
+		return
 	if event.is_echo():
 		return
 	if _is_modifier_only_key_event(event):
@@ -152,12 +171,10 @@ func _is_modifier_only_key_event(event: InputEvent) -> bool:
 		return false
 	return key_event.keycode in [
 		Key.KEY_ALT,
-		Key.KEY_SHIFT,
 		Key.KEY_CTRL,
 		Key.KEY_META
 	] or key_event.physical_keycode in [
 		Key.KEY_ALT,
-		Key.KEY_SHIFT,
 		Key.KEY_CTRL,
 		Key.KEY_META
 	]
@@ -189,7 +206,7 @@ func _is_ui_confirm_pressed(event: InputEvent) -> bool:
 	return event.is_action_pressed("ui_confirm")
 
 func _is_ui_cancel_pressed(event: InputEvent) -> bool:
-	return event.is_action_pressed("ui_cancel") or _is_key_pressed(event, Key.KEY_K)
+	return event.is_action_pressed("ui_cancel") or event.is_action_pressed("interact")
 
 func _is_key_pressed(event: InputEvent, keycode: Key) -> bool:
 	var key_event := event as InputEventKey
@@ -226,10 +243,10 @@ func _build_title_screen() -> void:
 
 	var content := VBoxContainer.new()
 	content.set_anchors_preset(Control.PRESET_CENTER)
-	content.size = Vector2(760.0, 520.0)
-	content.position = Vector2(-380.0, -260.0)
+	content.size = Vector2(760.0, 900.0)
+	content.position = Vector2(-380.0, -450.0)
 	content.alignment = BoxContainer.ALIGNMENT_CENTER
-	content.add_theme_constant_override("separation", 24)
+	content.add_theme_constant_override("separation", 14)
 	title_root.add_child(content)
 
 	var title := Label.new()
@@ -263,111 +280,90 @@ func _build_title_screen() -> void:
 	tutorial_button.pressed.connect(_start_tutorial)
 	tutorial_button.mouse_entered.connect(_set_title_menu_selection.bind(2))
 	content.add_child(tutorial_button)
+	var manual_button := _create_menu_button("说明书")
+	manual_button.pressed.connect(_open_manual)
+	manual_button.mouse_entered.connect(_set_title_menu_selection.bind(3))
+	content.add_child(manual_button)
+	var settings_button := _create_menu_button("设置")
+	settings_button.pressed.connect(_open_settings)
+	settings_button.mouse_entered.connect(_set_title_menu_selection.bind(4))
+	content.add_child(settings_button)
+	var boss_test_button := _create_menu_button("BOSS测试")
+	boss_test_button.name = "BossPlaytestButton"
+	boss_test_button.pressed.connect(_open_boss_playtest)
+	boss_test_button.mouse_entered.connect(_set_title_menu_selection.bind(5))
+	content.add_child(boss_test_button)
 
 	var exit_button := _create_menu_button("结束")
 	exit_button.pressed.connect(_quit_game)
-	exit_button.mouse_entered.connect(_set_title_menu_selection.bind(3))
+	exit_button.mouse_entered.connect(_set_title_menu_selection.bind(6))
 	content.add_child(exit_button)
-	title_menu_buttons = [start_button, codex_button, tutorial_button, exit_button]
+	title_menu_buttons = [start_button, codex_button, tutorial_button, manual_button, settings_button, boss_test_button, exit_button]
 
 	var hint := Label.new()
-	hint.text = "Space 确认"
+	title_confirm_hint = hint
+	hint.name = "TitleConfirmHint"
+	hint.text = preload("res://Scripts/Input/GameKeys.gd").text("Space 确认")
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 18)
 	hint.modulate = Color(0.78, 0.82, 0.8, 0.72)
 	content.add_child(hint)
+	preload("res://Scripts/Input/GameKeys.gd").manager().bindings_changed.connect(_refresh_keys)
+
+func _refresh_keys() -> void:
+	title_confirm_hint.text = preload("res://Scripts/Input/GameKeys.gd").text("Space 确认")
+	for action: StringName in ability_key_labels:
+		ability_key_labels[action].text = Keys.label(action)
+	_refresh_selection_state()
 
 func _build_prepare_screen() -> void:
 	prepare_root = Control.new()
-	prepare_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	prepare_root.name = "CharacterSelect"
+	prepare_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	prepare_root.visible = false
 	add_child(prepare_root)
-
-	var panel := Panel.new()
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	panel.offset_left = 46.0
-	panel.offset_top = 36.0
-	panel.offset_right = -46.0
-	panel.offset_bottom = -36.0
-	panel.add_theme_stylebox_override("panel", _create_panel_style(Color(0.075, 0.09, 0.105, 0.98), Color(0.86, 0.68, 0.3, 0.92), 3, 22))
-	prepare_root.add_child(panel)
-
 	var root_margin := MarginContainer.new()
-	root_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root_margin.add_theme_constant_override("margin_left", 30)
-	root_margin.add_theme_constant_override("margin_top", 24)
-	root_margin.add_theme_constant_override("margin_right", 30)
-	root_margin.add_theme_constant_override("margin_bottom", 24)
-	panel.add_child(root_margin)
-
+	root_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["left", "right"]: root_margin.add_theme_constant_override("margin_"+side, 64)
+	for side: String in ["top", "bottom"]: root_margin.add_theme_constant_override("margin_"+side, 40)
+	prepare_root.add_child(root_margin)
+	var frame := _prepare_card("", "SelectionFrame", 28)
+	root_margin.add_child(frame.panel)
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 18)
-	root_margin.add_child(page)
-
+	frame.content.add_child(page)
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var page_header := HBoxContainer.new()
-	page_header.custom_minimum_size = Vector2(0.0, 62.0)
-	page_header.add_theme_constant_override("separation", 18)
+	page_header.alignment = BoxContainer.ALIGNMENT_CENTER
 	page.add_child(page_header)
-
 	var page_title := Label.new()
 	page_title.text = "选择角色"
 	page_title.add_theme_font_size_override("font_size", 38)
 	page_title.modulate = Color(1.0, 0.88, 0.56, 1.0)
 	page_header.add_child(page_title)
-
-	var page_hint := Label.new()
-	page_hint.text = "小技能与大招将在营业后的女神像处升级。"
-	page_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	page_hint.add_theme_font_size_override("font_size", 17)
-	page_hint.modulate = Color(0.72, 0.8, 0.82, 0.9)
-	page_header.add_child(page_hint)
-
 	var main_row := HBoxContainer.new()
 	main_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	main_row.add_theme_constant_override("separation", 22)
+	main_row.add_theme_constant_override("separation", 28)
 	page.add_child(main_row)
-
-	var character_card := Panel.new()
-	character_card.custom_minimum_size = Vector2(286.0, 0.0)
-	character_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	character_card.add_theme_stylebox_override("panel", _create_panel_style(Color(0.12, 0.095, 0.07, 0.96), Color(0.78, 0.58, 0.24, 0.9), 2, 18))
-	main_row.add_child(character_card)
-
-	var character_margin := MarginContainer.new()
-	character_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	character_margin.add_theme_constant_override("margin_left", 18)
-	character_margin.add_theme_constant_override("margin_top", 18)
-	character_margin.add_theme_constant_override("margin_right", 18)
-	character_margin.add_theme_constant_override("margin_bottom", 18)
-	character_card.add_child(character_margin)
-
-	var character_column := VBoxContainer.new()
+	var character_card := _prepare_card("", "CharacterPortrait", 20)
+	character_card.panel.custom_minimum_size.x = 308
+	main_row.add_child(character_card.panel)
+	var character_column: VBoxContainer = character_card.content
 	character_column.alignment = BoxContainer.ALIGNMENT_CENTER
-	character_column.add_theme_constant_override("separation", 12)
-	character_margin.add_child(character_column)
-
-	var character_title := Label.new()
-	character_title.text = "当前角色"
-	character_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	character_title.add_theme_font_size_override("font_size", 18)
-	character_title.modulate = Color(1.0, 0.86, 0.56, 0.9)
-	character_column.add_child(character_title)
-
+	character_column.add_theme_constant_override("separation", 18)
 	var avatar_panel := _create_avatar_button()
-	avatar_panel.custom_minimum_size = Vector2(224.0, 224.0)
+	avatar_panel.custom_minimum_size = Vector2(250, 300)
 	avatar_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	avatar_panel.pressed.connect(_select_character.bind(&"chi_baobao", true))
 	avatar_panel.mouse_entered.connect(_set_prepare_focus.bind(PrepareFocusSection.CHARACTER, 0))
 	character_avatar_button = avatar_panel
 	character_column.add_child(avatar_panel)
-
 	var character_tag := Label.new()
-	character_tag.text = "加速型料理人"
+	character_tag.text = "池饱饱"
 	character_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	character_tag.add_theme_font_size_override("font_size", 20)
+	character_tag.add_theme_font_size_override("font_size", 30)
 	character_tag.modulate = Color(1.0, 0.94, 0.72, 1.0)
 	character_column.add_child(character_tag)
-
 	var coming_soon_a := _create_locked_character_slot("梵倪拉")
 	coming_soon_a.custom_minimum_size = Vector2(0.0, 70.0)
 	character_column.add_child(coming_soon_a)
@@ -375,86 +371,77 @@ func _build_prepare_screen() -> void:
 	var coming_soon_b := _create_locked_character_slot("纳芙蒂蒂")
 	coming_soon_b.custom_minimum_size = Vector2(0.0, 70.0)
 	character_column.add_child(coming_soon_b)
-
 	var detail_column := VBoxContainer.new()
 	detail_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail_column.add_theme_constant_override("separation", 14)
 	main_row.add_child(detail_column)
 
-	var identity_panel := Panel.new()
-	identity_panel.custom_minimum_size = Vector2(0.0, 136.0)
-	identity_panel.size_flags_vertical = 0
-	identity_panel.add_theme_stylebox_override("panel", _create_panel_style(Color(0.10, 0.13, 0.15, 0.96), Color(0.3, 0.65, 0.68, 0.72), 2, 16))
-	detail_column.add_child(identity_panel)
-
-	var identity_margin := MarginContainer.new()
-	identity_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	identity_margin.add_theme_constant_override("margin_left", 20)
-	identity_margin.add_theme_constant_override("margin_top", 14)
-	identity_margin.add_theme_constant_override("margin_right", 20)
-	identity_margin.add_theme_constant_override("margin_bottom", 12)
-	identity_panel.add_child(identity_margin)
-
-	var identity_column := VBoxContainer.new()
-	identity_column.add_theme_constant_override("separation", 4)
-	identity_margin.add_child(identity_column)
-
 	character_name_label = Label.new()
-	character_name_label.add_theme_font_size_override("font_size", 40)
+	character_name_label.add_theme_font_size_override("font_size", 36)
 	character_name_label.modulate = Color(0.98, 0.92, 0.74, 1.0)
-	identity_column.add_child(character_name_label)
-
+	detail_column.add_child(character_name_label)
+	character_role_label = Label.new()
+	character_role_label.add_theme_font_size_override("font_size", 21)
+	character_role_label.modulate = Color("9bd5ed")
+	detail_column.add_child(character_role_label)
 	character_intro_label = Label.new()
 	character_intro_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	character_intro_label.add_theme_font_size_override("font_size", 24)
 	character_intro_label.modulate = Color(0.82, 0.9, 0.9, 0.94)
-	identity_column.add_child(character_intro_label)
-
+	detail_column.add_child(character_intro_label)
 	var info_row := HBoxContainer.new()
-	info_row.custom_minimum_size = Vector2(0.0, 220.0)
-	info_row.size_flags_vertical = 0
-	info_row.add_theme_constant_override("separation", 14)
+	info_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	info_row.add_theme_constant_override("separation", 22)
 	detail_column.add_child(info_row)
-
-	var stats_bundle := _create_labeled_panel("基础属性", Vector2(278.0, 0.0), Color(0.085, 0.105, 0.12, 0.96), Color(0.36, 0.5, 0.58, 0.72), 2, 14)
-	var stats_panel: Panel = stats_bundle["panel"]
-	var stats_column: VBoxContainer = stats_bundle["content"]
-	stats_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stats_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	info_row.add_child(stats_panel)
-
-	stats_body_label = Label.new()
-	stats_body_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	stats_body_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	stats_body_label.add_theme_constant_override("line_spacing", 4)
-	stats_body_label.add_theme_font_size_override("font_size", 24)
-	stats_body_label.modulate = Color(0.92, 0.95, 0.94, 0.94)
-	stats_column.add_child(stats_body_label)
-
-	var passive_panel := _create_info_card("天生被动", "家常围裙", "降低料理失误带来的损失。", Color(0.45, 0.65, 0.46, 0.8))
-	passive_panel.custom_minimum_size = Vector2(278.0, 0.0)
-	passive_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	passive_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	info_row.add_child(passive_panel)
-
-	var skill_panel := _create_skill_panel()
-	skill_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	skill_panel.custom_minimum_size = Vector2(0.0, 330.0)
-	skill_panel.size_flags_vertical = 0
-	detail_column.add_child(skill_panel)
-
+	var stats := _prepare_card("基础属性", "BaseStats", 18)
+	stats.content.add_theme_constant_override("separation", 7)
+	stats.panel.custom_minimum_size.x = 328
+	stats.panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var stats_and_passive := VBoxContainer.new()
+	stats_and_passive.add_theme_constant_override("separation", 14)
+	info_row.add_child(stats_and_passive)
+	stats_and_passive.add_child(stats.panel)
+	for entry: Array in [["生命上限", "max_health"], ["移动速度", "move_speed"], ["攻击伤害", "attack_damage"], ["魔力上限", "magic_max"]]:
+		var row := HBoxContainer.new()
+		row.custom_minimum_size.y = 36
+		stats.content.add_child(row)
+		var label := Label.new()
+		label.text = entry[0]
+		label.add_theme_font_size_override("font_size", 24)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var value := Label.new()
+		var raw_value: Variant = starting_profile[entry[1]]
+		value.text = str(int(raw_value)) if raw_value is float and is_equal_approx(float(raw_value), roundf(float(raw_value))) else str(raw_value)
+		value.add_theme_font_size_override("font_size", 32)
+		value.modulate = Color("f4d796")
+		row.add_child(value)
+		stat_value_labels[entry[1]] = value
+	var stat_note := Label.new()
+	stat_note.text = "每日开局魔力为上限的一半。"
+	stat_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stat_note.add_theme_font_size_override("font_size", 20)
+	stat_note.modulate = Color("b8c5bd")
+	stats.content.add_child(stat_note)
+	_build_passive_card(stats_and_passive)
+	var abilities := VBoxContainer.new()
+	abilities.name = "StartingAbilities"
+	abilities.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	abilities.add_theme_constant_override("separation", 14)
+	info_row.add_child(abilities)
+	_build_starting_abilities(abilities)
 	selected_summary_label = Label.new()
 	selected_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	selected_summary_label.add_theme_font_size_override("font_size", 18)
 	selected_summary_label.modulate = Color(0.72, 0.82, 0.84, 0.9)
-	detail_column.add_child(selected_summary_label)
-
 	var action_row := HBoxContainer.new()
 	action_row.alignment = BoxContainer.ALIGNMENT_END
 	action_row.add_theme_constant_override("separation", 14)
 	page.add_child(action_row)
-
+	selected_summary_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	selected_summary_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	action_row.add_child(selected_summary_label)
 	var back_button := _create_footer_button("返回标题")
 	back_button.pressed.connect(_show_title)
 	back_button.mouse_entered.connect(_set_prepare_focus.bind(PrepareFocusSection.ACTION, 0))
@@ -469,6 +456,151 @@ func _build_prepare_screen() -> void:
 
 	_refresh_character_details()
 	_refresh_selection_state()
+
+func _build_passive_card(parent: VBoxContainer) -> void:
+	var card := _prepare_card("", "LuckyDicePassive", 16)
+	card.content.add_theme_constant_override("separation", 6)
+	parent.add_child(card.panel)
+	var heading := HBoxContainer.new()
+	heading.add_theme_constant_override("separation", 10)
+	card.content.add_child(heading)
+	var die := preload("res://Scripts/UI/DiceFace.gd").new()
+	die.face = 6
+	die.custom_minimum_size = Vector2(42, 42)
+	heading.add_child(die)
+	var title := Label.new()
+	title.text = "被动 / " + DiceDefs.TITLE
+	title.add_theme_font_size_override("font_size", 26)
+	title.modulate = Color("f4d796")
+	heading.add_child(title)
+	var trigger := Label.new()
+	trigger.text = "每次成功上菜，掷一次骰子。"
+	trigger.add_theme_font_size_override("font_size", 20)
+	card.content.add_child(trigger)
+	for face in range(1, 7):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		card.content.add_child(row)
+		var icon := preload("res://Scripts/UI/DiceFace.gd").new()
+		icon.face = face
+		icon.custom_minimum_size = Vector2(28, 28)
+		row.add_child(icon)
+		var text := Label.new()
+		text.name = "DiceEffect%d" % face
+		text.text = DiceDefs.DESCRIPTIONS[face - 1]
+		text.add_theme_font_size_override("font_size", 20)
+		if face == 6: text.modulate = Color("f4d796")
+		row.add_child(text)
+
+func _prepare_card(title_text: String, node_name: String, padding: int) -> Dictionary:
+	var panel := PanelContainer.new()
+	panel.name = node_name
+	panel.add_theme_stylebox_override("panel", _create_panel_style(Color(), Color(), 2, 12))
+	var margin := MarginContainer.new()
+	for side: String in ["left", "right", "top", "bottom"]: margin.add_theme_constant_override("margin_"+side, padding)
+	panel.add_child(margin)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	margin.add_child(column)
+	if not title_text.is_empty():
+		var label := Label.new()
+		label.text = title_text
+		label.add_theme_font_size_override("font_size", 27)
+		label.modulate = Color("f4d796")
+		column.add_child(label)
+	return {"panel":panel,"content":column}
+
+func _build_starting_abilities(column: VBoxContainer) -> void:
+	var small := SmallSkillDefs.get_definition(SmallSkillDefs.BASE)
+	var big := BigSkillDefs.get_definition(BigSkillDefs.BASE)
+	var abilities: Array[Dictionary] = [
+		{"action": &"dash", "title": "冲刺", "detail": "短距离快速移动。", "cost": int(starting_profile.dash_magic_cost), "meta": "冷却 %s 秒" % str(starting_profile.dash_cooldown)},
+		{"action": &"skill_small", "title": "小技能 · %s" % small.name, "detail": "移速 +%d%%，持续 %s 秒。" % [roundi((float(starting_profile.small_skill_speed_multiplier)-1)*100), str(starting_profile.small_skill_speed_duration)], "cost":int(starting_profile.small_skill_magic_cost), "meta":"冷却 %s 秒" % str(starting_profile.small_skill_cooldown)},
+		{"action": &"skill_big", "title": "大招 · %s" % big.name, "detail": "读条型工作速度 +%d%%，持续 %s 秒。" % [roundi((float(big.work_multiplier)-1)*100), str(starting_profile.big_skill_buff_duration)], "cost":-1, "meta":"满能量释放"}
+	]
+	for ability: Dictionary in abilities:
+		var card := _prepare_card("", String(ability.action)+"Card", 18)
+		column.add_child(card.panel)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 16)
+		card.content.add_child(row)
+		var icon := TextureRect.new()
+		icon.texture = ABILITY_ICONS[ability.action]
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size = Vector2(62,62)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(icon)
+		var words := VBoxContainer.new()
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.add_theme_constant_override("separation", 6)
+		row.add_child(words)
+		var title := Label.new()
+		title.text = ability.title
+		title.add_theme_font_size_override("font_size", 27)
+		title.modulate = Color("f4d796")
+		words.add_child(title)
+		var detail := Label.new()
+		detail.name = "AbilityDescription"
+		detail.text = ability.detail
+		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		detail.add_theme_font_size_override("font_size", 23)
+		words.add_child(detail)
+		var metrics := HBoxContainer.new()
+		metrics.add_theme_constant_override("separation", 8)
+		words.add_child(metrics)
+		var key := Label.new()
+		key.text = Keys.label(ability.action)
+		key.add_theme_font_size_override("font_size", 22)
+		key.modulate = Color("9bd5ed")
+		metrics.add_child(key)
+		ability_key_labels[ability.action] = key
+		if int(ability.cost) >= 0:
+			var mana := TextureRect.new()
+			mana.texture = preload("res://ArtResource/UI/mana_cost.svg")
+			mana.custom_minimum_size = Vector2(24,24)
+			mana.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			mana.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			metrics.add_child(mana)
+			var amount := Label.new()
+			amount.text = str(ability.cost)
+			amount.add_theme_font_size_override("font_size", 22)
+			metrics.add_child(amount)
+		var meta := Label.new()
+		meta.text = " · " + String(ability.meta)
+		meta.add_theme_font_size_override("font_size", 21)
+		meta.modulate = Color("b8c5bd")
+		metrics.add_child(meta)
+	var upgrade_note := Label.new()
+	upgrade_note.text = "第 2 天后升级小技能，第 4 天后升级大招；前往女神像选择。"
+	upgrade_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	upgrade_note.add_theme_font_size_override("font_size", 20)
+	upgrade_note.modulate = Color("b8c5bd")
+	column.add_child(upgrade_note)
+
+func _read_starting_profile() -> Dictionary:
+	# Read the same exported defaults used by the gameplay scene without starting a run.
+	# Keeping this local avoids relying on SceneState's serialized NodePath format.
+	var player_script: Script = preload("res://Scripts/Player/RealtimePlayer.gd")
+	var flow_script: Script = preload("res://Scripts/Core/LevelFlowController.gd")
+	var player_defaults: Node = player_script.new()
+	var flow_defaults: Node = flow_script.new()
+	var profile: Dictionary = {}
+	for field: String in ["max_health", "move_speed", "attack_damage", "dash_cooldown", "dash_magic_cost", "small_skill_magic_cost", "small_skill_cooldown", "small_skill_speed_multiplier", "small_skill_speed_duration", "big_skill_buff_duration"]:
+		profile[field] = player_defaults.get(field)
+	profile["magic_max"] = flow_defaults.get("magic_max")
+	player_defaults.free()
+	flow_defaults.free()
+	# Apply serialized scene overrides as well as script defaults.
+	var state: SceneState = (load(MAIN_SCENE_PATH) as PackedScene).get_state()
+	for index in range(state.get_node_count()):
+		if state.get_node_name(index) not in [&"Player", &"LevelFlowController"]:
+			continue
+		for property_index in range(state.get_node_property_count(index)):
+			var field := String(state.get_node_property_name(index, property_index))
+			if profile.has(field):
+				profile[field] = state.get_node_property_value(index, property_index)
+	return profile
 
 func _build_codex() -> void:
 	codex_controller = CodexController.new()
@@ -515,87 +647,6 @@ func _create_locked_character_slot(name_text: String) -> Panel:
 	label.add_theme_font_size_override("font_size", 18)
 	label.modulate = Color(0.78, 0.8, 0.78, 0.64)
 	panel.add_child(label)
-	return panel
-
-func _create_labeled_panel(title_text: String, min_size: Vector2, bg: Color, border: Color, border_width: int, radius: int) -> Dictionary:
-	var panel := Panel.new()
-	panel.custom_minimum_size = min_size
-	panel.add_theme_stylebox_override("panel", _create_panel_style(bg, border, border_width, radius))
-
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 16)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_right", 16)
-	margin.add_theme_constant_override("margin_bottom", 14)
-	panel.add_child(margin)
-
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
-	margin.add_child(column)
-
-	if title_text != "":
-		var title_label := Label.new()
-		title_label.text = title_text
-		title_label.add_theme_font_size_override("font_size", 27)
-		title_label.modulate = Color(1.0, 0.86, 0.56, 1.0)
-		column.add_child(title_label)
-
-	return {"panel": panel, "content": column}
-
-func _create_info_card(title_text: String, name_text: String, detail_text: String, border_color: Color) -> Panel:
-	var panel := Panel.new()
-	panel.add_theme_stylebox_override("panel", _create_panel_style(Color(0.09, 0.11, 0.13, 0.96), border_color, 2, 14))
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 18)
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_right", 18)
-	margin.add_theme_constant_override("margin_bottom", 14)
-	panel.add_child(margin)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 6)
-	margin.add_child(column)
-	var title := Label.new()
-	title.text = title_text
-	title.add_theme_font_size_override("font_size", 23)
-	title.modulate = Color(0.74, 0.88, 0.88, 0.9)
-	column.add_child(title)
-	var name_label := Label.new()
-	name_label.text = name_text
-	name_label.add_theme_font_size_override("font_size", 32)
-	name_label.modulate = Color(1.0, 0.9, 0.58, 1.0)
-	column.add_child(name_label)
-	var detail := Label.new()
-	detail.text = detail_text
-	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	detail.add_theme_font_size_override("font_size", 21)
-	detail.modulate = Color(0.84, 0.9, 0.9, 0.9)
-	column.add_child(detail)
-	return panel
-
-func _create_skill_panel() -> Panel:
-	var bundle := _create_labeled_panel("初始技能", Vector2(0.0, 0.0), Color(0.075, 0.09, 0.1, 0.92), Color(0.36, 0.54, 0.52, 0.7), 2, 14)
-	var panel: Panel = bundle["panel"]
-	var column: VBoxContainer = bundle["content"]
-	column.add_theme_constant_override("separation", 10)
-	var small_label := Label.new()
-	small_label.text = "小技能：抢灶步\n移速 +40%，持续 2 秒，冷却 15 秒。"
-	small_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	small_label.add_theme_font_size_override("font_size", 22)
-	column.add_child(small_label)
-	var big_label := Label.new()
-	big_label.text = "大招：稳住这锅\n所有读条型工作速度提高 100%，持续 10 秒。"
-	big_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	big_label.add_theme_font_size_override("font_size", 22)
-	column.add_child(big_label)
-	var hint := Label.new()
-	hint.text = "第 2 天结束后可升级小技能；第 4 天结束后可升级大招。"
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.add_theme_font_size_override("font_size", 18)
-	hint.modulate = Color(0.72, 0.82, 0.84, 0.9)
-	column.add_child(hint)
-
 	return panel
 
 func _on_small_skill_test_selected(index: int) -> void:
@@ -665,13 +716,6 @@ func _create_full_skill_card(data: Dictionary) -> Button:
 	detail_label.modulate = Color(0.9, 0.93, 0.9, 0.94)
 	detail_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(detail_label)
-	var note_label := Label.new()
-	note_label.text = String(data.get("note", ""))
-	note_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note_label.add_theme_font_size_override("font_size", 18)
-	note_label.modulate = Color(0.66, 0.78, 0.78, 0.9)
-	note_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(note_label)
 	return button
 
 func _create_card_style(bg: Color, border: Color, border_width: int, radius: int) -> StyleBoxFlat:
@@ -731,6 +775,7 @@ func _select_character(character_id: StringName, confirm_character: bool = false
 		is_character_confirmed = true
 		_set_prepare_focus(PrepareFocusSection.ACTION, 1)
 	_refresh_character_details()
+	_refresh_selection_state()
 	_refresh_prepare_focus_highlight()
 
 func _refresh_character_details() -> void:
@@ -739,14 +784,12 @@ func _refresh_character_details() -> void:
 		character_name_label.text = String(character_data.get("name", ""))
 	if character_intro_label != null:
 		character_intro_label.text = String(character_data.get("intro", ""))
-	if stats_body_label != null:
-		stats_body_label.text = "\n".join(character_data.get("stats", []))
+	if character_role_label != null:
+		character_role_label.text = String(character_data.get("role", ""))
 
 func _refresh_selection_state() -> void:
 	if selected_summary_label != null:
-		selected_summary_label.text = "当前角色：%s / 初始技能：抢灶步 / 初始大招：稳住这锅。上下选择区域，Space 开始，K 返回。" % [
-			_get_character_name(selected_character_id),
-		]
+		selected_summary_label.text = Keys.text("Space 确认角色 · K 返回") if not is_character_confirmed else Keys.text("Space 确认 · K 返回")
 	_refresh_prepare_focus_highlight()
 
 func _get_character_name(character_id: StringName) -> String:
@@ -767,12 +810,22 @@ func _start_run() -> void:
 		"small_skill_variant": &"rush_order",
 		"big_skill_variant": &"steady_pot",
 		"start_ultimate_full": false,
-		"innate_passive_id": &"home_apron"
 	})
 	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
 
 func _start_tutorial() -> void:
-	get_tree().change_scene_to_file("res://Scenes/Main/tutorial_select.tscn")
+	get_tree().set_meta("run_setup", {"tutorial": true, "tutorial_step": 0, "small_skill_variant": &"rush_order", "big_skill_variant": &"steady_pot"})
+	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+
+func _open_boss_playtest() -> void:
+	title_root.hide()
+	boss_test_panel.open()
+
+func _start_boss_playtest(day_index: int) -> void:
+	get_tree().set_meta("run_setup", {"boss_banquet_test_day": day_index,
+		"character_id": selected_character_id, "small_skill_variant": &"rush_order",
+		"big_skill_variant": &"steady_pot", "start_ultimate_full": false})
+	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
 
 func _quit_game() -> void:
 	get_tree().quit()
@@ -790,14 +843,28 @@ func _set_title_menu_selection(index: int) -> void:
 	_refresh_title_menu_highlight()
 
 func _activate_selected_title_menu_item() -> void:
-	if selected_title_menu_index == 3:
+	if selected_title_menu_index == 6:
 		_quit_game()
+	elif selected_title_menu_index == 5:
+		_open_boss_playtest()
+	elif selected_title_menu_index == 4:
+		_open_settings()
+	elif selected_title_menu_index == 3:
+		_open_manual()
 	elif selected_title_menu_index == 2:
 		_start_tutorial()
 	elif selected_title_menu_index == 1:
 		_open_codex()
 	else:
 		_show_prepare()
+
+func _open_manual() -> void:
+	if help_settings_panel != null:
+		help_settings_panel.open_manual()
+
+func _open_settings() -> void:
+	if help_settings_panel != null:
+		help_settings_panel.open_settings()
 
 func _open_codex() -> void:
 	if codex_controller != null:

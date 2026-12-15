@@ -55,7 +55,7 @@ func _draw() -> void:
 		draw_circle(at, 1.5 + sin(t * PI) * 1.2, Color(1, 0.86, 0.55, sin(t * PI) * 0.7))
 	draw_rect(outline, Color(1.0, 0.78, 0.24, 0.12), true)
 	draw_rect(outline, Color("ffe490"), false, 3.0, true)
-	var text := "×%s · %d秒" % [str(multiplier), ceili(remaining)]
+	var text := "+%d%% · %d秒" % [roundi((multiplier - 1.0) * 100.0), ceili(remaining)]
 	var at := outline.position + Vector2(0, -9)
 	draw_string_outline(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, 5, Color("3f301e"))
 	draw_string(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("fff0b2"))

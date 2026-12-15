@@ -1,3 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" data-art-direction="desert-atelier-v1">
-<defs id="art-materials"><linearGradient id="material-0" x1="0.18" y1="0" x2="0.72" y2="1"><stop offset="0" stop-color="#fff3da" /><stop offset=".48" stop-color="#fff0cf" /><stop offset="1" stop-color="#ffd069" /></linearGradient><linearGradient id="material-1" x1="0.18" y1="0" x2="0.72" y2="1"><stop offset="0" stop-color="#e4b88b" /><stop offset=".48" stop-color="#dca46a" /><stop offset="1" stop-color="#ce8130" /></linearGradient><linearGradient id="material-2" x1="0.18" y1="0" x2="0.72" y2="1"><stop offset="0" stop-color="#f6dcb1" /><stop offset=".48" stop-color="#f3d29b" /><stop offset="1" stop-color="#eaaf4d" /></linearGradient></defs><path d="M80 76l18 15 8-3 9 8-8 10-10-1-2-8-23-17z" fill="url(#material-0)" stroke="#513420" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" data-base-fill="#fff0cf" /><path d="M34 24C13 35 17 70 40 87c15 11 38 1 46-18 9-23-8-50-28-49z" fill="url(#material-1)" stroke="#513420" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" data-base-fill="#dca46a" /><path d="M36 34c-10 12-7 30 5 37 9 5 22 1 27-9" fill="url(#material-2)" stroke="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" data-base-fill="#f3d29b" /><path d="M56 28l5 10m-30 7l12 6" fill="none" stroke="#f3d29b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
-<g id="art-details"><path d="M30 43q-4 16 5 25m13-41 9-1m-7 54q9 2 16-5" fill="none" stroke="#fff0ce" stroke-width="2.4" opacity="0.75" stroke-linecap="round" stroke-linejoin="round" /></g></svg>
+<defs id="art-materials">
+  <linearGradient id="bone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff9e9"/><stop offset="1" stop-color="#ead3ad"/></linearGradient>
+  <linearGradient id="skin" x1="0" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#efad5d"/><stop offset=".5" stop-color="#db873b"/><stop offset="1" stop-color="#b76528"/></linearGradient>
+  <linearGradient id="light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffdc8c"/><stop offset="1" stop-color="#f0aa4c"/></linearGradient>
+</defs>
+<g stroke="#513420" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M71 52l20-20c-4-7-2-14 4-16 5-2 10 1 11 6 6-1 11 3 10 9-1 7-8 10-14 7L83 62z" fill="url(#bone)"/>
+  <path d="M80 49C68 37 43 38 29 50 10 66 13 90 30 103c17 14 42 5 53-12 8-12 8-28-3-42z" fill="url(#skin)"/>
+  <path d="M28 66c8-17 30-22 43-12 10 8 10 25-2 37-13 12-32 10-40-1-5-7-6-16-1-24z" fill="url(#light)" stroke="none"/>
+  <path d="M30 69c5-11 16-17 27-16" fill="none" stroke="#ffe0a0" stroke-width="6"/>
+  <path d="M35 88l4 4m15-22 3 3m11 10 2-4" fill="none" stroke="#b26731" stroke-width="3"/>
+</g>
+<g id="art-details"><path d="M26 73q-2 10 4 17m43-36 4 5" fill="none" stroke="#fff0ce" stroke-width="2.4" opacity=".75" stroke-linecap="round"/></g>
+</svg>

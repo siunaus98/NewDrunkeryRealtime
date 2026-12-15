@@ -47,6 +47,12 @@ func _stop_ticks(node: Node) -> void:
 	for child in node.get_children():
 		_stop_ticks(child)
 
+func _disable_fixture_collision(node: Node) -> void:
+	if node is CollisionObject2D:
+		node.collision_layer = 0
+	for child in node.get_children():
+		_disable_fixture_collision(child)
+
 func _run() -> void:
 	var main: Node = load("res://Scenes/Main/main.tscn").instantiate()
 	root.add_child(main)
@@ -70,6 +76,34 @@ func _run() -> void:
 		if argument.begins_with("--blocker="):
 			blocker_name = argument.trim_prefix("--blocker=")
 	var blocker: Node2D = main.get_node(blocker_name)
+	# Use an explicit enclosure, independent of the evolving starting layout.
+	# The movable stone cabinet closes the only south opening.
+	for fixture: Node2D in get_nodes_in_group("movable_facilities") + get_nodes_in_group("assembly_stations"):
+		if fixture != cabinet and fixture != blocker:
+			fixture.hide()
+			# Hidden facilities retain their item-blocking legacy collision.
+			# Isolate this artificial enclosure from the evolving kitchen layout.
+			_disable_fixture_collision(fixture)
+	var center := kitchen_bounds.get_center()
+	cabinet.global_position = center
+	blocker.show()
+	blocker.global_position = center + Vector2(0, 120)
+	var stone_filter: Array[StringName] = [&"sunny_berry"]
+	blocker.set_menu_allowed_item_ids(stone_filter)
+	var geometry = preload("res://Scripts/Facilities/FacilityGeometry.gd")
+	geometry.refresh_footprint(blocker)
+	geometry.refresh_footprint(cabinet)
+	for spec: Vector4 in [Vector4(-120, 0, 32, 272), Vector4(120, 0, 32, 272), Vector4(0, -120, 272, 32), Vector4(-100, 120, 80, 32), Vector4(100, 120, 80, 32)]:
+		var wall := StaticBody2D.new()
+		wall.collision_layer = 4
+		var shape := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(spec.z, spec.w)
+		shape.shape = rect
+		wall.add_child(shape)
+		main.add_child(wall)
+		wall.global_position = center + Vector2(spec.x, spec.y)
+	await physics_frame
 	controller.configure_for_level({"map_mechanism_ids": [&"scarab"], "boss_enhanced_map_mechanism_id": &"scarab"})
 	controller.start_business()
 	controller.max_active_scarabs = 0
@@ -94,7 +128,7 @@ func _run() -> void:
 		# Keep all three actors alive for several open/close cycles, while
 		# still ticking and checking their actual escape countdowns.
 		actor.escape_duration = 60.0
-		actor.global_position = map.get_kitchen_zone_bounds().get_center() + Vector2(i * 120, 150)
+		actor.global_position = center + Vector2(i * 120, 350)
 		actor.set_process(false)
 		actor.steal_action_finished.connect(controller._on_scarab_steal_action_finished)
 		actor.escape_finished.connect(controller._on_scarab_escape_finished)

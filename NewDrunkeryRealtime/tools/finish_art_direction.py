@@ -40,7 +40,9 @@ def details(relative, view):
             body += path("M37 44l5-4m-13 24 3 8", "#fff4de", 3)
         elif name == "monitor_tenderloin":
             body += path("M11 18l7 4m13-8 4 2M16 30l7 4m9-7 4-2", "#ffe2ba", 1.1, opacity=.7)
-        elif name in ("sand_hare", "meat_white"):
+        elif name == "meat_white":
+            body += path("M26 73q-2 10 4 17m43-36 4 5", "#fff0ce", 2.4, opacity=.75)
+        elif name == "sand_hare":
             body += path("M30 43q-4 16 5 25m13-41 9-1m-7 54q9 2 16-5", "#fff0ce", 2.4, opacity=.75)
         elif name == "sunny_berry":
             body += path("M34 59q-5 7-4 13m45-27-2 6", "#fff3ce", 3)

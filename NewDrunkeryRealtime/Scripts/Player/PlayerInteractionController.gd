@@ -56,7 +56,7 @@ func show_hint(message: String) -> void:
 		player.add_child(hint_label)
 	hint_generation += 1
 	var generation: int = hint_generation
-	hint_label.text = message
+	hint_label.text = preload("res://Scripts/Input/GameKeys.gd").text(message)
 	hint_label.show()
 	await player.get_tree().create_timer(1.8).timeout
 	if is_instance_valid(hint_label) and generation == hint_generation:
@@ -69,9 +69,15 @@ func is_holding_item() -> bool:
 	return held_item_id != &""
 
 func can_pick_up_item(item_id: StringName = &"", process_state: StringName = TestItemDefs.PROCESS_STATE_NONE, payload: Dictionary = {}) -> bool:
+	if held_item_id == TestItemDefs.DIRTY_PLATE_ID and item_id == TestItemDefs.DIRTY_PLATE_ID:
+		return true
 	return not is_holding_item() or (held_item_id == TestItemDefs.PLATE_ID and (CarryItemRules.can_collect(held_item_payload, item_id, process_state, payload) or CarryItemRules.can_load_dish(held_item_payload, item_id, payload)))
 
 func pick_up_item(item_id: StringName, item_texture: Texture2D, process_state: StringName = TestItemDefs.PROCESS_STATE_NONE, recipe_signature: String = "", payload: Dictionary = {}) -> bool:
+	if held_item_id == TestItemDefs.DIRTY_PLATE_ID and item_id == TestItemDefs.DIRTY_PLATE_ID:
+		held_item_payload["dirty_plate_count"] = CarryItemRules.dirty_plate_count(held_item_payload) + CarryItemRules.dirty_plate_count(payload)
+		_update_held_item_process_mark()
+		return true
 	if is_holding_item():
 		if not can_pick_up_item(item_id, process_state, payload):
 			if held_item_id == TestItemDefs.PLATE_ID:
@@ -96,6 +102,7 @@ func pick_up_item(item_id: StringName, item_texture: Texture2D, process_state: S
 		held_item_sprite.texture = TestItemDefs.get_world_item_texture(item_id, held_item_payload, item_texture)
 		held_item_sprite.modulate = TestItemDefs.get_item_modulate(held_item_process_state)
 		held_item_sprite.visible = held_item_sprite.texture != null
+		preload("res://Scripts/Kitchen/DishPresentation.gd").apply(held_item_sprite, item_id)
 	_update_held_item_process_mark()
 	return true
 
@@ -129,6 +136,7 @@ func clear_held_item() -> void:
 		held_item_sprite.texture = null
 		held_item_sprite.modulate = Color.WHITE
 		held_item_sprite.visible = false
+		held_item_sprite.material = null
 	_update_held_item_process_mark()
 
 func _ensure_held_item_process_mark() -> void:
@@ -180,13 +188,22 @@ func update_current_interaction_target(
 
 func handle_pickup_drop(aim_direction: Vector2) -> void:
 	var target = _get_current_interaction_target_instance()
+	# A belt beneath the player is a carry/floor fallback, not a receiver.
+	# Drop onto it even when facing across its width rather than along it.
+	if is_instance_valid(target) and target.is_in_group("conveyor_facilities") and is_holding_item():
+		_drop_held_item_on_belt(target)
+		return
 	if is_instance_valid(target):
 		if is_holding_item():
+			if held_item_id == TestItemDefs.DIRTY_PLATE_ID and target.has_method("can_take_item") and target.can_take_item(player):
+				if target.take_item_to_player(player):
+					AudioCue.play_sfx(&"pickup", -4.0)
+				return
 			if held_item_id == TestItemDefs.PLATE_ID and target.has_method("can_take_item"):
 				if target.can_take_item(player):
 					if target.take_item_to_player(player):
 						AudioCue.play_sfx(&"pickup", -4.0)
-				elif target.has_method("receive_item_from_player") and not target.is_in_group("assembly_stations"):
+				elif target.has_method("receive_item_from_player"):
 					if target.receive_item_from_player(player):
 						AudioCue.play_sfx(&"drop", -4.0)
 				return
@@ -202,7 +219,22 @@ func handle_pickup_drop(aim_direction: Vector2) -> void:
 		return
 
 	if is_holding_item():
-		_drop_held_item_on_ground(aim_direction)
+		if _can_drop_held_item_on_ground():
+			_drop_held_item_on_ground(aim_direction)
+		else:
+			show_hint("半成品不能落地，请放到桌子、盘子或履带")
+
+func _drop_held_item_on_belt(belt: Node2D) -> void:
+	if not belt.receive_item_from_player(player):
+		return
+	# Empty hands must reselect the loose cargo instead of retaining belt focus.
+	_set_current_interaction_target(null)
+	AudioCue.play_sfx(&"drop", -4.0)
+
+func _can_drop_held_item_on_ground() -> bool:
+	if not is_holding_item(): return false
+	if held_item_id == TestItemDefs.SEASONING_BOX_ID: return false
+	return not TestItemDefs.is_ingredient(held_item_id) or TestItemDefs.is_raw_state(held_item_process_state)
 
 func handle_interact() -> void:
 	var target = _get_current_interaction_target_instance()
@@ -221,6 +253,7 @@ func update_interaction_progress_ui() -> void:
 	if is_instance_valid(target) and target.has_method("get_interaction_progress_data"):
 		var progress_data: Variant = target.get_interaction_progress_data(player)
 		if progress_data is Dictionary and progress_data.get("visible", false):
+			interaction_progress_bar.border_width = 4.0
 			if progress_data.has("stage_boundaries"):
 				interaction_progress_bar.set("stage_separator_color", Color(0.08, 0.04, 0.02, 0.96))
 				interaction_progress_bar.call(
@@ -258,7 +291,9 @@ func update_held_interaction(delta: float) -> void:
 	# advancing a two-stage station twice (notably instant coarse/fine grind).
 	if not player.input_gate.is_pressed(action) or player.input_gate.is_just_pressed(action) or (action == &"pickup_drop" and pickup_hold_requires_release):
 		return
-	if target.process_hold_interaction(player, delta) and not target.is_in_group("cooking_stations"):
+	var worked: bool = target.process_hold_interaction(player, delta)
+	if worked and player.blessing_controller != null: player.blessing_controller._interrupt_lazy_gold()
+	if worked and not target.is_in_group("cooking_stations"):
 		var cue: StringName = &"wash" if target.is_in_group("plate_sinks") else &"work_tick"
 		AudioCue.work(target, cue)
 
@@ -307,7 +342,11 @@ func _ensure_interaction_button_prompt() -> void:
 func _update_interaction_button_prompt() -> void:
 	_ensure_interaction_button_prompt()
 	if prompt_view != null:
-		prompt_view.update_prompt(_get_interaction_button_prompt_text(), _get_prompt_bottom_row_y(38.0))
+		var target: Node = _get_current_interaction_target_instance()
+		var costs: Dictionary = target.get_interaction_magic_costs_for_player(player) if is_instance_valid(target) and target.has_method("get_interaction_magic_costs_for_player") and not player.is_carrying_facility() else (target.get_interaction_magic_costs() if is_instance_valid(target) and target.has_method("get_interaction_magic_costs") and not player.is_carrying_facility() else {})
+		var text := _get_interaction_button_prompt_text()
+		if player.blessing_controller != null and player.blessing_controller.can_dispose_trash(target): text = "K 回收"
+		prompt_view.update_prompt(text, _get_prompt_bottom_row_y(38.0), costs)
 
 func _get_prompt_bottom_row_y(key_height: float) -> float:
 	if process_status_bubble != null and process_status_bubble.visible:
@@ -317,7 +356,7 @@ func _get_prompt_bottom_row_y(key_height: float) -> float:
 
 func _get_interaction_button_prompt_text() -> String:
 	if player != null and player.has_method("is_carrying_facility") and bool(player.is_carrying_facility()):
-		return "K 放置"
+		return "K 放置 / L 转向"
 	if held_item_id == &"bear_trap":
 		return "J 放下 / K 布置捕兽夹"
 	var target = _get_current_interaction_target_instance()
@@ -335,6 +374,8 @@ func _get_interaction_button_prompt_text() -> String:
 func _can_current_target_pickup_drop(target: Node) -> bool:
 	if not is_instance_valid(target):
 		return false
+	if held_item_id == TestItemDefs.DIRTY_PLATE_ID and target.has_method("can_take_item") and target.can_take_item(player):
+		return true
 	if held_item_id == TestItemDefs.PLATE_ID and target.has_method("can_take_item") and target.can_take_item(player):
 		return true
 	if is_holding_item():
@@ -352,6 +393,10 @@ func _get_current_interaction_target_instance():
 	return target
 
 func _drop_held_item_on_ground(aim_direction: Vector2) -> void:
+	# Enforce the prepared-ingredient rule for every ground-drop caller.
+	if not _can_drop_held_item_on_ground():
+		show_hint("半成品不能落地，请放到桌子、盘子或履带")
+		return
 	var level_refs: LevelRefs = LevelRefs.find_from(player)
 	var parent_node: Node = level_refs.get_runtime_root() if level_refs != null else (player.get_tree().current_scene if player.get_tree().current_scene != null else player.get_parent())
 	if parent_node == null:
@@ -359,8 +404,11 @@ func _drop_held_item_on_ground(aim_direction: Vector2) -> void:
 
 	var dropped_item: Node2D = LOOSE_ITEM_SCENE.instantiate()
 	parent_node.add_child(dropped_item)
+	if not _is_ground_drop_path_clear(dropped_item, floor_interaction_position):
+		dropped_item.queue_free()
+		return
 	if dropped_item.has_method("setup_item"):
-		dropped_item.setup_item(held_item_id, get_held_item_texture(), held_item_process_state, held_item_recipe_signature, held_item_payload)
+		dropped_item.setup_item(held_item_id, get_held_item_texture(), held_item_process_state, held_item_recipe_signature, CarryItemRules.payload_from(player))
 
 	var resolved_drop: Dictionary = _find_safe_ground_drop_position(
 		dropped_item,
@@ -445,6 +493,7 @@ func _find_safe_ground_drop_position(
 		var distance_offset: float = ring_step * float(ring)
 		for direction in search_directions:
 			var candidate_position: Vector2 = desired_position if ring == 0 or direction == Vector2.ZERO else desired_position + direction * distance_offset
+			if not _is_ground_drop_path_clear(dropped_item, candidate_position): continue
 			var candidate_result: Dictionary = _evaluate_ground_drop_position(dropped_item, candidate_position, aim_direction)
 			if candidate_result.get("valid", false):
 				return candidate_result
@@ -461,6 +510,7 @@ func _evaluate_ground_drop_position(
 	dropped_item.global_position = candidate_position
 	if dropped_item.has_method("_clamp_to_map_bounds"):
 		dropped_item._clamp_to_map_bounds()
+	if not _is_ground_drop_path_clear(dropped_item, dropped_item.global_position): return {}
 
 	if not dropped_item.has_method("get_push_center") or not dropped_item.has_method("get_push_radius"):
 		return {
@@ -510,6 +560,22 @@ func _evaluate_ground_drop_position(
 			}
 
 	return {}
+
+func _is_ground_drop_path_clear(item: Node2D, at: Vector2) -> bool:
+	var refs := LevelRefs.find_from(player)
+	var map: Node = refs.get_prototype_map() if refs != null else null
+	var start := player.global_position
+	if push_controller != null: start = push_controller.get_body_collision_data().get("center", start)
+	var radius: float = item.get_push_radius() if item.has_method("get_push_radius") else 18.0
+	var destination := at
+	if item.get("interaction_area_center") is Vector2: destination += item.interaction_area_center
+	if map != null and map.is_segment_blocked_by_dune_wall(start, destination, Vector2.ONE * radius): return false
+	var space := player.get_world_2d().direct_space_state
+	var lateral := (destination - start).normalized().orthogonal() * radius * .65
+	for offset in [Vector2.ZERO, lateral, -lateral]:
+		var query := PhysicsRayQueryParameters2D.create(start + offset, destination + offset, 4 | 16, [player.get_rid(), item.get_rid()])
+		if not space.intersect_ray(query).is_empty(): return false
+	return true
 
 func _is_ground_drop_position_clear_of_obstacles(dropped_item: Node2D) -> bool:
 	if push_controller == null:

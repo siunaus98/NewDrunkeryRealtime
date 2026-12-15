@@ -47,7 +47,7 @@ var list_container: VBoxContainer
 var detail_icon: TextureRect
 var detail_title: Label
 var detail_body: Label
-var detail_process_row: HBoxContainer
+var detail_process_row: VBoxContainer
 var category_buttons: Dictionary = {}
 var dish_category_buttons: Dictionary = {}
 var item_buttons: Array[Button] = []
@@ -69,6 +69,8 @@ func open_codex(category: StringName = CATEGORY_INGREDIENTS) -> void:
 	visible = true
 	get_tree().paused = true
 	_show_category(category)
+	var hint := root.find_child("CodexReturnHint", true, false) as Label
+	if hint != null: hint.text = preload("res://Scripts/Input/GameKeys.gd").text("K 返回")
 
 func hide_codex() -> void:
 	visible = false
@@ -173,6 +175,7 @@ func _build_ui() -> void:
 	close_button.custom_minimum_size = Vector2(120, 44)
 	close_button.add_theme_font_size_override("font_size", 20)
 	close_button.pressed.connect(_close)
+	close_button.set_meta("audio_cue", &"ui_cancel")
 	title_row.add_child(close_button)
 
 	tabs_row = HBoxContainer.new()
@@ -183,7 +186,6 @@ func _build_ui() -> void:
 	_add_category_button(CATEGORY_INGREDIENTS, "食材")
 	_add_category_button(CATEGORY_DISHES, "料理")
 	_add_category_button(CATEGORY_STATIONS, "设施")
-	_add_category_button(CATEGORY_BLESSINGS, "已拥有祝福")
 
 	dish_tabs_row = HBoxContainer.new()
 	dish_tabs_row.add_theme_constant_override("separation", 10)
@@ -251,7 +253,7 @@ func _build_ui() -> void:
 	detail_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header_row.add_child(detail_title)
 
-	detail_process_row = HBoxContainer.new()
+	detail_process_row = VBoxContainer.new()
 	detail_process_row.name = "DishProcessIconsRow"
 	detail_process_row.add_theme_constant_override("separation", 10)
 	detail_column.add_child(detail_process_row)
@@ -264,13 +266,14 @@ func _build_ui() -> void:
 	detail_column.add_child(detail_body)
 
 	var hint := Label.new()
-	hint.text = "方向键切换，K 返回（Esc 备用）"
+	hint.name = "CodexReturnHint"
+	hint.text = preload("res://Scripts/Input/GameKeys.gd").text("K 返回")
 	hint.add_theme_font_size_override("font_size", 18)
 	hint.modulate = Color(0.86, 0.8, 0.62, 0.86)
 	detail_column.add_child(hint)
 
 func _is_ui_cancel_pressed(event: InputEvent) -> bool:
-	return event.is_action_pressed("ui_cancel") or _is_key_pressed(event, Key.KEY_K)
+	return preload("res://Scripts/Input/GameKeys.gd").cancel(event)
 
 func _is_key_pressed(event: InputEvent, keycode: Key) -> bool:
 	var key_event := event as InputEventKey
@@ -318,7 +321,7 @@ func _show_dish_category(category: StringName) -> void:
 	_scroll_to_selected()
 
 func _move_category(direction: int) -> void:
-	var categories := [CATEGORY_ENEMIES, CATEGORY_BATTLE_ZONES, CATEGORY_INGREDIENTS, CATEGORY_DISHES, CATEGORY_STATIONS, CATEGORY_BLESSINGS]
+	var categories := [CATEGORY_ENEMIES, CATEGORY_BATTLE_ZONES, CATEGORY_INGREDIENTS, CATEGORY_DISHES, CATEGORY_STATIONS]
 	var index := categories.find(current_category)
 	index = wrapi(index + direction, 0, categories.size())
 	_show_category(categories[index])
@@ -357,6 +360,7 @@ func _rebuild_list() -> void:
 		button.custom_minimum_size = Vector2(0, 54)
 		button.add_theme_font_size_override("font_size", 20)
 		button.pressed.connect(_select_index.bind(i))
+		button.set_meta("audio_cue", &"ui_move")
 		list_container.add_child(button)
 		item_buttons.append(button)
 	_refresh_list_selection()
@@ -392,7 +396,7 @@ func _refresh_detail() -> void:
 	var entries := _get_entries(current_category)
 	if entries.is_empty():
 		detail_title.text = ""
-		detail_body.text = ""
+		detail_body.text = preload("res://Scripts/Input/GameKeys.gd").text("")
 		detail_icon.texture = null
 		_rebuild_detail_process_icons([])
 		return
@@ -400,9 +404,18 @@ func _refresh_detail() -> void:
 	detail_title.text = String(entry.get("name", ""))
 	if current_category == CATEGORY_DISHES:
 		detail_title.text = "%s · %s" % [_get_current_dish_category_name(), detail_title.text]
-	detail_body.text = String(entry.get("body", ""))
+	detail_body.text = preload("res://Scripts/Input/GameKeys.gd").text(String(entry.get("body", "")))
 	detail_icon.texture = entry.get("texture", null)
 	_rebuild_detail_process_icons(entry.get("process_states", []))
+	if current_category == CATEGORY_DISHES:
+		detail_title.text = String(entry.get("name", ""))
+		var dish_id := StringName(entry.get("id", &""))
+		detail_body.text = preload("res://Scripts/Input/GameKeys.gd").text("%s\n基础金币收益 %d\n基础经验收益 %d" % [TestItemDefs.get_item_description(dish_id), TestItemDefs.get_dish_gold_reward(dish_id), TestItemDefs.get_dish_xp_reward(dish_id)])
+		for child in detail_process_row.get_children():
+			child.free()
+		detail_process_row.visible = true
+		detail_process_row.add_child(preload("res://Scripts/UI/RecipePresentation.gd").build_recipe(StringName(entry.get("id", &""))))
+		detail_process_row.add_child(preload("res://Scripts/UI/DishBaseRewards.gd").build(StringName(entry.id)))
 
 func _rebuild_detail_process_icons(process_states: Variant) -> void:
 	if detail_process_row == null:
@@ -489,32 +502,30 @@ func _get_blessing_entries() -> Array[Dictionary]:
 
 func _get_enemy_entries() -> Array[Dictionary]:
 	return [
-		_enemy(&"chaser", "沙原禽", "生命 300 / 速度 150\n攻击：接触伤害。\n掉落：沙原禽肉。\n说明：最基础的追击敌人，会持续把玩家从厨房节奏里赶出来。"),
-		_enemy(&"sprinter", "疾风沙兔", "生命 400 / 速度 118\n攻击：带预警的直线冲锋。\n掉落：沙兔肉。\n说明：冲锋速度快，需要避开它面前的长直线。"),
-		_enemy(&"slammer", "红鬃岩羊", "生命 400 / 速度 108\n攻击：范围砸地并留下危险区域。\n掉落：红鬃羊肉。\n说明：会封锁前场地面，与订单高峰同时出现时压力更大。"),
-		_enemy(&"ranged", "脆芽甲虫", "生命 300 / 速度 104\n攻击：远程直线弹。\n掉落：脆脆芽。\n说明：会主动拉开距离，需要离开厨房路线清理。"),
-		_enemy(&"bullet_fan", "日轮沙蛾", "生命 400 / 速度 98\n攻击：扇形弹幕或追踪弹。\n掉落：太阳籽。\n说明：通过连续弹幕制造走位压力。"),
-		_enemy(&"bruiser", "沙漠战驼", "生命 620 / 速度 82\n攻击：大范围重砸。\n掉落：沙漠驼肉。\n说明：行动缓慢但生命高，是高压波次的中心威胁。"),
-		_enemy(&"sniper", "莳萝沙甲", "生命 280 / 速度 90\n攻击：更远、更快、更痛的直线弹。\n掉落：莳萝。\n说明：会切断厨房与战斗区之间的动线，适合优先清理。"),
-		_enemy(&"orbiter", "砂冠守卫", "生命 460 / 速度 116\n攻击：高速多段环形弹幕。\n掉落：砂冠花。\n说明：会压缩安全空间，是后期常规区域的高压敌人。"),
-		_enemy(&"splitter", "裂根兽", "生命 240 / 速度 154\n攻击：短冷却快速冲锋。\n掉落：沙薯。\n说明：生命较低但节奏很快，容易打断采集和返程路线。"),
+		_enemy(&"chaser", "沙原禽", "攻击：接触伤害。\n掉落：沙原禽肉。\n说明：基础的追击敌人。"),
+		_enemy(&"sprinter", "疾风沙兔", "攻击：带预警的直线冲锋，移动很快。\n掉落：沙兔肉。"),
+		_enemy(&"slammer", "红鬃岩羊", "特点：生命较高，并能用范围砸地封锁地面。\n掉落：红鬃羊肉。"),
+		_enemy(&"ranged", "脆芽甲虫", "特点：远程牵制，会主动拉开距离。\n攻击：远程直线弹。\n掉落：脆脆芽。"),
+		_enemy(&"bullet_fan", "日轮沙蛾", "特点：连续弹幕，持续制造走位压力。\n掉落：太阳籽。"),
+		_enemy(&"bruiser", "沙漠战驼", "特点：移动较慢、生命较高，重击范围很大。\n掉落：沙漠驼肉。"),
+		_enemy(&"sniper", "莳萝沙甲", "特点：远程攻击更强，射程较远。\n掉落：莳萝。"),
+		_enemy(&"orbiter", "砂冠守卫", "特点：生命较高，会释放高速多段环形弹幕。\n掉落：砂冠花。"),
+		_enemy(&"splitter", "裂根兽", "特点：生命较低但移动和冲锋很快。\n掉落：沙薯。"),
 		_boss(&"sandworm_boss", "沙冠巨虫", TestItemDefs.SANDWORM_CORE_ID, TestItemDefs.DISH_SANDWORM_ROYAL_HEAT_PLATE_ID,
-			"攻击：弹幕、地底尾刺、范围砸地与横向冲刺。\n机制：强化流沙；尾刺结束后会延迟留下小型流沙，别在原地逗留。\n应对：避开地面预警，给自己留出离开流沙的路线。击杀后，当天流沙机制暂停。"),
+			"特点：生命与体型较大。\n攻击：弹幕、地底尾刺、范围砸地与横向冲刺。\n机制：会强化流沙，尾刺结束后留下延迟出现的小型流沙。"),
 		_boss(&"scorpion_boss", "金甲蝎王", TestItemDefs.SCORPION_CLAW_ID, TestItemDefs.DISH_SCORPION_SUNPLATE_ID,
-			"攻击：连续尾刺、近身横扫与跳跃砸地；跳砸命中会击退。\n机制：召来更多圣甲虫偷取食材；携带赃物逃走的甲虫会为蝎王回血。\n应对：兼顾战斗与食材防守，及时拦下携带食材的甲虫。击杀后，当天甲虫机制暂停。"),
+			"特点：会召唤额外的圣甲虫。\n攻击：连续尾刺、近身横扫与跳跃砸地；跳砸命中会击退。\n机制：携带赃物逃走的甲虫会为蝎王恢复生命。"),
 		_boss(&"vulture_boss", "沙暴秃鹫", TestItemDefs.VULTURE_FEATHERHEART_ID, TestItemDefs.DISH_VULTURE_FEATHER_FEAST_ID,
-			"攻击：蓄力小风暴、俯冲扑击与缓慢追踪的圆形风暴；圆形风暴会减速并持续伤害。\n机制：两格宽的大风暴会从视野外沿四个方向袭向料理区。风暴会吹飞玩家，撞上墙或设施会眩晕并受到高额伤害。\n应对：观察远处来风，避开沿途障碍。击杀后，当天风暴与风沙跳板暂停。"),
+			"特点：风暴范围大，撞击伤害高。\n攻击：蓄力小风暴、俯冲扑击与缓慢追踪的圆形风暴；圆形风暴会减速并持续伤害。\n机制：两格宽的大风暴会从视野外沿四个方向袭向料理区，风暴会吹飞玩家。"),
 		_boss(&"monitor_boss", "沙宴巨蜥", TestItemDefs.MONITOR_TENDERLOIN_ID, TestItemDefs.DISH_MONITOR_ROYAL_BANQUET_ID,
-			"攻击：近身咬击、扑击与冲刺。身后弱点承受更高伤害，可趁偷食、吐口水及技能后摇绕后攻击。\n献食：在料理区标记处放食材或菜品；半血后需准备两份。漏交会清空一个食材箱。食物收回嘴里后才会使其眩晕；品质越高，眩晕越久，菜品还会直接造成伤害。\n口水：设施被附着后无法取放物品，需及时读条修理。超时会摧毁台面食物，进入深度失控，倒计时结束后仍需修理；半血后封锁更久，烤物仍会烧糊。\n应对：提前献食并及时修理；白天可通过女神像传送到 BOSS 战斗区。")
+			"特点：体型较大，身后有弱点。\n攻击：近身咬击、扑击与冲刺。\n机制：会在料理区索取食材或菜品；半血后需求增加。吐出的口水会暂时封锁设施，超时会摧毁台面食物。")
 	]
 
 func _enemy(id: StringName, name: String, body: String) -> Dictionary:
 	return {"id": id, "name": name, "body": body, "texture": ENEMY_TEXTURES.get(id, null)}
 
 func _boss(id: StringName, name: String, ingredient_id: StringName, dish_id: StringName, mechanics: String) -> Dictionary:
-	var body := "%s\n\n掉落：%s，需从战斗区自行搬回。\n专属料理：%s（完整配方见料理图鉴）。\n通关：击杀 BOSS 后，完成特殊客人的全部订单才算通关。" % [
-		mechanics, TestItemDefs.get_item_display_name(ingredient_id), TestItemDefs.get_item_display_name(dish_id)
-	]
+	var body := "%s\n\n掉落：%s。" % [mechanics, TestItemDefs.get_item_display_name(ingredient_id)]
 	var entry := _enemy(id, "%s · BOSS" % name, body)
 	entry["boss_ingredient_id"] = ingredient_id
 	entry["boss_dish_id"] = dish_id
@@ -534,7 +545,7 @@ func _get_current_dish_category_name() -> String:
 
 func _get_station_entries() -> Array[Dictionary]:
 	var entries := CodexCatalog.get_purchasable_facility_entries()
-	entries.insert(3, _station(&"assembly", "组合台", "把已处理的食材按配方组合成料理。取走完成的非酒水料理需要空盘子。"))
+	entries.insert(3, _station(&"assembly", "组合台", "按配方放入半成品，K 组合；台内有净盘时，空手 J 装盘取菜。空净盘可提前 J 存入下方，不占食材栏；空台 J 可取净盘。"))
 	return entries
 
 func _station(id: StringName, name: String, body: String) -> Dictionary:

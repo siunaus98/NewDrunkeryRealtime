@@ -10,6 +10,9 @@ var driver: Node2D
 var saved_player_layer := 1
 var saved_player_mask := 0
 var harvest_tick := 0.0
+var dash_remaining := 0.0
+var dash_cooldown := 0.0
+var dash_direction := Vector2.RIGHT
 var input_released := false
 var contacts: RefCounted
 var driving_prompt: RefCounted
@@ -84,7 +87,7 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	status.text = "%d/%d ♥%d" % [amount(), CAPACITY, health]
 	body_sprite.modulate = Color("8b8274") if health <= 0 else Color.WHITE
-	driving_prompt.update_prompt("J 下车" if is_instance_valid(driver) else "", -130)
+	driving_prompt.update_prompt("K 下车 · Space 冲刺 · K 采集" if is_instance_valid(driver) else "", -130)
 
 func _physics_process(delta: float) -> void:
 	contacts.tick(delta)
@@ -96,7 +99,15 @@ func _physics_process(delta: float) -> void:
 		_try_exit()
 		return
 	var input: Vector2 = driver.input_gate.get_movement() if driver.window_input_focused else Vector2.ZERO
-	var motion: Vector2 = input * driver.move_speed * 1.2 * delta
+	dash_remaining = maxf(dash_remaining - delta, 0.0)
+	dash_cooldown = maxf(dash_cooldown - delta, 0.0)
+	if driver.window_input_focused and driver.input_gate.is_just_pressed(&"dash") and dash_cooldown <= 0.0 and driver.try_spend_magic(1):
+		dash_remaining = 0.18
+		dash_cooldown = 0.5
+		dash_direction = input.normalized() if not input.is_zero_approx() else direction
+		AudioCue.at(self, &"dash", -4.0)
+	var speed := 1.2 + (0.3 if Upgrades.has(self, &"forklift_speed") else 0.0) + (0.5 if driver.has_blessing_title("驾照持有者") else 0.0)
+	var motion: Vector2 = (dash_direction * 3.2 if dash_remaining > 0.0 else input) * driver.move_speed * speed * delta
 	if work_progress > 0.0:
 		motion = Vector2.ZERO
 	var reference: Node = refs()
@@ -122,7 +133,7 @@ func _physics_process(delta: float) -> void:
 	if not is_day():
 		return
 	harvest_tick -= delta
-	if harvest_tick <= 0:
+	if harvest_tick <= 0 and (Upgrades.has(self, &"forklift_collect") or driver.input_gate.is_pressed(&"interact")):
 		harvest_tick = 0.15
 		for point: Node2D in get_tree().get_nodes_in_group("forage_points"):
 			if point.global_position.distance_to(global_position) < 100 and point.has_method("harvest_for_vehicle"):
@@ -167,6 +178,8 @@ func take_damage(damage: int, hit_direction: Vector2 = Vector2.ZERO, damage_type
 		return false
 	if damage_type == &"contact":
 		damage = ceili(float(damage) * 0.5)
+	if Upgrades.has(self, &"forklift_armor"):
+		damage = ceili(float(damage) * 0.5)
 	receive_hit(damage, hit_direction)
 	return true
 
@@ -190,6 +203,8 @@ func get_hit_radius() -> float:
 
 func reset_state() -> void:
 	super.reset_state()
+	dash_remaining = 0.0
+	dash_cooldown = 0.0
 	if driver != null:
 		_try_exit()
 
@@ -212,5 +227,5 @@ func process_hold_interaction(player: Node, delta: float) -> bool:
 
 func get_interaction_button_prompt(_player: Node) -> String:
 	if health <= 0:
-		return "K 按住卸货" if amount() > 0 else ""
-	return "J 驾驶 / K 按住卸货" if amount() > 0 else "J 驾驶"
+		return "K 卸货" if amount() > 0 else ""
+	return "J 驾驶 / K 卸货" if amount() > 0 else "J 驾驶"

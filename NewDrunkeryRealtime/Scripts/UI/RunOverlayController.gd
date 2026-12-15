@@ -1,5 +1,7 @@
 extends Node
 
+const ShopSectionList = preload("res://Scripts/UI/ShopSectionList.gd")
+
 const RunProgressionState = preload("res://Scripts/Core/RunProgressionState.gd")
 const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
 const LevelContext = preload("res://Scripts/Core/LevelContext.gd")
@@ -8,6 +10,7 @@ const DailySettlementPanel = preload("res://Scripts/UI/DailySettlementPanel.gd")
 var overlay_layer: CanvasLayer
 var overlay_root: Control
 var settlement_panel: DailySettlementPanel
+var recipe_reward_panel: Control
 var transition_layer: CanvasLayer
 var transition_shade: ColorRect
 var overlay_panel: Panel
@@ -28,7 +31,7 @@ var card_gui_input: Callable
 var shop_root: VBoxContainer
 var shop_category_tabs: HBoxContainer
 var shop_scroll: ScrollContainer
-var shop_item_list: GridContainer
+var shop_item_list: ShopSectionList
 var toast_layer: CanvasLayer
 var toast_label: Label
 var toast_time_remaining: float = 0.0
@@ -183,12 +186,14 @@ func build_overlay(
 	shop_grid_margin.add_theme_constant_override("margin_right", 24)
 	shop_scroll.add_child(shop_grid_margin)
 
-	shop_item_list = GridContainer.new()
+	shop_item_list = preload("res://Scripts/UI/ShopSectionList.gd").new()
 	shop_item_list.process_mode = Node.PROCESS_MODE_ALWAYS
 	shop_item_list.columns = 3
-	shop_item_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	shop_item_list.add_theme_constant_override("h_separation", 15)
-	shop_item_list.add_theme_constant_override("v_separation", 15)
+	shop_item_list.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	shop_item_list.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	shop_item_list.add_theme_constant_override("h_separation", 20)
+	shop_item_list.add_theme_constant_override("v_separation", 18)
+	shop_item_list.add_theme_constant_override("separation", 12)
 	shop_grid_margin.add_child(shop_item_list)
 
 	debug_label = Label.new()
@@ -206,8 +211,8 @@ func build_overlay(
 	add_child(toast_layer)
 	toast_label = Label.new()
 	toast_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	toast_label.offset_top = 850.0
-	toast_label.offset_bottom = 1015.0
+	toast_label.offset_top = 760.0
+	toast_label.offset_bottom = 885.0
 	toast_label.offset_left = 260.0
 	toast_label.offset_right = -260.0
 	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -223,6 +228,8 @@ func build_overlay(
 	settlement_panel = DailySettlementPanel.new()
 	overlay_root.add_child(settlement_panel)
 	settlement_panel.hide()
+	recipe_reward_panel = preload("res://Scripts/UI/DailyRecipeRewardPanel.gd").new()
+	overlay_root.add_child(recipe_reward_panel)
 	set_layout_mode(false)
 	set_overlay_visible(false)
 
@@ -254,7 +261,7 @@ func _on_cards_scroll_input(event: InputEvent) -> void:
 func show_toast(message: String, duration: float = 2.5) -> void:
 	if toast_label == null:
 		return
-	toast_label.text = message
+	toast_label.text = preload("res://Scripts/Input/GameKeys.gd").text(message)
 	toast_time_remaining = maxf(duration, 0.1)
 	toast_label.visible = true
 
@@ -296,7 +303,7 @@ func get_shop_category_tabs() -> HBoxContainer:
 func get_shop_scroll() -> ScrollContainer:
 	return shop_scroll
 
-func get_shop_item_list() -> GridContainer:
+func get_shop_item_list() -> ShopSectionList:
 	return shop_item_list
 
 func set_blessing_overlay_visible(visible: bool) -> void:
@@ -315,8 +322,12 @@ func set_layout_mode(is_selection_layout: bool) -> void:
 		return
 	if settlement_panel != null:
 		settlement_panel.hide()
+	if recipe_reward_panel != null: recipe_reward_panel.hide()
 	overlay_panel.show()
 	if cards_scroll != null:
+		# Hidden card content must not leave an expanding empty scroll viewport
+		# in the shared VBox when opening the shop or daily menu planner.
+		cards_scroll.visible = blessing_cards_root.visible
 		cards_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		cards_scroll.scroll_horizontal = 0
 		cards_scroll.scroll_vertical = 0
@@ -384,7 +395,18 @@ func set_shop_layout() -> void:
 	overlay_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	overlay_hint_label.add_theme_font_size_override("font_size", 20)
 
+func set_menu_layout() -> void:
+	overlay_content.alignment = BoxContainer.ALIGNMENT_BEGIN
+	overlay_content.add_theme_constant_override("separation", 12)
+	overlay_content.offset_top = 24
+	overlay_content.offset_bottom = -24
+	overlay_title_label.add_theme_font_size_override("font_size", 36)
+	overlay_body_label.add_theme_font_size_override("font_size", 23)
+	overlay_body_label.visible = not overlay_body_label.text.is_empty()
+	overlay_hint_label.add_theme_font_size_override("font_size", 21)
+
 func set_overlay_visible(visible: bool) -> void:
+	if toast_label != null: toast_label.visible = not visible and toast_time_remaining > 0
 	if overlay_layer != null:
 		overlay_layer.visible = visible
 
@@ -398,6 +420,9 @@ func show_result(success: bool, message: String, run_context: LevelContext, prog
 	overlay_panel.hide()
 	debug_label.hide()
 	settlement_panel.present(success, message, run_context, progression_state, notice)
+
+func is_result_ready() -> bool:
+	return settlement_panel != null and settlement_panel.can_continue()
 
 func set_debug_text(text: String) -> void:
 	if debug_label != null:
@@ -432,7 +457,7 @@ func update_debug_status(run_context: LevelContext, progression_state: RunProgre
 		lines.append("Menu update")
 		lines.append("Current menu: %s" % ", ".join(_stringify_id_list(progression_state.get_menu_dish_ids())))
 	if run_context.danger_active:
-		lines.append("声望偏低；归零时营业失败")
+		lines.append("危险倒计时：%.1f 秒" % run_context.danger_time_remaining)
 	set_debug_text("\n".join(lines))
 
 func _get_state_name(state_value: int) -> String:

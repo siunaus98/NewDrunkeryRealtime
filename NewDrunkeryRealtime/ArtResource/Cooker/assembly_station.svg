@@ -1,25 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" data-art-direction="assembly-kitchen-v3">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" data-art-direction="assembly-four-bays-boss-center-v6">
 <defs>
- <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f2c277"/><stop offset="1" stop-color="#c77b40"/></linearGradient>
- <linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe0a0"/><stop offset="1" stop-color="#d99a51"/></linearGradient>
+ <linearGradient id="sandwood" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#dfb77c"/><stop offset="1" stop-color="#bb8051"/></linearGradient>
+ <linearGradient id="fascia" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b57a4c"/><stop offset="1" stop-color="#8c583b"/></linearGradient>
+ <linearGradient id="tray" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#44565c"/><stop offset="1" stop-color="#5c7075"/></linearGradient>
+ <g id="bay">
+  <rect x="-30" y="-29" width="60" height="58" rx="9" fill="#493d32"/>
+  <rect x="-28" y="-28" width="56" height="54" rx="8" fill="#eee3c9" stroke="#694b36" stroke-width="1.5"/>
+  <rect x="-24" y="-24" width="48" height="48" rx="6" fill="url(#tray)" stroke="#35464c" stroke-width="1.5"/>
+  <path d="M-18-21H18" stroke="#8faaa9" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+  <path d="M-23 18v1q0 4 5 4h36q5 0 5-4v-1" fill="none" stroke="#b4c5bd" stroke-width="1" opacity=".35"/>
+ </g>
 </defs>
-<!-- warm counter body -->
-<path d="M15 157h226v19H15z" fill="#9a5a32" stroke="#513420" stroke-width="3"/>
-<path d="M21 161h214v10H21z" fill="#c68146" stroke="#754829" stroke-width="2"/>
-
-<path d="M12 55Q12 48 20 48h216q8 0 8 7v105H12z" fill="url(#wood)" stroke="#513420" stroke-width="3"/>
-<path d="M18 62h220v92H18z" fill="url(#top)" stroke="#bd8246" stroke-width="3"/>
-<!-- six clearly readable combination bays -->
-<path d="M29 73h198v70H29z" fill="#b97842" stroke="#8b542f" stroke-width="2"/>
-<path d="M35 79h186v58H35z" fill="#dca15c" stroke="#f8dca8" stroke-width="2"/>
-<g fill="#f5d598" stroke="#9c6034" stroke-width="2">
- <circle cx="59" cy="98" r="10"/><circle cx="96" cy="98" r="10"/><circle cx="133" cy="98" r="10"/>
- <circle cx="59" cy="122" r="10"/><circle cx="96" cy="122" r="10"/><circle cx="133" cy="122" r="10"/>
+<!-- A low, solid island: no legs or loose props in the four ingredient bays. -->
+<rect x="14" y="34" width="228" height="196" rx="12" fill="#5c3c2b" opacity=".18"/>
+<path d="M11 189h234v22q0 14-14 14H25q-14 0-14-14z" fill="url(#fascia)" stroke="#513b2c" stroke-width="3"/>
+<path d="M20 209h216v5q0 4-6 4H26q-6 0-6-4z" fill="#9a6543"/>
+<path d="M31 214h76m42 0h76" stroke="#ca9562" stroke-width="2" stroke-linecap="round"/>
+<rect x="9" y="20" width="238" height="188" rx="12" fill="url(#sandwood)" stroke="#513b2c" stroke-width="3"/>
+<rect x="15" y="25" width="226" height="177" rx="9" fill="#f1d7a6" stroke="#b58655" stroke-width="1.5"/>
+<rect x="21" y="24" width="214" height="180" rx="8" fill="#ad845e"/>
+<!-- These exact centres are shared with AssemblyStation.SLOT_CENTERS. -->
+<use href="#bay" x="54" y="74"/><use href="#bay" x="54" y="168"/>
+<use href="#bay" x="202" y="74"/><use href="#bay" x="202" y="168"/>
+<!-- Dedicated central bay for a BOSS ingredient or finished dish: a larger serving inset between the prep wells. -->
+<g id="finished-bay" transform="translate(0,-18)">
+ <rect x="85" y="69" width="86" height="90" rx="18" fill="#62452e"/>
+ <rect x="87" y="70" width="82" height="85" rx="16" fill="#ead1a0" stroke="#765335" stroke-width="2"/>
+ <rect x="91" y="75" width="74" height="78" rx="13" fill="#f8e8c8" stroke="#aa8552" stroke-width="1.5"/>
+ <rect x="94" y="78" width="68" height="72" rx="11" fill="#33454b" stroke="#57757b" stroke-width="1.5"/>
+ <path d="M105 82h46M101 146h54" stroke="#a1b4b1" stroke-width="1.2" stroke-linecap="round" opacity=".45"/>
+ <path d="M101 63l5-5 5 5m34 0l5-5 5 5M105 166h46" fill="none" stroke="#f3dcad" stroke-width="2" stroke-linecap="round"/>
 </g>
-<!-- central recipe sigil and assembly arrows -->
-<circle cx="181" cy="110" r="23" fill="#f3c96e" stroke="#754829" stroke-width="3"/>
-<circle cx="181" cy="110" r="13" fill="#ffe8a8" stroke="#bd8246" stroke-width="2"/>
-<path d="M177 101l10 9-10 9M184 110h-10" fill="none" stroke="#9b5c32" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M123 162h10" stroke="#f3cc7c" stroke-width="2" stroke-linecap="round"/>
+<!-- Clean plates have their own lower centre shelf, outside the four wells. -->
+<g id="plate-storage">
+ <rect x="91" y="153" width="74" height="43" rx="9" fill="#765339" stroke="#efd5a4" stroke-width="2"/>
+ <rect x="95" y="156" width="66" height="36" rx="7" fill="#40575c"/>
+ <ellipse cx="122" cy="178" rx="18" ry="7" fill="none" stroke="#9aafa8" stroke-width="2" opacity=".55"/>
+ <path d="M103 181v4q19 9 38 0v-4" fill="none" stroke="#9aafa8" stroke-width="1.5" opacity=".55"/>
+</g>
+<!-- Restrained turquoise corner fittings echo the kitchen's desert palette. -->
+<path d="M16 34v-5q0-3 4-3h9M227 26h9q4 0 4 3v5M16 191v7q0 4 4 4h7M229 202h7q4 0 4-4v-7" fill="none" stroke="#628b86" stroke-width="3" stroke-linecap="round"/>
+<g fill="#ffe7b3" stroke="#765136" stroke-width="1.3"><circle cx="20" cy="30" r="1.7"/><circle cx="236" cy="30" r="1.7"/><circle cx="20" cy="198" r="1.7"/><circle cx="236" cy="198" r="1.7"/></g>
+<!-- Small mixing-bowl emblem sits on the front, away from all food. -->
+<path d="M116 211h24l-4 8h-16z" fill="#f1c985" stroke="#654631" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M128 211l8-7" stroke="#f5ddae" stroke-width="2.4" stroke-linecap="round"/>
 </svg>
 

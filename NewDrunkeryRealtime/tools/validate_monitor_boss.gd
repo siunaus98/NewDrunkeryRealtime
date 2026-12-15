@@ -153,8 +153,11 @@ func _run() -> void:
 	manager.take_order_at_slot(1)
 	var counter: Node = main.get_node("TestServingCounter")
 	counter.focused_slot_index = 0
-	var required: Array = manager.get_active_orders()
-	for order: Dictionary in required:
+	for course in range(3):
+		var required: Array = manager.get_active_orders()
+		check(required.size() == 1, "Final guest reveals exactly one current course")
+		if required.is_empty(): break
+		var order: Dictionary = required[0]
 		player.clear_held_item()
 		var portions: Array[Dictionary] = []
 		for entry: Dictionary in order.recipe_items:
@@ -164,7 +167,7 @@ func _run() -> void:
 		player.pick_up_item(dish, Items.get_item_texture(dish), &"", Items.get_recipe_signature(portions), {"uses_plate": not Items.is_drink(dish)})
 		check(counter.receive_item_from_player(player), "Final guest accepts actual exact dish")
 	check(flow.run_context.state == 10 and manager.customers.is_empty() and flow.progression_state.day_index == 6, "Guest completion wins demo without advancing to day eight")
-	check(flow.overlay_controller.overlay_title_label.text.contains("通关"), "Victory screen explicitly shows demo completion")
+	check(flow.overlay_controller.settlement_panel.title.text.contains("通关"), "Visible victory settlement explicitly shows demo completion")
 	paused = false
 	main.queue_free()
 	await process_frame

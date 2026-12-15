@@ -1,6 +1,7 @@
 extends Node
 
 const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const RecipePresentation = preload("res://Scripts/UI/RecipePresentation.gd")
 
 var overlay_title_label: Label
 var overlay_body_label: Label
@@ -16,6 +17,7 @@ var offer_selection_index: int = 0
 var menu_selection_index: int = 0
 var focused_column: int = 0
 var pending_offer_index: int = -1
+var pending_replace_index: int = -2
 var menu_max_size: int = 4
 var needs_replacement: bool = false
 var is_mandatory_update: bool = false
@@ -29,6 +31,28 @@ var refresh_generation: int = 0
 var refreshes_remaining: int = 0
 var event_exchange: bool = false
 var event_target_name: String = ""
+var confirm_needs_release := false
+var confirmation_panel: PanelContainer
+var catalog_grid: GridContainer
+
+func dismiss_confirmation() -> void:
+	refresh_generation += 1
+	if is_instance_valid(confirmation_panel): confirmation_panel.free()
+	confirmation_panel = null
+
+func note_confirm_release() -> void:
+	confirm_needs_release = false
+
+func handle_confirm_action() -> Dictionary:
+	if confirm_needs_release:
+		return {}
+	var result := confirm_pending_selection()
+	if not result.is_empty():
+		return result
+	var staged := handle_primary_action()
+	if not staged.is_empty() or pending_replace_index != -2:
+		confirm_needs_release = true
+	return {}
 
 func set_refresh_status(remaining: int, is_event: bool, target_name: String = "") -> void:
 	refreshes_remaining = remaining
@@ -77,12 +101,15 @@ func prepare_for_open(
 	menu_selection_index = clampi(new_replace_index, 0, maxi(current_menu_dish_ids.size() - 1, 0)) if new_replace_index >= 0 else clampi(menu_selection_index, 0, maxi(current_menu_dish_ids.size() - 1, 0))
 	focused_column = 0 if not offer_dish_ids.is_empty() else 1
 	pending_offer_index = -1
+	pending_replace_index = -2
+	confirm_needs_release = false
 	replacement_dish_ids.clear()
 	last_confirm_frame = -1
 	_update_labels()
 	refresh_cards()
 
 func move_selection(direction: int) -> void:
+	if pending_replace_index != -2 and has_pending_selection(): return
 	if direction == 0:
 		return
 	focused_column = wrapi(focused_column + direction, 0, 2)
@@ -91,6 +118,8 @@ func move_selection(direction: int) -> void:
 	refresh_cards()
 
 func move_replace_selection(direction: int) -> void:
+	if pending_replace_index != -2 and has_pending_selection(): return
+	if offer_dish_ids.is_empty(): return
 	var visible_ids: Array[StringName] = _get_focused_dish_ids()
 	if visible_ids.is_empty():
 		return
@@ -107,12 +136,17 @@ func move_replace_selection(direction: int) -> void:
 	refresh_cards()
 
 func handle_mouse_enter(card_index: int) -> void:
+	if offer_dish_ids.is_empty() or (pending_replace_index != -2 and has_pending_selection()): return
 	if card_index < 0 or card_index > 1:
 		return
+	if focused_column == card_index: return
 	focused_column = card_index
 	if focused_column == 0 and offer_dish_ids.is_empty():
 		focused_column = 1
-	refresh_cards()
+	# Do not rebuild rows from a mouse-enter signal: a click on the other
+	# column must still reach the exact row underneath the pointer.
+	for index in range(blessing_card_panels.size()):
+		_apply_card_style(blessing_card_panels[index], index == focused_column)
 
 func handle_click(card_index: int) -> int:
 	handle_mouse_enter(card_index)
@@ -129,22 +163,36 @@ func has_pending_selection() -> bool:
 	return pending_offer_index >= 0
 
 func cancel_pending_selection() -> void:
+	confirm_needs_release = false
+	if pending_replace_index != -2:
+		pending_replace_index = -2
+		if not needs_replacement:
+			pending_offer_index = -1
+		focused_column = 1 if needs_replacement else 0
+		_update_labels()
+		refresh_cards()
+		return
 	pending_offer_index = -1
 	focused_column = 0 if not offer_dish_ids.is_empty() else 1
 	_update_labels()
 	refresh_cards()
 
 func handle_primary_action() -> Dictionary:
-	if focused_column == 0:
+	if focused_column == 0 or pending_offer_index < 0:
 		if offer_dish_ids.is_empty():
+			return {}
+		if pending_offer_index >= 0:
+			if pending_offer_index == offer_selection_index and not needs_replacement:
+				pending_replace_index = -1
+				_update_labels()
+				refresh_cards()
 			return {}
 		pending_offer_index = offer_selection_index
 		if not needs_replacement:
-			return {
-				"commit": true,
-				"offer_index": pending_offer_index,
-				"replace_index": -1
-			}
+			pending_replace_index = -1
+			_update_labels()
+			refresh_cards()
+			return {"pending": true}
 		_refresh_replacement_ids_for_pending_offer()
 		if replacement_dish_ids.is_empty():
 			pending_offer_index = -1
@@ -155,19 +203,27 @@ func handle_primary_action() -> Dictionary:
 		refresh_cards()
 		return {"pending": true}
 
-	if pending_offer_index < 0 or current_menu_dish_ids.is_empty():
+	if current_menu_dish_ids.is_empty():
 		return {}
 	if current_menu_dish_ids[menu_selection_index] not in replacement_dish_ids:
 		return {}
 
-	return {
-		"commit": true,
-		"offer_index": pending_offer_index,
-		"replace_index": menu_selection_index
-	}
+	pending_replace_index = menu_selection_index
+	_update_labels()
+	refresh_cards()
+	return {"pending": true}
+
+func confirm_pending_selection() -> Dictionary:
+	if confirm_needs_release or pending_offer_index < 0 or pending_replace_index == -2:
+		return {}
+	return {"commit": true, "offer_index": pending_offer_index, "replace_index": pending_replace_index}
 
 func refresh_cards() -> void:
 	refresh_generation += 1
+	if is_instance_valid(confirmation_panel):
+		confirmation_panel.free()
+	confirmation_panel = null
+	catalog_grid = null
 	if blessing_timer_label != null:
 		blessing_timer_label.visible = false
 	if blessing_timer_bar_frame != null:
@@ -175,7 +231,7 @@ func refresh_cards() -> void:
 	if blessing_cards_root != null:
 		blessing_cards_root.visible = true
 		blessing_cards_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		blessing_cards_root.add_theme_constant_override("separation", 24)
+		blessing_cards_root.add_theme_constant_override("separation", 20)
 		var outer := blessing_cards_root.get_parent() as ScrollContainer
 		if outer != null:
 			outer.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -186,14 +242,65 @@ func refresh_cards() -> void:
 		var panel: Panel = blessing_card_panels[i]
 		for child in panel.get_children():
 			child.free()
-		panel.visible = i < 2
-		if i >= 2:
+		panel.visible = i < (1 if offer_dish_ids.is_empty() else 2)
+		if not panel.visible:
 			continue
-		panel.custom_minimum_size = Vector2(760.0, 0.0)
+		panel.custom_minimum_size = Vector2(0.0, 0.0)
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_apply_card_style(panel, i == focused_column)
-		_build_column(panel, i)
+		if offer_dish_ids.is_empty():
+			_build_catalog(panel)
+		else:
+			_build_column(panel, i)
 	call_deferred("_deferred_ensure_focused_row_visible", refresh_generation)
+	call_deferred("_position_confirmation", refresh_generation)
+
+func _build_catalog(panel: Panel) -> void:
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for edge in ["left", "right", "top", "bottom"]: margin.add_theme_constant_override("margin_" + edge, 18)
+	panel.add_child(margin)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	margin.add_child(scroll)
+	catalog_grid = GridContainer.new()
+	catalog_grid.name = "CurrentMenuGrid"
+	catalog_grid.columns = 4
+	catalog_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	catalog_grid.add_theme_constant_override("h_separation", 12)
+	catalog_grid.add_theme_constant_override("v_separation", 12)
+	scroll.add_child(catalog_grid)
+	for dish_id: StringName in current_menu_dish_ids:
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(0, 168)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_apply_row_style(card, false)
+		catalog_grid.add_child(card)
+		var inset := MarginContainer.new()
+		for edge in ["left", "right", "top", "bottom"]: inset.add_theme_constant_override("margin_" + edge, 10)
+		card.add_child(inset)
+		var column := VBoxContainer.new()
+		inset.add_child(column)
+		var title := Label.new()
+		title.text = TestItemDefs.get_item_display_name(dish_id)
+		title.add_theme_font_size_override("font_size", 23)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(title)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		column.add_child(row)
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(88, 88)
+		icon.texture = TestItemDefs.get_item_texture(dish_id)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		row.add_child(icon)
+		row.add_child(RecipePresentation.build_recipe(dish_id, false, 0.82))
+		column.add_child(preload("res://Scripts/UI/DishBaseRewards.gd").build(dish_id))
 
 func _build_column(panel: Panel, column_index: int) -> void:
 	var margin := MarginContainer.new()
@@ -221,11 +328,13 @@ func _build_column(panel: Panel, column_index: int) -> void:
 	subheader.add_theme_font_size_override("font_size", 18)
 	subheader.modulate = Color(0.78, 0.83, 0.88, 0.92)
 	subheader.text = (
-		"按 J 选择。本次确认后不可撤销。"
+		"Space 选择 · K 返回"
 		if column_index == 0
-		else ("只可替换同类菜品，按 J 确认目标。" if pending_offer_index >= 0 else "每道菜都显示完整制作方法。")
+		else ("Space 选择替换 · K 返回" if pending_offer_index >= 0 and needs_replacement else "")
 	)
+	subheader.text = preload("res://Scripts/Input/GameKeys.gd").text(subheader.text)
 	column.add_child(subheader)
+	subheader.visible = not subheader.text.is_empty()
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -262,9 +371,81 @@ func _build_column(panel: Panel, column_index: int) -> void:
 			row_title = "替换目标"
 		elif event_exchange and column_index == 1 and TestItemDefs.get_item_display_name(dish_id) == event_target_name:
 			row_title = "将被替换"
-		var is_disabled := column_index == 1 and pending_offer_index >= 0 and dish_id not in replacement_dish_ids
+		var is_disabled := column_index == 1 and needs_replacement and pending_offer_index >= 0 and dish_id not in replacement_dish_ids
 		_build_dish_row(list, dish_id, is_selected, row_title, is_disabled)
-		menu_row_controls[column_index].append(list.get_child(list.get_child_count() - 1))
+		var dish_row: Control = list.get_child(list.get_child_count() - 1)
+		_ignore_row_mouse(dish_row)
+		dish_row.mouse_filter = Control.MOUSE_FILTER_STOP
+		menu_row_controls[column_index].append(dish_row)
+		dish_row.gui_input.connect(_on_dish_row_input.bind(column_index, i))
+
+func _ignore_row_mouse(node: Node) -> void:
+	if node is Control: node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child in node.get_children(): _ignore_row_mouse(child)
+
+func _on_dish_row_input(event: InputEvent, column_index: int, index: int) -> void:
+	if not event is InputEventMouseButton or not event.pressed or event.button_index != MOUSE_BUTTON_LEFT: return
+	get_viewport().set_input_as_handled()
+	if pending_replace_index != -2 and has_pending_selection(): return
+	preload("res://Scripts/Audio/AudioCue.gd").play_ui()
+	focused_column = column_index
+	if column_index == 0: offer_selection_index = index
+	else: menu_selection_index = index
+	handle_primary_action.call_deferred()
+
+func _position_confirmation(generation: int) -> void:
+	for _frame in range(5):
+		await get_tree().process_frame
+		if generation != refresh_generation or not is_inside_tree(): return
+	if pending_offer_index < 0 or pending_replace_index == -2 or overlay_title_label == null: return
+	var column := 0
+	var index := pending_offer_index
+	if index >= menu_row_controls[column].size(): return
+	var row: Control = menu_row_controls[column][index]
+	var parent := overlay_title_label.get_parent().get_parent() as Control
+	confirmation_panel = PanelContainer.new()
+	confirmation_panel.name = "DishConfirmation"
+	confirmation_panel.z_index = 100
+	confirmation_panel.add_theme_stylebox_override("panel", preload("res://Scripts/UI/AtelierStyle.gd").panel(true))
+	parent.add_child(confirmation_panel)
+	var inset := MarginContainer.new()
+	for edge in ["left", "right", "top", "bottom"]: inset.add_theme_constant_override("margin_" + edge, 12)
+	confirmation_panel.add_child(inset)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 6)
+	inset.add_child(stack)
+	var title := Label.new()
+	title.text = "替换 %s？" % TestItemDefs.get_item_display_name(current_menu_dish_ids[pending_replace_index]) if pending_replace_index >= 0 else "解锁菜谱？"
+	if event_exchange: title.text = "替换%s？" % event_target_name
+	title.add_theme_font_size_override("font_size", 22)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stack.add_child(title)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 8)
+	stack.add_child(buttons)
+	var confirm := Button.new()
+	confirm.text = preload("res://Scripts/Input/GameKeys.gd").text("Space 确认")
+	confirm.focus_mode = Control.FOCUS_NONE
+	confirm.add_theme_font_size_override("font_size", 20)
+	confirm.pressed.connect(_request_mouse_confirmation, CONNECT_DEFERRED)
+	buttons.add_child(confirm)
+	var cancel := Button.new()
+	cancel.text = preload("res://Scripts/Input/GameKeys.gd").text("K 返回")
+	cancel.focus_mode = Control.FOCUS_NONE
+	cancel.add_theme_font_size_override("font_size", 20)
+	cancel.pressed.connect(cancel_pending_selection, CONNECT_DEFERRED)
+	buttons.add_child(cancel)
+	confirmation_panel.reset_size()
+	var rect := row.get_global_rect()
+	var target := Vector2(rect.end.x - confirmation_panel.size.x - 8, rect.position.y - confirmation_panel.size.y + 14)
+	target.x = clampf(target.x, parent.global_position.x + 8, parent.get_global_rect().end.x - confirmation_panel.size.x - 8)
+	target.y = maxf(target.y, parent.global_position.y + 8)
+	confirmation_panel.global_position = target
+
+signal confirmation_requested
+
+func _request_mouse_confirmation() -> void:
+	if not confirm_needs_release: confirmation_requested.emit()
 
 func _deferred_ensure_focused_row_visible(generation: int) -> void:
 	# Wrapped recipe labels update minimum heights over multiple layout passes.
@@ -299,7 +480,7 @@ func _ensure_focused_row_visible() -> void:
 
 func _build_dish_row(parent: VBoxContainer, dish_id: StringName, is_selected: bool, row_title: String, is_disabled: bool = false) -> void:
 	var row := PanelContainer.new()
-	row.custom_minimum_size = Vector2(0.0, 166.0)
+	row.custom_minimum_size = Vector2(0.0, 146.0)
 	_apply_row_style(row, is_selected, is_disabled)
 	parent.add_child(row)
 
@@ -324,7 +505,7 @@ func _build_dish_row(parent: VBoxContainer, dish_id: StringName, is_selected: bo
 	content.add_child(cursor)
 
 	var icon := TextureRect.new()
-	icon.custom_minimum_size = Vector2(82.0, 82.0)
+	icon.custom_minimum_size = Vector2(94.0, 94.0)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture = TestItemDefs.get_item_texture(dish_id)
@@ -332,72 +513,30 @@ func _build_dish_row(parent: VBoxContainer, dish_id: StringName, is_selected: bo
 
 	var text_column := VBoxContainer.new()
 	text_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_column.add_theme_constant_override("separation", 3)
+	text_column.alignment = BoxContainer.ALIGNMENT_CENTER
+	text_column.add_theme_constant_override("separation", 8)
 	content.add_child(text_column)
 
 	var title := Label.new()
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.add_theme_font_size_override("font_size", 27)
-	title.text = ("%s：%s" % [row_title, TestItemDefs.get_item_display_name(dish_id)]) if not row_title.is_empty() else TestItemDefs.get_item_display_name(dish_id)
+	title.add_theme_font_size_override("font_size", 25)
+	title.text = TestItemDefs.get_item_display_name(dish_id)
 	if is_disabled:
 		title.modulate = Color(0.7, 0.72, 0.75, 0.7)
 	text_column.add_child(title)
 
-	var meta := Label.new()
-	meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	meta.add_theme_font_size_override("font_size", 18)
-	meta.modulate = Color(1.0, 0.92, 0.72, 0.96)
-	if is_disabled:
-		meta.modulate = Color(0.7, 0.72, 0.75, 0.65)
-	meta.text = "难度 %d  /  奖励 %d 金币  /  %d 经验\n%s\n%s" % [
-		TestItemDefs.get_dish_difficulty(dish_id),
-		TestItemDefs.get_dish_gold_reward(dish_id),
-		TestItemDefs.get_dish_xp_reward(dish_id),
-		TestItemDefs.get_dish_preparation_text(dish_id),
-		preload("res://Scripts/Core/IngredientSourceDefs.gd").get_dish_source_text(dish_id)
-	]
-	text_column.add_child(meta)
-
-	var recipe := Label.new()
-	recipe.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	recipe.add_theme_font_size_override("font_size", 19)
-	recipe.modulate = Color(0.9, 0.93, 0.96, 0.94)
-	if is_disabled:
-		recipe.modulate = Color(0.7, 0.72, 0.75, 0.65)
-	recipe.text = "制作：%s" % _build_recipe_text(dish_id)
-	text_column.add_child(recipe)
+	text_column.add_child(RecipePresentation.build_recipe(dish_id, is_disabled, 0.8))
+	text_column.add_child(preload("res://Scripts/UI/DishBaseRewards.gd").build(dish_id))
 
 func _build_body_text() -> String:
-	var menu_names: Array[String] = []
-	for dish_id in current_menu_dish_ids:
-		menu_names.append(TestItemDefs.get_item_display_name(dish_id))
-	var menu_line := "、".join(menu_names)
 	if offer_dish_ids.is_empty():
-		return "夜间可以在这里查看当前菜单的完整菜谱。菜单更新后，未被使用的食材箱会重新变回石头箱。"
+		return ""
+	if pending_offer_index >= 0 and pending_replace_index != -2:
+		var name_text := TestItemDefs.get_item_display_name(offer_dish_ids[pending_offer_index])
+		return "解锁 %s%s" % [name_text, " · 替换 " + TestItemDefs.get_item_display_name(current_menu_dish_ids[pending_replace_index]) if pending_replace_index >= 0 else ""]
 	if needs_replacement:
-		return "当前菜单：%s\n非酒水菜单槽位已满。先在左侧按 J 选择新菜，再在右侧选择同类旧菜并按 J 确认替换。" % menu_line
-	return "当前菜单：%s\n左侧按 J 选择一项加入菜单。本次确认后不可撤销。" % menu_line
-
-func _build_recipe_text(dish_id: StringName) -> String:
-	var parts: Array[String] = []
-	for entry in TestItemDefs.get_display_recipe_for_dish(dish_id):
-		if not (entry is Dictionary):
-			continue
-		if StringName(entry.get("source", &"")) == &"barrel":
-			parts.append("%s → 酒桶酿造" % TestItemDefs.get_item_display_name(StringName(entry.get("item_id", &""))))
-			continue
-		var item_id := StringName(entry.get("item_id", &""))
-		var count := int(entry.get("count", 1))
-		var count_text := " x%d" % count if count > 1 else ""
-		parts.append("%s %s%s" % [
-			TestItemDefs.get_item_display_name(item_id),
-			_get_recipe_process_text(entry),
-			count_text
-		])
-	return "；".join(parts)
-
-func _get_recipe_process_text(recipe_entry: Dictionary) -> String:
-	return TestItemDefs.get_recipe_entry_process_text(recipe_entry)
+		return "选择新菜，再选择一道同类菜替换"
+	return "解锁菜谱后，可在组合台自行搭配菜单"
 
 func _get_focused_dish_ids() -> Array[StringName]:
 	return offer_dish_ids if focused_column == 0 else current_menu_dish_ids
@@ -410,14 +549,15 @@ func _update_labels() -> void:
 		if event_exchange:
 			overlay_body_label.text = "已支付换菜费用。选择一种新做法替换“%s”；不消耗菜单槽位。本次不可刷新。" % event_target_name
 	if overlay_hint_label != null:
-		if offer_dish_ids.is_empty():
-			overlay_hint_label.text = "W/S：浏览菜品    A/D：切换栏位    K：退出    L：营业难度"
-		elif is_mandatory_update:
-			overlay_hint_label.text = "W/S：浏览菜品    A/D：切换栏位    J：加入或确认替换    K：取消当前选择"
+		if offer_dish_ids.is_empty() or is_mandatory_update:
+			overlay_hint_label.text = "K 返回" if offer_dish_ids.is_empty() else "Space 选择 / 确认 · K 返回"
 		else:
-			overlay_hint_label.text = "W/S：浏览菜品    A/D：切换栏位    J：加入或确认替换    K：取消选择/退出    L：营业难度"
+			overlay_hint_label.text = "Space 选择 / 确认 · K 返回"
 		if not offer_dish_ids.is_empty() and not event_exchange:
-			overlay_hint_label.text += "    R：刷新（全局剩余 %d 次）" % refreshes_remaining
+			overlay_hint_label.text += "    L：刷新（全局剩余 %d 次）" % refreshes_remaining
+		# Build the complete authored hint before substituting to avoid treating
+		# a newly assigned key as another old token.
+		overlay_hint_label.text = preload("res://Scripts/Input/GameKeys.gd").text(overlay_hint_label.text)
 
 func _apply_card_style(panel: Panel, is_highlighted: bool) -> void:
 	var style := StyleBoxFlat.new()

@@ -9,6 +9,7 @@ const Aid = preload("res://Scripts/Enemies/SandSpiritAid.gd")
 const Adapter = preload("res://Scripts/Core/LevelFlowInputAdapter.gd")
 const Blessings = preload("res://Scripts/Progression/BlessingDefs.gd")
 var failures: Array[String] = []
+var checks: int = 0
 var flow: Node
 var controller: Node
 var main: Node
@@ -23,6 +24,7 @@ func _initialize() -> void:
 	call_deferred("run")
 
 func check(ok: bool, message: String) -> void:
+	checks += 1
 	if not ok:
 		failures.append(message)
 		push_error(message)
@@ -147,7 +149,9 @@ func run() -> void:
 		flow.progression_state.gold = 0
 		var health: int = flow.player.get_current_max_health()
 		main._open_blessings_from_pause()
-		main.codex_controller._close()
+		main.run_effects_panel._select(1)
+		check(main.run_effects_panel.entries(1).size() == 2, "Blessing effects panel shows owned blessings before trading")
+		main.run_effects_panel.close()
 		var owned_before: Array[StringName] = flow.progression_state.get_owned_blessing_ids()
 		controller.open_dialogue()
 		choose(id)
@@ -166,11 +170,17 @@ func run() -> void:
 					check(controller.dialogue.body_label.text.contains(Blessings.get_definition(blessing_id).title), "Trade result names every removed blessing")
 			await capture("devil_removed_blessings")
 			main._open_blessings_from_pause()
-			var entries: Array = main.codex_controller._get_blessing_entries()
-			check(entries.size() == maxi(remaining, 1), "Reopening owned blessings shows the reduced inventory")
-			check(main.codex_controller.list_container.get_child_count() == maxi(remaining, 1), "Stale blessing buttons are removed immediately")
+			main.run_effects_panel._select(1)
+			var entries: Array = main.run_effects_panel.entries(1)
+			check(entries.size() == remaining, "Reopening blessing effects shows the reduced inventory")
+			check(main.run_effects_panel.list.get_child_count() == maxi(remaining, 1), "Effects panel immediately replaces stale cards with remaining blessings or an empty placeholder")
+			for entry: Dictionary in entries:
+				var retained_title: bool = false
+				for retained_id: StringName in flow.progression_state.get_owned_blessing_ids():
+					retained_title = retained_title or entry.title == Blessings.get_definition(retained_id).title
+				check(retained_title, "Effects panel cannot display a traded blessing")
 			await capture("devil_remaining_blessings")
-			main.codex_controller._close()
+			main.run_effects_panel.close()
 		var gold: int = flow.progression_state.gold
 		controller._on_choice_selected(0)
 		check(flow.progression_state.gold == gold, "A completed event cannot pay twice")
@@ -199,12 +209,19 @@ func run() -> void:
 	for id: StringName in [&"patience", &"grind", &"aid"]:
 		stage(&"sand_spirit")
 		storage.clear_all()
-		storage.add_stock(Items.TEST_ITEM_ID, 35)
+		var eligible_ids: Array[StringName] = controller._get_event_ingredient_ids()
+		check(not eligible_ids.is_empty(), "Current menu exposes ordinary ingredients for sand trades")
+		if eligible_ids.is_empty():
+			continue
+		var trade_item_id: StringName = eligible_ids[0]
+		storage.add_stock(trade_item_id, 20, &"fresh")
+		storage.add_stock(trade_item_id, 15, &"frozen")
 		storage.add_stock(boss_id, 9)
 		controller.open_dialogue()
 		choose(id)
 		var cost: int = {&"patience": 10, &"grind": 20, &"aid": 30}[id]
-		check(storage.get_stock(Items.TEST_ITEM_ID) == 35 - cost, "Sand spirit charges the exact ordinary ingredient count")
+		check(storage.get_stock(trade_item_id) == 35 - cost, "Sand spirit charges the exact ordinary ingredient count")
+		check(storage.get_fresh_stock(trade_item_id) == maxi(20 - cost, 0) and storage.get_frozen_stock(trade_item_id) == 15 - maxi(cost - 20, 0), "Sand trade consumes fresh stock first and uses frozen stock only as needed")
 		check(storage.get_stock(boss_id) == 9, "Sand spirit never removes Boss ingredients")
 		if id == &"patience":
 			check_patience_decay()
@@ -214,8 +231,15 @@ func run() -> void:
 			check(flow.progression_state.events.sand_spirit_aid, "Sand spirit aid persists for later services")
 		controller.close_dialogue()
 	storage.clear_all()
+	var insufficient_ids: Array[StringName] = controller._get_event_ingredient_ids()
+	check(not insufficient_ids.is_empty(), "Insufficient-stock fixture has an unlocked ordinary source")
+	if not insufficient_ids.is_empty():
+		storage.add_stock(insufficient_ids[0], 4, &"fresh")
+		storage.add_stock(insufficient_ids[0], 5, &"frozen")
 	check(not controller._can_choose(&"patience"), "Insufficient ordinary ingredients disable trades")
 	check(not controller._consume_random_ordinary_ingredients(10), "Rejected sand trade cannot partially remove ingredients")
+	if not insufficient_ids.is_empty():
+		check(storage.get_fresh_stock(insufficient_ids[0]) == 4 and storage.get_frozen_stock(insufficient_ids[0]) == 5, "Rejected trade preserves every available fresh and frozen portion")
 
 	stage(&"prankster")
 	controller.open_dialogue()
@@ -244,10 +268,13 @@ func run() -> void:
 	await process_frame
 	if State.SECOND_NIGHT_PLAYTEST:
 		await check_multiday_playtest()
-	print("SECOND NIGHT EVENTS VALIDATION: %s" % ("PASS" if failures.is_empty() else str(failures)))
+	print("SECOND NIGHT EVENTS VALIDATION: %d checks, %d failures" % [checks, failures.size()])
 	quit(0 if failures.is_empty() else 1)
 
 func check_patience_decay() -> void:
+	# Leave the event's paused dialogue before simulating service. Timers must
+	# not advance simply because a fixture calls _process on a paused tree.
+	controller.close_dialogue()
 	flow.run_context.state = Context.LevelState.WAVE_ACTIVE
 	var manager: Node = flow.order_manager
 	manager.clear_orders()
@@ -344,7 +371,7 @@ func check_locked_event_stock() -> void:
 	var locked: Node = null
 	var unlocked: Node = null
 	for cabinet: Node in get_nodes_in_group("storage_facilities"):
-		if not cabinet.menu_item_enabled:
+		if not cabinet.menu_item_enabled and not Items.is_boss_ingredient(cabinet.stored_item_id):
 			locked = cabinet
 		elif cabinet.is_ordinary_stock_event_source():
 			unlocked = cabinet
@@ -359,13 +386,21 @@ func check_locked_event_stock() -> void:
 	storage.add_stock(unlocked.stored_item_id, 25)
 	check(controller._consume_random_ordinary_ingredients(30), "Unlocked stock can fund the whole trade")
 	check(storage.get_stock(locked.stored_item_id) == 35, "Even repeated random deductions never touch a locked cabinet")
-	var allowed: Array[StringName] = []
-	allowed.assign(locked.menu_allowed_item_ids.keys())
-	allowed.append(locked.stored_item_id)
-	locked.set_menu_allowed_item_ids(allowed)
+	var before_menu: Dictionary = flow.progression_state.get_snapshot()
+	var expanded_menu: Array[StringName] = flow.progression_state.menu_non_drink_ids.duplicate()
+	for dish_id: StringName in Items.get_all_dish_ids():
+		if Items.is_drink(dish_id):
+			continue
+		for ingredient: Dictionary in Items.get_recipe_for_dish(dish_id):
+			if ingredient.item_id == locked.stored_item_id and dish_id not in expanded_menu:
+				expanded_menu.append(dish_id)
+	flow.progression_state.apply_snapshot({"menu_non_drink_ids": expanded_menu})
+	flow._sync_storage_cabinets_to_current_menu()
+	check(locked.menu_item_enabled and locked.is_visible_in_tree(), "Menu unlock makes the ordinary cabinet both enabled and visible")
 	check(controller._get_ordinary_ingredient_total() == 35, "Stock becomes eligible when its cabinet is unlocked")
-	allowed.erase(locked.stored_item_id)
-	locked.set_menu_allowed_item_ids(allowed)
+	flow.progression_state.apply_snapshot(before_menu)
+	flow._sync_storage_cabinets_to_current_menu()
+	check(not locked.menu_item_enabled and not locked.is_visible_in_tree(), "Restoring the menu excludes the locked cabinet again")
 
 func check_multiday_playtest() -> void:
 	# Run both investment paths through real result snapshots and menu/night

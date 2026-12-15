@@ -94,6 +94,7 @@ var blessing_auto_duration_multiplier: float = 1.0
 var instant_grind_requires_release: bool = false
 
 func _ready() -> void:
+	preload("res://Scripts/Facilities/FacilityItemInput.gd").attach(self)
 	add_to_group("pickup_drop_targets")
 	add_to_group("cooking_stations")
 	add_to_group("movable_facilities")
@@ -259,7 +260,7 @@ func take_item_to_player(other_player: Node) -> bool:
 		if other_player.has_method("get_blessing_controller"):
 			var blessing_runtime: RefCounted = other_player.get_blessing_controller()
 			if blessing_runtime != null:
-				blessing_runtime.on_station_item_taken(item_process_state, not processing_active)
+				blessing_runtime.on_station_item_taken(item_process_state, not TestItemDefs.is_raw_state(item_process_state) and item_process_state != TestItemDefs.PROCESS_STATE_BURNT)
 		if leaves_servings and int(payload.servings) > 1:
 			# The finished batch remains on the station with its remaining portions.
 			batch_servings = CarryItemRules.GRIND_SERVINGS - 1 if batch_servings < 0 else batch_servings - 1
@@ -307,7 +308,9 @@ func receive_item_from_player(other_player: Node) -> bool:
 			var initial_ratio := maxf(blessing_runtime.get_initial_grind_progress_ratio(), blessing_runtime.get_grind_rebound_ratio())
 			process_progress = maxf(process_progress, required_progress * initial_ratio)
 	has_item = true
-	last_processing_player = other_player
+	# An autonomous carrier can disappear on insertion. It is not a player
+	# and cannot own blessing callbacks or future processing rewards.
+	last_processing_player = null if other_player.has_method("is_transportable_item") else other_player
 
 	if from_plate:
 		CarryItemRules.remove_plate_portion(other_player, portion_index)
@@ -386,7 +389,7 @@ func get_interaction_button_prompt(other_player: Node) -> String:
 	var prompts: Array[String] = []
 	if other_player != null and other_player.has_method("is_holding_item") and other_player.is_holding_item():
 		if can_receive_item(other_player):
-			prompts.append("J 放入一份")
+			prompts.append("J 放入")
 		elif can_take_item(other_player):
 			prompts.append("J 装盘")
 		return " / ".join(prompts)
@@ -527,7 +530,7 @@ func _is_overcooking() -> bool:
 
 func _advance_overcook(delta: float) -> void:
 	overcook_progress = minf(
-		overcook_progress + _get_required_overcook_progress() * maxf(delta, 0.0) * NightEventEffects.multiplier(self, &"burn") / maxf(overcook_duration, 0.01),
+		overcook_progress + _get_required_overcook_progress() * maxf(delta, 0.0) * NightEventEffects.multiplier(self, &"burn") / maxf(overcook_duration * (2.0 if preload("res://Scripts/Progression/FacilityUpgradeDefs.gd").has(self, &"roast_safety") else 1.0), 0.01),
 		_get_required_overcook_progress()
 	)
 	if overcook_progress >= _get_required_overcook_progress():
@@ -542,6 +545,8 @@ func _advance_processing(delta: float, other_player: Node, is_tap: bool = false)
 		return false
 	if _is_processing_interrupted(other_player):
 		return false
+	if cooking_process_mode != PROCESS_MODE_AUTO and other_player != null and other_player.has_method("get_blessing_controller"):
+		other_player.get_blessing_controller()._interrupt_lazy_gold()
 	var required_progress: float = _get_required_process_progress()
 	var process_gain: float = 0.0
 	var instant_work: bool = false
@@ -572,15 +577,18 @@ func _advance_processing(delta: float, other_player: Node, is_tap: bool = false)
 
 	if process_gain <= 0.0:
 		return true
-	if cooking_process_mode != PROCESS_MODE_AUTO and other_player != null and other_player.has_method("get_station_cook_progress_multiplier"):
-		process_gain *= float(other_player.get_station_cook_progress_multiplier(output_process_state))
-	elif cooking_process_mode != PROCESS_MODE_AUTO and other_player != null and other_player.has_method("get_cook_progress_multiplier"):
-		process_gain *= float(other_player.get_cook_progress_multiplier())
-	if other_player != null and other_player.has_method("has_blessing_title") and other_player.has_blessing_title("粗磨起步") and TestItemDefs.get_process_family(item_process_state) == &"grind" and TestItemDefs.normalize_process_state(item_process_state) == TestItemDefs.PROCESS_STATE_GRIND_COARSE:
-		process_gain *= 1.25
-	process_gain *= _get_nearby_support_cook_multiplier() * processing_speed_multiplier * UltimateBoost.get_multiplier(self)
+	var facility_multipliers: Array = [_get_nearby_support_cook_multiplier(), processing_speed_multiplier, UltimateBoost.get_multiplier(self)]
+	if other_player != null and other_player.has_method("has_blessing_title") and other_player.has_blessing_title("狂暴捣碎") and TestItemDefs.get_process_family(item_process_state) == &"grind" and TestItemDefs.normalize_process_state(item_process_state) == TestItemDefs.PROCESS_STATE_GRIND_COARSE:
+		facility_multipliers.append(3.0)
 	if cooking_process_mode == PROCESS_MODE_AUTO:
-		process_gain *= NightEventEffects.multiplier(self, &"roast")
+		facility_multipliers.append(NightEventEffects.multiplier(self, &"roast"))
+		process_gain *= maxf(preload("res://Scripts/Core/AttributeMath.gd").add(facility_multipliers), 0.01)
+	elif other_player != null and other_player.has_method("get_station_cook_progress_multiplier"):
+		process_gain *= float(other_player.get_station_cook_progress_multiplier(output_process_state, facility_multipliers))
+	else:
+		if other_player != null and other_player.has_method("get_cook_progress_multiplier"):
+			facility_multipliers.append(other_player.get_cook_progress_multiplier())
+		process_gain *= maxf(preload("res://Scripts/Core/AttributeMath.gd").add(facility_multipliers), 0.01)
 	# Instant work must preserve the grind station's two-step choice. The first
 	# instant action stops exactly at the coarse threshold even when a facility,
 	# blessing, or another multiplier would otherwise push it into fine grind.
@@ -599,6 +607,7 @@ func _advance_processing(delta: float, other_player: Node, is_tap: bool = false)
 		var coarse_threshold: float = thresholds[0] * required_progress if not thresholds.is_empty() else required_progress * 0.5
 		if previous_progress < coarse_threshold and process_progress >= coarse_threshold:
 			WorkEvents.completed(other_player, &"grind_coarse")
+			if other_player != null and other_player.has_method("get_blessing_controller"): other_player.get_blessing_controller().on_manual_process_completed(TestItemDefs.PROCESS_STATE_GRIND_COARSE)
 	processing_produced_item = true
 	if cooking_process_mode != PROCESS_MODE_AUTO and not TestItemDefs.is_raw_state(item_process_state):
 		Energy.claim_processing(other_player, item_payload)
@@ -631,7 +640,7 @@ func _update_stage_process_state() -> void:
 	# A new raw batch earns the yield once. Reinserted boxes and individual
 	# portions already carry their quantity and must never grow on reprocessing.
 	if batch_servings < 0 and TestItemDefs.get_process_family(item_process_state) == &"grind":
-		batch_servings = CarryItemRules.GRIND_SERVINGS + NightEventEffects.grind_yield_bonus(self)
+		batch_servings = CarryItemRules.GRIND_SERVINGS + NightEventEffects.grind_yield_bonus(self) + (1 if preload("res://Scripts/Progression/FacilityUpgradeDefs.gd").has(self, &"grind_yield") else 0)
 	_update_item_visual()
 
 func _get_nearby_support_cook_multiplier() -> float:

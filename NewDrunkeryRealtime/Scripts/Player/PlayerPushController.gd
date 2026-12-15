@@ -65,6 +65,9 @@ func move_with_axis_separation(
 	current_move_speed: float,
 	is_dash_active: bool
 ) -> void:
+	# Recover small overlaps left by moving/spawned obstacles before testing
+	# the two axes. Otherwise test_move can reject even tangential movement.
+	player.move_and_collide(Vector2.ZERO, false, player.safe_margin, true)
 	var max_component: float = maxf(absf(motion.x), absf(motion.y))
 	var steps: int = max(1, int(ceil(max_component / maxf(movement_substep_pixels, 0.001))))
 	var step_motion: Vector2 = motion / float(steps)
@@ -223,7 +226,7 @@ func update_ignored_pushable_items(delta: float) -> void:
 	var expired_ids: Array[int] = []
 	for item_id in ignored_pushable_items.keys():
 		var entry: Dictionary = ignored_pushable_items[item_id]
-		var item: Node = entry.get("item")
+		var item: Variant = entry.get("item")
 		if not is_instance_valid(item):
 			expired_ids.append(item_id)
 			continue
@@ -286,6 +289,12 @@ func _try_move_axis(
 ) -> void:
 	if axis_motion.length_squared() <= 0.000001:
 		return
+	# Reject only the component that actually leaves the playable region. This
+	# check runs before body testing so a dune collider's contact margin cannot
+	# swallow the perpendicular component at an outer map edge.
+	var map_candidate := player.global_position + axis_motion
+	if not _is_player_position_playable(map_candidate):
+		return
 
 	var push_probe_motion: Vector2 = _get_effective_push_axis_motion(axis_motion)
 	var push_attempts: int = 0
@@ -297,6 +306,17 @@ func _try_move_axis(
 		push_attempts += 1
 
 	if player.test_move(player.global_transform, axis_motion):
+		# At a boundary the body may already be touching the static dune collider;
+		# retry with zero margin only when the hit is tangential. A head-on hit
+		# must remain blocked even at an outer map edge.
+		var collision := KinematicCollision2D.new()
+		player.test_move(player.global_transform, axis_motion, collision, player.safe_margin, false)
+		var tangent_hit: bool = collision.get_normal().length_squared() > 0.001 and absf(collision.get_normal().dot(axis_motion.normalized())) < 0.25
+		if tangent_hit and not player.test_move(player.global_transform, axis_motion, null, 0.0, false):
+			player.global_position += axis_motion
+			if _is_player_position_playable(player.global_position):
+				last_playable_position = player.global_position
+			return
 		return
 
 	if _would_overlap_pushable_item_on_sweep(push_probe_motion):

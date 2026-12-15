@@ -104,7 +104,11 @@ func _physics_process(_delta: float) -> void:
 	if preload("res://Scripts/Facilities/FacilityControlEffect.gd").rooted(self):
 		velocity = Vector2.ZERO
 		return
-	if not is_instance_valid(player):
+	if not preload("res://Scripts/Enemies/PlayerTargetQuery.gd").can_target(player):
+		if attack_state != AttackState.CHASE:
+			_enter_recovery()
+			telegraph.visible = false
+		_enter_chase()
 		_find_player()
 
 	if is_dead or not is_instance_valid(player):
@@ -264,9 +268,7 @@ func _enter_chase() -> void:
 	state_time_remaining = 0.0
 
 func _find_player() -> void:
-	var found_player: Node = get_tree().get_first_node_in_group("player")
-	if found_player is Node2D:
-		player = found_player
+	player = preload("res://Scripts/Enemies/PlayerTargetQuery.gd").find_player(self)
 
 func _resolve_level_refs() -> void:
 	level_refs = LevelRefs.find_from(self)

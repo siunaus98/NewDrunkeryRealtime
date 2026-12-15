@@ -128,17 +128,17 @@ func _validate_pause_keyboard(main: Node) -> void:
 	_check(paused and main.pause_menu.selected_index == 0, "Pause starts with Continue selected")
 	await _send_pause_key(KEY_W)
 	_check(main.pause_menu.selected_index == main.pause_menu.buttons.size() - 1, "W wraps to the final pause action")
-	while main.pause_menu.selected_index != 2:
+	while main.pause_menu.selected_index != 3:
 		await _send_pause_key(KEY_W)
 	await _capture("pause_keyboard")
 	await _send_pause_key(KEY_SPACE)
-	_check(main.codex_controller.is_open() and main.codex_controller.current_category == main.codex_controller.CATEGORY_BLESSINGS, "Space activates owned blessings from the paused keyboard menu")
-	main.codex_controller._close()
+	_check(main.run_effects_panel.visible and not main.codex_controller.is_open(), "Space activates the separate blessings and upgrades menu")
+	main.run_effects_panel.close()
 	main._show_pause_menu()
 	await _send_pause_key(KEY_S)
 	_check(main.pause_menu.selected_index == 1, "S moves to Codex")
 	await _send_pause_key(KEY_D)
-	_check(main.pause_menu.selected_index == 2, "D moves to owned blessings")
+	_check(main.pause_menu.selected_index == 2, "D moves to manual")
 	await _send_pause_key(KEY_A)
 	_check(main.pause_menu.selected_index == 1, "A moves back to Codex")
 	await _send_pause_key(KEY_SPACE)
@@ -167,6 +167,7 @@ func _validate_settlement() -> void:
 		root.content_scale_size = viewport_size
 		root.size = viewport_size
 		overlay.show_result(true, "所有订单已结算，明日还将迎来新的挑战。", context, flow.progression_state, notice)
+		await overlay.settlement_panel.entrance_tween.finished
 		await _settle()
 		var result: Control = overlay.settlement_panel
 		_check(result.get_global_rect().encloses(result.panel.get_global_rect()), "Settlement panel stays inside viewport")
@@ -178,10 +179,12 @@ func _validate_settlement() -> void:
 		await _capture("settlement_success_%d" % viewport_size.x)
 	context.selected_order_group = {"day_index": 7, "final_boss": true}
 	overlay.show_result(true, "特殊客人已满意离席，七日盛宴圆满落幕。", context, flow.progression_state)
+	await overlay.settlement_panel.entrance_tween.finished
 	await _settle()
 	_check(overlay.settlement_panel.title.text.contains("通关") and overlay.settlement_panel.hint.text.contains("返回标题"), "Final victory keeps correct continuation")
 	await _capture("settlement_victory")
 	overlay.show_result(false, "声望耗尽，本次营业结束。", context, flow.progression_state)
+	await overlay.settlement_panel.entrance_tween.finished
 	await _settle()
 	_check(overlay.settlement_panel.title.text.contains("未能") and overlay.settlement_panel.hint.text.contains("重新开始"), "Failure keeps correct continuation")
 	await _capture("settlement_failure")

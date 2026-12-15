@@ -41,7 +41,7 @@ func run() -> void:
 			modifiers.choose_day(2, day)
 			var key := StringName(modifiers.selected_day.debuff.key)
 			var global_value: float = modifiers.multiplier(key, day, false)
-			check(is_equal_approx(modifiers.multiplier(key, day), global_value * float(modifiers.selected_day.debuff.multiplier)), "Daily and global modifiers combine")
+			check(is_equal_approx(modifiers.multiplier(key, day), global_value + float(modifiers.selected_day.debuff.multiplier) - 1.0), "Daily and global modifiers add")
 			check(is_equal_approx(modifiers.multiplier(key, day + 1), global_value), "Daily risks expire across days")
 			modifiers.settle_success(day)
 			var forge_count: int = modifiers.pending_forges.size()
@@ -107,7 +107,7 @@ func run() -> void:
 		{"day_index": 3, "buff": Defs.effect(&"move", 2, true), "debuff": Defs.effect(&"enemy_move", 2, false)},
 		{"day_index": 4, "buff": Defs.effect(&"gold", 2, true), "debuff": Defs.effect(&"reputation", 2, false)}]
 	runtime_modifiers.restore(runtime_snapshot)
-	check(is_equal_approx(flow.player.get_work_progress_multiplier(), flow.player.skill_controller.get_work_progress_multiplier() * flow.get_run_modifier_multiplier(&"work")), "Actual manual work receives the run speed modifier")
+	check(is_equal_approx(flow.player.get_work_progress_multiplier(), flow.player.skill_controller.get_work_progress_multiplier() + flow.get_run_modifier_multiplier(&"work") - 1.0), "Actual manual work receives the additive run speed modifier")
 	check(is_equal_approx(flow.player.get_station_cook_progress_multiplier(&"cut"), flow.player.get_cook_progress_multiplier()), "Cooking work uses the same modifier without applying it twice")
 	var attack_before: int = flow.player.combat_controller.get_current_attack_damage()
 	var move_before: float = flow.player.get_current_move_speed()

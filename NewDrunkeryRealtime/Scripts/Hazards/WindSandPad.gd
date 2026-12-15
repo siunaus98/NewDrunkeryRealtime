@@ -41,6 +41,7 @@ func _process(delta: float) -> void:
 			if not is_instance_valid(player) or not player is Node2D:
 				continue
 			if global_position.distance_to((player as Node2D).global_position) <= trigger_radius:
+				if player.has_method("has_blessing_title") and player.has_blessing_title("御风鞋") and not player.is_dash_active_for_blessings(): continue
 				_trigger_player(player)
 				break
 	queue_redraw()
@@ -49,9 +50,15 @@ func _trigger_player(player: Node) -> void:
 	if not player.has_method("apply_wind_sand_jump"):
 		return
 	var distance := jump_distance * rng.randf_range(1.0 - jump_distance_randomness, 1.0 + jump_distance_randomness)
-	if not bool(player.apply_wind_sand_jump(direction * distance)):
+	var launch_direction := direction
+	if player.has_method("has_blessing_title") and player.has_blessing_title("御风鞋") and player.is_dash_active_for_blessings():
+		launch_direction = player.combat_controller.get_dash_direction()
+		distance += player.get_current_move_speed() * player.dash_speed_multiplier * player.combat_controller.dash_time_remaining
+	if not bool(player.apply_wind_sand_jump(launch_direction * distance)):
 		retrigger_remaining = maxf(retrigger_lock_duration, 0.12)
 		return
+	for other: Node2D in get_tree().get_nodes_in_group("player"):
+		if other != player and other.global_position.distance_to(global_position) <= trigger_radius and other.has_method("apply_wind_sand_jump"): other.apply_wind_sand_jump(direction * distance)
 	retrigger_remaining = maxf(retrigger_lock_duration, 0.05)
 	queue_free()
 

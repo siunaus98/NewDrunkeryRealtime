@@ -39,8 +39,10 @@ var level_refs: LevelRefs
 var is_highlighted: bool = false
 var menu_allowed_item_ids: Dictionary = {}
 var menu_item_enabled: bool = true
+var is_carried: bool = false
 
 func _ready() -> void:
+	preload("res://Scripts/Facilities/FacilityItemInput.gd").attach(self)
 	add_to_group("pickup_drop_targets")
 	add_to_group("movable_facilities")
 	add_to_group("storage_facilities")
@@ -49,9 +51,11 @@ func _ready() -> void:
 	_connect_storage_signals()
 	_apply_visual_state()
 	_refresh_content()
+	_layout_stock_label()
 	queue_redraw()
 
 func _process(_delta: float) -> void:
+	_layout_stock_label()
 	if Engine.is_editor_hint():
 		if show_interaction_debug:
 			queue_redraw()
@@ -96,7 +100,7 @@ func _connect_storage_signals() -> void:
 		storage_manager.inventory_changed.connect(_on_storage_inventory_changed)
 
 func can_take_item(other_player: Node) -> bool:
-	if not visible or not menu_item_enabled:
+	if is_carried or not visible or not menu_item_enabled:
 		return false
 	if storage_manager == null:
 		return false
@@ -247,7 +251,28 @@ func set_pickup_drop_highlight(active: bool) -> void:
 	queue_redraw()
 
 func can_be_moved_by_player(_other_player: Node) -> bool:
-	return visible
+	return not is_carried and visible
+
+func set_facility_carried(carried: bool) -> void:
+	is_carried = carried
+	if carried:
+		var hint := get_node_or_null("NewCabinetHighlight")
+		if hint != null:
+			hint.dismiss()
+		remove_from_group("facility_layout_blockers")
+		if collision_shape != null:
+			collision_shape.disabled = true
+		var item_blocker_shape: CollisionShape2D = get_node_or_null("ItemBlocker/CollisionShape2D")
+		if item_blocker_shape != null:
+			item_blocker_shape.disabled = true
+	else:
+		if not is_in_group("facility_layout_blockers"):
+			add_to_group("facility_layout_blockers")
+		if collision_shape != null:
+			collision_shape.disabled = false
+		var item_blocker_shape: CollisionShape2D = get_node_or_null("ItemBlocker/CollisionShape2D")
+		if item_blocker_shape != null:
+			item_blocker_shape.disabled = false
 
 func get_layout_footprint() -> Vector2i:
 	return Vector2i(1, 1)
@@ -284,9 +309,18 @@ func _refresh_content() -> void:
 		if storage_manager.has_method("get_frozen_stock"):
 			frozen_amount = storage_manager.get_frozen_stock(stored_item_id)
 	if fresh_stock_label != null:
-		fresh_stock_label.text = "鲜%d" % fresh_amount
+		fresh_stock_label.hide()
 	if frozen_stock_label != null:
-		frozen_stock_label.text = "冻%d" % frozen_amount
+		frozen_stock_label.text = str(fresh_amount + frozen_amount)
+		frozen_stock_label.tooltip_text = TestItemDefs.get_item_display_name(stored_item_id)
+
+func _layout_stock_label() -> void:
+	if frozen_stock_label == null:
+		return
+	# Keep numbers above the box in world space, even while carrying/rotating it.
+	frozen_stock_label.rotation = -global_rotation
+	frozen_stock_label.global_position = global_position + Vector2(-48, -70)
+	frozen_stock_label.size = Vector2(96, 38)
 
 func _apply_visual_state() -> void:
 	_update_menu_visibility()
@@ -302,12 +336,12 @@ func _apply_visual_state() -> void:
 		item_icon.z_index = front_z + 1 if is_player_in_front else back_z + 1
 	if frozen_stock_label != null:
 		frozen_stock_label.visible = menu_item_enabled
-		frozen_stock_label.z_index = front_z + 2 if is_player_in_front else back_z + 2
+		frozen_stock_label.z_index = 20
 	if fresh_stock_label != null:
-		fresh_stock_label.visible = menu_item_enabled
+		fresh_stock_label.visible = false
 		fresh_stock_label.z_index = front_z + 2 if is_player_in_front else back_z + 2
 	if collision_shape != null:
-		collision_shape.disabled = false
+		collision_shape.disabled = is_carried or not visible
 		collision_shape.z_index = front_collision_z if is_player_in_front else back_z
 
 func _is_player_in_front() -> bool:
@@ -337,10 +371,10 @@ func _update_menu_visibility() -> void:
 	else:
 		menu_item_enabled = false
 	if collision_shape != null:
-		collision_shape.disabled = false
+		collision_shape.disabled = is_carried or not visible
 	var item_blocker_shape: CollisionShape2D = get_node_or_null("ItemBlocker/CollisionShape2D")
 	if item_blocker_shape != null:
-		item_blocker_shape.disabled = false
+		item_blocker_shape.disabled = is_carried or not visible
 
 func _draw() -> void:
 	if not menu_item_enabled:

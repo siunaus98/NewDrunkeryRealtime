@@ -7,6 +7,7 @@ var is_carried: bool = false
 var body_sprite: Sprite2D
 
 func _ready() -> void:
+	preload("res://Scripts/Facilities/FacilityItemInput.gd").attach(self)
 	for group: String in ["pickup_drop_targets", "movable_facilities", "table_facilities", "facility_layout_blockers"]:
 		add_to_group(group)
 	collision_layer = 4 | 16
@@ -22,13 +23,6 @@ func _ready() -> void:
 	body_sprite.position = Vector2(0, -12)
 	body_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(body_sprite)
-	var label := Label.new()
-	label.text = "垃圾桶"
-	label.position = Vector2(-64, -110)
-	label.size = Vector2(128, 30)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 18)
-	add_child(label)
 
 func is_pickup_drop_focusable(_player: Node) -> bool:
 	return not is_carried and is_visible_in_tree()
@@ -62,10 +56,10 @@ func receive_item_from_player(player: Node) -> bool:
 func get_interaction_button_prompt(player: Node) -> String:
 	if can_receive_item(player):
 		if player.get_held_item_id() == Items.PLATE_ID:
-			return "J 倒掉盘内半成品（保留净盘）"
+			return "J 倒掉"
 		if bool(Carry.payload_from(player).get("uses_plate", false)):
-			return "J 丢弃食物（保留脏盘）"
-		return "J 丢弃手中物品"
+			return "J 丢弃"
+		return "J 丢弃"
 	return "K 搬起" if not player.is_holding_item() else ""
 
 func can_be_moved_by_player(_player: Node) -> bool:

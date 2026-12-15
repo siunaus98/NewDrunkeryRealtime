@@ -9,6 +9,9 @@ const SmallSkillDefs = preload("res://Scripts/Player/SmallSkillDefs.gd")
 const BigSkillDefs = preload("res://Scripts/Player/BigSkillDefs.gd")
 const RunModifierState = preload("res://Scripts/Progression/RunModifierState.gd")
 const NightEventState = preload("res://Scripts/Progression/NightEventState.gd")
+const MenuPlanRules = preload("res://Scripts/Core/MenuPlanRules.gd")
+const DailyRecipeRewards = preload("res://Scripts/Progression/DailyRecipeRewards.gd")
+const OrderGroupDefs = preload("res://Scripts/Orders/OrderGroupDefs.gd")
 
 signal level_up_reached(new_level: int)
 signal blessings_changed
@@ -40,6 +43,9 @@ var day_index: int = 0
 const INITIAL_BLESSING_POINTS: int = 0
 var blessing_points: int = INITIAL_BLESSING_POINTS
 var blessing_refreshes: int = 3
+var personal_blessing_refreshes: Dictionary = {}
+var ultimate_blessing_claimed := false
+var blessing_runtime_snapshot: Dictionary = {}
 var skill_refreshes: int = 3
 var menu_refreshes: int = 3
 var menu_offer_generation: int = 0
@@ -66,7 +72,14 @@ var pending_menu_offer_ids: Array[StringName] = []
 var pending_menu_offer_kind: StringName = &""
 var pending_menu_replace_index: int = -1
 var pending_menu_replacement_ids: Array[StringName] = []
-var menu_max_size: int = 5
+var menu_max_size: int = 8
+var unlocked_dish_ids: Array[StringName] = []
+var daily_recipe_rewards: Dictionary = {}
+var final_menu_challenge: Dictionary = {}
+var boss_menu_selections: Dictionary = {}
+var daily_popular_dishes: Dictionary = {}
+var _popular_preview_key := ""
+var _popular_preview: Array[StringName] = []
 
 func reset(starting_gold: int, starting_day_index: int = 0, map_mechanism_seed: int = -1) -> void:
 	gold = max(starting_gold, 0)
@@ -76,9 +89,17 @@ func reset(starting_gold: int, starting_day_index: int = 0, map_mechanism_seed: 
 	day_index = max(starting_day_index, 0)
 	blessing_points = INITIAL_BLESSING_POINTS
 	blessing_refreshes = 3
+	personal_blessing_refreshes.clear()
+	ultimate_blessing_claimed = false
+	blessing_runtime_snapshot.clear()
 	skill_refreshes = 3
 	menu_refreshes = 3
 	menu_offer_generation = 0
+	daily_recipe_rewards.clear()
+	final_menu_challenge.clear()
+	boss_menu_selections.clear()
+	daily_popular_dishes.clear()
+	_popular_preview_key = ""
 	event_menu_target = &""
 	events.reset()
 	small_skill_variant = SmallSkillDefs.BASE
@@ -100,8 +121,11 @@ func reset(starting_gold: int, starting_day_index: int = 0, map_mechanism_seed: 
 	]
 	menu_non_drink_ids = [
 		TestItemDefs.DISH_CRISP_PLATE_ID,
-		TestItemDefs.DISH_WHITE_PLATE_ID
+		TestItemDefs.DISH_SAND_POTATO_PLATE_ID,
+		TestItemDefs.DISH_WHITE_PLATE_ID,
+		TestItemDefs.DISH_RED_DOUBLE_ROAST_ID
 	]
+	unlocked_dish_ids = MenuPlanRules.INITIAL.duplicate()
 	_clear_pending_menu_offer()
 	_sync_legacy_menu_ids()
 
@@ -113,11 +137,25 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	if snapshot.has("night_events"):
 		events.restore(snapshot["night_events"])
 	menu_refreshes = maxi(int(snapshot.get("menu_refreshes", menu_refreshes)), 0)
+	if snapshot.has("shop_stat_purchase_counts"):
+		shop_stat_purchase_counts = Dictionary(snapshot.shop_stat_purchase_counts).duplicate(true)
+	for removed_upgrade: StringName in [&"kitchen_magic_capacity", &"kitchen_magic_regen", &"kitchen_station_speed"]:
+		shop_stat_purchase_counts.erase(removed_upgrade)
+	if snapshot.has("unlocked_dish_ids"):
+		unlocked_dish_ids.clear()
+		unlock_dishes(snapshot.unlocked_dish_ids)
 	menu_offer_generation = int(snapshot.get("menu_offer_generation", menu_offer_generation))
+	daily_recipe_rewards = Dictionary(snapshot.get("daily_recipe_rewards", {})).duplicate(true)
+	final_menu_challenge = Dictionary(snapshot.get("final_menu_challenge", {})).duplicate(true)
+	boss_menu_selections = Dictionary(snapshot.get("boss_menu_selections", {})).duplicate(true)
+	daily_popular_dishes = Dictionary(snapshot.get("daily_popular_dishes", {})).duplicate(true)
 	event_menu_target = StringName(snapshot.get("event_menu_target", &""))
 	if snapshot.has("pending_menu_offer_ids"):
 		pending_menu_offer_ids.assign(snapshot.pending_menu_offer_ids)
 		pending_menu_offer_kind = StringName(snapshot.get("pending_menu_offer_kind", &""))
+	ultimate_blessing_claimed = bool(snapshot.get("ultimate_blessing_claimed", false))
+	personal_blessing_refreshes = Dictionary(snapshot.get("personal_blessing_refreshes", {})).duplicate(true)
+	blessing_runtime_snapshot = Dictionary(snapshot.get("blessing_runtime_snapshot", {})).duplicate(true)
 	gold = max(int(snapshot.get("gold", gold)), 0)
 	xp = max(int(snapshot.get("xp", xp)), 0)
 	level = max(int(snapshot.get("level", level)), 1)
@@ -137,10 +175,18 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 	var snapshot_owned_blessings: Variant = snapshot.get("owned_blessings", null)
 	if snapshot_owned_blessings is Dictionary:
 		owned_shop_blessings = snapshot_owned_blessings.duplicate(true)
+		for id in owned_shop_blessings.keys():
+			if not preload("res://Scripts/Progression/BlessingDefs.gd").is_valid_id(StringName(id)):
+				owned_shop_blessings.erase(id)
+				continue
+			if bool(preload("res://Scripts/Progression/BlessingDefs.gd").get_definition(id).get("ultimate", false)): ultimate_blessing_claimed = true
 		blessings_changed.emit()
 	var snapshot_attributes: Variant = snapshot.get("forged_attributes", null)
 	if snapshot_attributes is Dictionary:
 		forged_attributes = snapshot_attributes.duplicate(true)
+		forged_attributes.erase(&"cooldown_haste")
+		forged_attributes.erase(&"skill_power")
+		for id in forged_attributes: forged_attributes[id].erase("total_skill_power")
 	var snapshot_mechanism_order: Variant = snapshot.get("map_mechanism_order", null)
 	if snapshot_mechanism_order is Array:
 		_set_map_mechanism_order(snapshot_mechanism_order)
@@ -164,6 +210,8 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 
 	_ensure_menu_defaults()
 	_sync_legacy_menu_ids()
+	unlock_dishes(MenuPlanRules.INITIAL)
+	unlock_dishes(menu_dish_ids)
 
 func get_snapshot() -> Dictionary:
 	return {
@@ -171,6 +219,10 @@ func get_snapshot() -> Dictionary:
 		"night_events": events.snapshot(),
 		"menu_refreshes": menu_refreshes,
 		"menu_offer_generation": menu_offer_generation,
+		"daily_recipe_rewards": daily_recipe_rewards.duplicate(true),
+		"final_menu_challenge": final_menu_challenge.duplicate(true),
+		"boss_menu_selections": boss_menu_selections.duplicate(true),
+		"daily_popular_dishes": daily_popular_dishes.duplicate(true),
 		"event_menu_target": event_menu_target,
 		"pending_menu_offer_ids": pending_menu_offer_ids.duplicate(),
 		"pending_menu_offer_kind": pending_menu_offer_kind,
@@ -181,6 +233,9 @@ func get_snapshot() -> Dictionary:
 		"day_index": day_index,
 		"blessing_points": blessing_points,
 		"blessing_refreshes": blessing_refreshes,
+		"personal_blessing_refreshes": personal_blessing_refreshes.duplicate(true),
+		"ultimate_blessing_claimed": ultimate_blessing_claimed,
+		"blessing_runtime_snapshot": blessing_runtime_snapshot.duplicate(true),
 		"skill_refreshes": skill_refreshes,
 		"small_skill_variant": small_skill_variant,
 		"big_skill_variant": big_skill_variant,
@@ -189,11 +244,13 @@ func get_snapshot() -> Dictionary:
 		"seen_blessings": seen_blessings.duplicate(true),
 		"seen_mechanism_briefings": seen_mechanism_briefings.duplicate(true),
 		"owned_blessings": owned_shop_blessings.duplicate(true),
+		"shop_stat_purchase_counts": shop_stat_purchase_counts.duplicate(true),
 		"forged_attributes": forged_attributes.duplicate(true),
 		"map_mechanism_order": map_mechanism_order.duplicate(),
 		"menu_drink_ids": menu_drink_ids.duplicate(),
 		"menu_non_drink_ids": menu_non_drink_ids.duplicate(),
-		"menu_dish_ids": get_menu_dish_ids()
+		"menu_dish_ids": get_menu_dish_ids(),
+		"unlocked_dish_ids": unlocked_dish_ids.duplicate()
 	}
 
 func can_afford(cost: int) -> bool:
@@ -226,11 +283,25 @@ func increment_stat_purchase_count(stat_id: StringName) -> int:
 	shop_stat_purchase_counts[stat_id] = next_count
 	return next_count
 
-func add_blessing(blessing_id: StringName) -> void:
-	if owned_shop_blessings.has(blessing_id):
-		return
+func can_add_blessing(id: StringName) -> bool:
+	var data := preload("res://Scripts/Progression/BlessingDefs.gd").get_definition(id)
+	return not data.is_empty() and not owned_shop_blessings.has(id) and not (bool(data.get("ultimate", false)) and ultimate_blessing_claimed)
+
+func add_blessing(blessing_id: StringName) -> bool:
+	if not can_add_blessing(blessing_id): return false
 	owned_shop_blessings[blessing_id] = true
+	if bool(preload("res://Scripts/Progression/BlessingDefs.gd").get_definition(blessing_id).get("ultimate", false)): ultimate_blessing_claimed = true
 	blessings_changed.emit()
+	return true
+
+func add_personal_blessing_refreshes(actor_key: String, amount: int) -> void:
+	personal_blessing_refreshes[actor_key] = maxi(int(personal_blessing_refreshes.get(actor_key, 0)) + amount, 0)
+
+func spend_personal_or_shared_refresh(actor_key: String) -> bool:
+	if int(personal_blessing_refreshes.get(actor_key, 0)) > 0:
+		personal_blessing_refreshes[actor_key] -= 1
+		return true
+	return spend_blessing_refresh()
 
 func remove_blessing(blessing_id: StringName) -> bool:
 	if not owned_shop_blessings.has(blessing_id):
@@ -335,14 +406,14 @@ func get_seen_blessings() -> Dictionary:
 
 func add_forged_attribute(option: Dictionary) -> void:
 	var attribute_id := StringName(option.get("attribute_id", &""))
-	if attribute_id == &"":
+	if attribute_id in [&"", &"cooldown_haste", &"skill_power"]:
 		return
 	var entry: Dictionary = forged_attributes.get(attribute_id, {}).duplicate(true)
 	entry["fixed"] = float(entry.get("fixed", 0.0)) + float(option.get("fixed", 0.0))
-	for key in ["total_attack", "total_health", "total_move_speed", "total_work", "skill_cooldown_multiplier", "total_skill_power", "final_damage_reduction", "percent_health_regen", "omnivamp"]:
+	for key in ["total_attack", "total_health", "total_move_speed", "total_work", "final_damage_reduction", "percent_health_regen", "omnivamp"]:
 		if option.has(key):
-			if key == "skill_cooldown_multiplier":
-				entry[key] = float(entry.get(key, 1.0)) * float(option.get(key, 1.0))
+			if key == "final_damage_reduction":
+				entry[key] = preload("res://Scripts/Core/AttributeMath.gd").reduction(float(entry.get(key, 0.0)), float(option[key]))
 			else:
 				entry[key] = float(entry.get(key, 0.0)) + float(option.get(key, 0.0))
 	entry["count"] = int(entry.get("count", 0)) + 1
@@ -421,21 +492,21 @@ func is_non_drink_menu_full() -> bool:
 
 func get_menu_category_count(category: StringName) -> int:
 	var count: int = 0
-	for dish_id in menu_non_drink_ids:
+	for dish_id in get_menu_dish_ids():
 		if TestItemDefs.get_item_category(dish_id) == category:
 			count += 1
 	return count
 
 func get_menu_category_capacity(category: StringName) -> int:
-	return int(NON_DRINK_MENU_CAPS.get(category, 0))
+	return int(MenuPlanRules.CAPACITIES.get(category, 0))
 
 func should_offer_drink_menu_update() -> bool:
 	if day_index == 1:
-		return not _contains_any(menu_drink_ids, [TestItemDefs.DRINK_QINGMEI_LIGHT_FERMENT_ID, TestItemDefs.DRINK_DOUBLE_FERMENT_ID])
+		return not _contains_any(unlocked_dish_ids, [TestItemDefs.DRINK_QINGMEI_LIGHT_FERMENT_ID, TestItemDefs.DRINK_DOUBLE_FERMENT_ID])
 	if day_index == 2:
-		return not _contains_any(menu_drink_ids, [TestItemDefs.DRINK_STONEFLOWER_HONEY_ID, TestItemDefs.DRINK_SUNWHEEL_INFUSION_ID])
+		return not _contains_any(unlocked_dish_ids, [TestItemDefs.DRINK_STONEFLOWER_HONEY_ID, TestItemDefs.DRINK_SUNWHEEL_INFUSION_ID])
 	if day_index == 4:
-		return not _contains_any(menu_drink_ids, HIGH_DRINK_IDS)
+		return not _contains_any(unlocked_dish_ids, HIGH_DRINK_IDS)
 	return false
 
 func has_pending_menu_offer() -> bool:
@@ -446,6 +517,9 @@ func has_pending_drink_offer() -> bool:
 
 func has_pending_non_drink_offer() -> bool:
 	return pending_menu_offer_kind == &"non_drink" and has_pending_menu_offer()
+
+func restore_menu_offer(offer_ids: Array[StringName], offer_kind: StringName) -> void:
+	_set_pending_offer(offer_ids, offer_kind)
 
 func create_next_drink_offer(option_count: int = 3) -> Array[StringName]:
 	_clear_pending_menu_offer()
@@ -461,7 +535,7 @@ func create_next_drink_offer(option_count: int = 3) -> Array[StringName]:
 
 	var candidates: Array[StringName] = []
 	for drink_id in source_ids:
-		if drink_id not in menu_drink_ids and IngredientSourceDefs.is_menu_recipe_available(drink_id, day_index):
+		if drink_id not in unlocked_dish_ids and IngredientSourceDefs.is_menu_recipe_available(drink_id, day_index):
 			candidates.append(drink_id)
 	_set_pending_offer(_take_offer_candidates(candidates, option_count), &"drink")
 	return pending_menu_offer_ids.duplicate()
@@ -480,11 +554,9 @@ func create_next_non_drink_offer(option_count: int = 3) -> Array[StringName]:
 			continue
 		if not IngredientSourceDefs.is_menu_recipe_available(dish_id, day_index):
 			continue
-		if owned.has(dish_id):
+		if owned.has(dish_id) or dish_id in unlocked_dish_ids:
 			continue
 		var category := TestItemDefs.get_item_category(dish_id)
-		if not is_non_drink_menu_full() and get_menu_category_count(category) >= get_menu_category_capacity(category):
-			continue
 		candidates.append(dish_id)
 
 	# At each new region's first night, make its introduction an actual choice.
@@ -522,44 +594,23 @@ func choose_menu_offer(offer_index: int, replace_index: int = -1) -> bool:
 	if has_menu_dish(dish_id):
 		return false
 	if pending_menu_offer_kind == &"event":
+		if event_menu_target in get_boss_menu_selection(): return false
 		var menu: Array[StringName] = menu_drink_ids if TestItemDefs.is_drink(event_menu_target) else menu_non_drink_ids
 		var index := menu.find(event_menu_target)
 		if index < 0:
 			return false
 		menu[index] = dish_id
+		unlock_dishes([dish_id])
 		event_menu_target = &""
 		_sync_legacy_menu_ids()
 		_clear_pending_menu_offer()
 		return true
 
-	if pending_menu_offer_kind == &"drink":
-		if not TestItemDefs.is_drink(dish_id):
-			return false
-		menu_drink_ids.append(dish_id)
-	else:
-		if TestItemDefs.is_drink(dish_id):
-			return false
-		if not is_non_drink_menu_full():
-			var category := TestItemDefs.get_item_category(dish_id)
-			if get_menu_category_count(category) >= get_menu_category_capacity(category):
-				return false
-			menu_non_drink_ids.append(dish_id)
-		else:
-			_set_replacement_ids_for_offer(dish_id)
-			var safe_replace_index := replace_index
-			if safe_replace_index < 0:
-				safe_replace_index = pending_menu_replace_index
-			if safe_replace_index < 0 or safe_replace_index >= menu_dish_ids.size():
-				return false
-			var old_dish_id: StringName = menu_dish_ids[safe_replace_index]
-			if old_dish_id not in pending_menu_replacement_ids:
-				return false
-			var old_non_drink_index := menu_non_drink_ids.find(old_dish_id)
-			if old_non_drink_index < 0:
-				return false
-			menu_non_drink_ids[old_non_drink_index] = dish_id
+	return unlock_menu_offer(offer_index)
 
-	_sync_legacy_menu_ids()
+func unlock_menu_offer(offer_index: int) -> bool:
+	if offer_index < 0 or offer_index >= pending_menu_offer_ids.size(): return false
+	unlock_dishes([pending_menu_offer_ids[offer_index]])
 	_clear_pending_menu_offer()
 	return true
 
@@ -590,8 +641,110 @@ func _take_offer_candidates(candidates: Array[StringName], option_count: int) ->
 		result.append(candidate)
 	return result
 
+func get_unlocked_dish_ids() -> Array[StringName]:
+	if MenuPlanRules.all_recipes_playtest_enabled():
+		return MenuPlanRules.normalize(TestItemDefs.get_all_dish_ids())
+	return unlocked_dish_ids.duplicate()
+
+func grant_daily_menu_rewards(completed_day: int) -> Array[StringName]:
+	if completed_day < 1 or completed_day > day_index or not DailyRecipeRewards.SCHEDULE.has(completed_day): return []
+	var key := str(completed_day)
+	if not daily_recipe_rewards.has(key):
+		var received := DailyRecipeRewards.select_recipes(completed_day, unlocked_dish_ids, modifiers.run_seed)
+		unlock_dishes(received)
+		daily_recipe_rewards[key] = received.duplicate()
+	return get_daily_menu_rewards(completed_day)
+
+func get_daily_menu_rewards(completed_day: int) -> Array[StringName]:
+	var result: Array[StringName] = []
+	result.assign(daily_recipe_rewards.get(str(completed_day), []))
+	return result
+
+func record_final_menu(ids: Array) -> void:
+	final_menu_challenge = MenuPlanRules.final_challenge_record(ids)
+
+func get_metaprogression_context(victory: bool) -> Dictionary:
+	# No currency grant, multiplier, UI hint or profile writes.
+	return {"eligible": victory and not final_menu_challenge.is_empty(), "final_menu_challenge": final_menu_challenge.duplicate(true)}
+
+func get_menu_plan_report() -> Dictionary:
+	return MenuPlanRules.inspect(get_menu_dish_ids(), get_unlocked_dish_ids(), day_index)
+
+func get_menu_flavor_report() -> Dictionary:
+	return MenuPlanRules.flavor(get_menu_dish_ids())
+
+func get_or_create_boss_menu_selection(mechanism_id: StringName, menu_ids: Array = []) -> Array[StringName]:
+	if mechanism_id == &"": return []
+	var key := str(day_index)
+	var existing: Dictionary = boss_menu_selections.get(key, {})
+	if StringName(existing.get("mechanism_id", &"")) == mechanism_id:
+		var saved: Array[StringName] = []
+		saved.assign(existing.get("dish_ids", []))
+		return saved
+	var source_menu: Array = menu_ids if not menu_ids.is_empty() else get_menu_dish_ids()
+	var selection := OrderGroupDefs.get_boss_menu_dish_ids(mechanism_id, source_menu, modifiers.run_seed, unlocked_dish_ids, day_index)
+	unlock_dishes(selection)
+	# BOSS requirements have priority over the previous menu: each selected
+	# course occupies its category slot and is then locked for the day.
+	for id: StringName in selection:
+		var category := TestItemDefs.get_item_category(id)
+		var category_menu: Array[StringName] = menu_drink_ids if category == &"drink" else menu_non_drink_ids
+		if id in category_menu: continue
+		while MenuPlanRules.category_ids(category_menu, category).size() >= int(MenuPlanRules.CAPACITIES[category]):
+			var removable: StringName = &""
+			for existing_id: StringName in category_menu:
+				if TestItemDefs.get_item_category(existing_id) == category and existing_id not in get_boss_menu_selection(): removable = existing_id; break
+			if removable == &"": break
+			category_menu.erase(removable)
+		category_menu.append(id)
+	_sync_legacy_menu_ids()
+	boss_menu_selections[key] = {"mechanism_id": mechanism_id, "dish_ids": selection.duplicate()}
+	return selection
+
+func get_boss_menu_selection() -> Array[StringName]:
+	var result: Array[StringName] = []
+	result.assign(boss_menu_selections.get(str(day_index), {}).get("dish_ids", []))
+	return result
+
+func commit_menu_plan(ids: Array, enforce_tiers: bool = false) -> bool:
+	var report := MenuPlanRules.inspect(ids, get_unlocked_dish_ids(), day_index)
+	# Editing may be below the day's tier target; starting business must pass it.
+	if not bool(report.valid if enforce_tiers else report.composition_valid): return false
+	for locked_id: StringName in get_boss_menu_selection():
+		if locked_id not in ids: return false
+	var normalized := MenuPlanRules.normalize(ids)
+	menu_drink_ids = _clean_menu_ids(normalized, true)
+	menu_non_drink_ids = _clean_menu_ids(normalized, false)
+	_sync_legacy_menu_ids()
+	return true
+
+func get_popular_dishes(menu: Array = []) -> Array[StringName]:
+	var saved: Dictionary = daily_popular_dishes.get(str(day_index), {})
+	var result: Array[StringName] = []
+	if not saved.is_empty():
+		result.assign(saved.get("dish_ids", []))
+		return result
+	var source := menu if not menu.is_empty() else get_menu_dish_ids()
+	var key := "%d:%d:%s" % [day_index, modifiers.run_seed, source]
+	if key != _popular_preview_key:
+		_popular_preview_key = key
+		_popular_preview = preload("res://Scripts/Orders/DailyPopularDishes.gd").preview(source, day_index, modifiers.run_seed)
+	return _popular_preview.duplicate()
+
+func freeze_popular_dishes() -> Array[StringName]:
+	var ids := get_popular_dishes()
+	daily_popular_dishes[str(day_index)] = {"dish_ids": ids.duplicate()}
+	return ids
+
+func unlock_dishes(ids: Array) -> void:
+	for value in ids:
+		var id := StringName(value)
+		if TestItemDefs.is_dish(id) and not TestItemDefs.is_boss_dish(id) and id not in unlocked_dish_ids:
+			unlocked_dish_ids.append(id)
+
 func event_menu_candidates(old_id: StringName, relation: StringName) -> Array[StringName]:
 	var result: Array[StringName] = []
+	if old_id in get_boss_menu_selection(): return result
 	var difference: int = 1 if relation == &"higher" else (-1 if relation == &"lower" else 0)
 	var difficulty := TestItemDefs.get_dish_difficulty(old_id) + difference
 	for id: StringName in TestItemDefs.get_all_dish_ids():
@@ -679,7 +832,9 @@ func _ensure_menu_defaults() -> void:
 	if menu_non_drink_ids.is_empty():
 		menu_non_drink_ids = [
 			TestItemDefs.DISH_CRISP_PLATE_ID,
-			TestItemDefs.DISH_WHITE_PLATE_ID
+			TestItemDefs.DISH_SAND_POTATO_PLATE_ID,
+			TestItemDefs.DISH_WHITE_PLATE_ID,
+			TestItemDefs.DISH_RED_DOUBLE_ROAST_ID
 		]
 
 func _sync_legacy_menu_ids() -> void:

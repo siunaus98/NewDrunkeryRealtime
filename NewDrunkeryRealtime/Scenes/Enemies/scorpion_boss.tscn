@@ -1,39 +1,37 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://m24t807ypwxg"]
 
-[ext_resource type="Script" path="res://Scripts/Enemies/MapMechanismBoss.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://ArtResource/Generated/Enemy/scorpion_boss.svg" id="2_texture"]
-[ext_resource type="Script" path="res://Scripts/Enemies/GroundWarningCircle.gd" id="3_warning"]
+[ext_resource type="Script" uid="uid://bolpg3rb11hea" path="res://Scripts/Enemies/MapMechanismBoss.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://dkc67qh3rsc1" path="res://ArtResource/Generated/Enemy/scorpion_boss.svg" id="2_texture"]
+[ext_resource type="Script" uid="uid://bxl1nogw1b7n7" path="res://Scripts/Enemies/GroundWarningCircle.gd" id="3_warning"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_boss"]
 radius = 92.0
 
-[node name="ScorpionBoss" type="CharacterBody2D"]
+[node name="ScorpionBoss" type="CharacterBody2D" unique_id=241833074]
 collision_layer = 2
 collision_mask = 4
 script = ExtResource("1_script")
 boss_kind = &"scarab"
-max_health = 24000
+move_speed = 80.0
+combat_spacing = 170.0
 hit_radius = 160.0
 hit_center_offset = Vector2(12, 4)
 hit_center_follows_sprite = true
 contact_damage = 10
-contact_damage_radius = 140.0
-move_speed = 80.0
-combat_spacing = 170.0
 drop_count = 5
 
-[node name="GroundWarningCircle" type="Node2D" parent="."]
+[node name="GroundWarningCircle" type="Node2D" parent="." unique_id=1928907432]
 visible = false
 script = ExtResource("3_warning")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=467861481]
 scale = Vector2(1.55, 1.55)
 texture = ExtResource("2_texture")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=655444463]
 shape = SubResource("CircleShape2D_boss")
 
-[node name="HealthLabel" type="Label" parent="."]
+[node name="HealthLabel" type="Label" parent="." unique_id=170140923]
 offset_left = -72.0
 offset_top = -132.0
 offset_right = 72.0

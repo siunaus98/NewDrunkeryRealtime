@@ -53,6 +53,12 @@ var active_options: Array[Dictionary] = []
 var option_keys_were_down: Dictionary = {}
 var storage_manager: Node
 var level_refs: LevelRefs
+var stock_labels: Dictionary = {}
+
+func _on_option_stock_changed() -> void:
+	for item_id: StringName in stock_labels:
+		var label: Label = stock_labels[item_id]
+		if is_instance_valid(label): label.text = str(storage_manager.get_stock(item_id))
 
 func _ready() -> void:
 	add_to_group("pickup_drop_targets")
@@ -82,10 +88,7 @@ func _process(delta: float) -> void:
 			if _should_cancel_active_state():
 				_cancel_search()
 				return
-			selection_remaining = maxf(selection_remaining - delta, 0.0)
 			_check_selection_input()
-			if selection_remaining <= 0.0 and state == ForageState.SELECTING:
-				_finish_selection_miss()
 		ForageState.COOLDOWN:
 			cooldown_remaining = maxf(cooldown_remaining - delta, 0.0)
 			if cooldown_remaining <= 0.0:
@@ -121,6 +124,7 @@ func process_hold_interaction(other_player: Node, delta: float) -> bool:
 		return false
 
 	var speed: float = float(other_player.get_work_progress_multiplier()) if other_player != null and other_player.has_method("get_work_progress_multiplier") else 1.0
+	if search_progress <= 0.001 and other_player.has_method("get_blessing_controller") and other_player.get_blessing_controller().try_instant_work(&"forage"): search_progress = search_duration
 	search_progress = minf(search_progress + maxf(delta, 0.0) * maxf(speed, 0.0), maxf(search_duration, 0.01))
 	if search_progress >= search_duration:
 		_start_selection()
@@ -194,6 +198,9 @@ func _start_selection() -> void:
 	search_progress = search_duration
 	selection_remaining = selection_duration
 	_build_options()
+	if option_root != null:
+		option_root.modulate.a = 0.0
+		create_tween().tween_property(option_root, "modulate:a", 1.0, .18)
 	_set_state(ForageState.SELECTING)
 
 func _finish_selection_miss() -> void:
@@ -230,7 +237,10 @@ func _select_option(option_data: Dictionary) -> void:
 			yield_amount = blessing_runtime.on_forage_yield(yield_amount)
 	active_player.set_meta("forage_consumed_action_frame", Engine.get_process_frames())
 	storage_manager.add_stock(item_id, yield_amount, &"fresh")
-	preload("res://Scripts/Player/UltimateEnergyRules.gd").award(active_player, &"forage")
+	if active_player.has_method("add_magic"):
+		active_player.add_magic(1)
+	_show_harvest_feedback(item_id, yield_amount)
+	preload("res://Scripts/Player/UltimateEnergyRules.gd").award(active_player, &"forage", {"item_id": item_id, "yield_amount": yield_amount})
 	preload("res://Scripts/Player/PlayerWorkEvents.gd").completed(active_player, &"forage")
 	option_data["yield_amount"] = yield_amount
 	var should_remove := remove_after_attempt
@@ -245,6 +255,29 @@ func _select_option(option_data: Dictionary) -> void:
 	cooldown_remaining = cooldown_duration
 	_set_state(ForageState.COOLDOWN)
 
+func _show_harvest_feedback(item_id: StringName, amount: int) -> void:
+	AudioCue.at(self, &"forage", -2.0)
+	var feedback := Node2D.new()
+	feedback.z_index = 120
+	get_parent().add_child(feedback)
+	feedback.global_position = active_player.global_position + Vector2(0, -100)
+	var icon := Sprite2D.new()
+	icon.texture = TestItemDefs.get_item_texture(item_id)
+	icon.scale = Vector2.ONE * .7
+	feedback.add_child(icon)
+	var text := Label.new()
+	text.text = "+%d" % amount
+	text.position = Vector2(35, -24)
+	text.add_theme_font_size_override("font_size", 38)
+	text.add_theme_color_override("font_color", Color("fff0ac"))
+	text.add_theme_color_override("font_outline_color", Color("30231d"))
+	text.add_theme_constant_override("outline_size", 5)
+	feedback.add_child(text)
+	var tween := feedback.create_tween()
+	tween.tween_property(feedback, "position:y", feedback.position.y - 80, .8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(feedback, "modulate:a", 0.0, .35).set_delay(.7)
+	tween.tween_callback(feedback.queue_free)
+
 func _build_options() -> void:
 	_clear_options()
 	var item_ids := forage_item_ids.duplicate()
@@ -258,6 +291,7 @@ func _build_options() -> void:
 		var yield_max := maxi(yield_range.y, yield_min)
 		active_options.append({
 			"item_id": item_id,
+			"action": slot.action,
 			"key_code": int(slot.get("key_code", 0)),
 			"label": String(slot.get("label", "")),
 			"offset": slot.get("offset", Vector2.ZERO),
@@ -344,25 +378,40 @@ func _refresh_option_nodes() -> void:
 		key_badge.add_theme_stylebox_override("normal", _make_option_badge_style())
 		marker.add_child(key_badge)
 
-		var label := Label.new()
-		label.text = TestItemDefs.get_item_display_name(item_id)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size", 18)
-		label.add_theme_color_override("font_color", Color("fff3cf"))
-		label.add_theme_color_override("font_outline_color", Color("1d2527"))
-		label.add_theme_constant_override("outline_size", 4)
-		label.size = Vector2(140, 26)
-		label.position = Vector2(-70, 19)
-		marker.add_child(label)
-
 		var quantity := Label.new()
-		quantity.text = "获得 ×%d" % maxi(int(option.get("yield_amount", 1)), 1)
+		quantity.text = "+%d" % maxi(int(option.get("yield_amount", 1)), 1)
 		quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		quantity.add_theme_font_size_override("font_size", 16)
+		quantity.add_theme_font_size_override("font_size", 24)
 		quantity.add_theme_color_override("font_color", Color("f4c96e"))
 		quantity.size = Vector2(140, 24)
-		quantity.position = Vector2(-70, 46)
+		quantity.position = Vector2(-70, 15)
 		marker.add_child(quantity)
+		var stock := HBoxContainer.new()
+		stock.name = "CurrentStock"
+		stock.position = Vector2(-65, 44)
+		stock.size = Vector2(130, 24)
+		stock.alignment = BoxContainer.ALIGNMENT_CENTER
+		stock.add_theme_constant_override("separation", 6)
+		marker.add_child(stock)
+		var box := TextureRect.new()
+		box.texture = load("res://ArtResource/UI/stock_box.svg")
+		box.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		box.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		box.custom_minimum_size = Vector2(24, 24)
+		box.tooltip_text = "现有库存"
+		stock.add_child(box)
+		var amount := Label.new()
+		amount.name = "Amount"
+		amount.add_theme_font_size_override("font_size", 22)
+		amount.add_theme_color_override("font_color", Color.WHITE)
+		amount.add_theme_constant_override("outline_size", 4)
+		amount.add_theme_color_override("font_outline_color", Color.BLACK)
+		stock.add_child(amount)
+		stock_labels[item_id] = amount
+	if is_instance_valid(storage_manager):
+		if not storage_manager.inventory_changed.is_connected(_on_option_stock_changed):
+			storage_manager.inventory_changed.connect(_on_option_stock_changed)
+		_on_option_stock_changed()
 
 func _make_option_badge_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -371,6 +420,9 @@ func _make_option_badge_style() -> StyleBoxFlat:
 	return style
 
 func _clear_options() -> void:
+	stock_labels.clear()
+	if is_instance_valid(storage_manager) and storage_manager.inventory_changed.is_connected(_on_option_stock_changed):
+		storage_manager.inventory_changed.disconnect(_on_option_stock_changed)
 	active_options.clear()
 	option_keys_were_down.clear()
 	if option_root != null and is_instance_valid(option_root):
@@ -397,28 +449,29 @@ func _check_selection_input() -> void:
 
 func _get_key_slots(count: int) -> Array[Dictionary]:
 	var slots: Array[Dictionary] = [
-		{"key_code": KEY_W, "label": "W", "offset": Vector2(0.0, -186.0)},
-		{"key_code": KEY_A, "label": "A", "offset": Vector2(-186.0, 0.0)},
-		{"key_code": KEY_S, "label": "S", "offset": Vector2(0.0, 186.0)},
-		{"key_code": KEY_D, "label": "D", "offset": Vector2(186.0, 0.0)}
+		{"action": &"move_up", "key_code": KEY_W, "label": "W", "offset": Vector2(0.0, -186.0)},
+		{"action": &"move_left", "key_code": KEY_A, "label": "A", "offset": Vector2(-186.0, 0.0)},
+		{"action": &"move_down", "key_code": KEY_S, "label": "S", "offset": Vector2(0.0, 186.0)},
+		{"action": &"move_right", "key_code": KEY_D, "label": "D", "offset": Vector2(186.0, 0.0)}
 	]
+	for slot: Dictionary in slots:
+		slot.label = preload("res://Scripts/Input/GameKeys.gd").label(slot.action)
+		for event: InputEvent in InputMap.action_get_events(slot.action):
+			if event is InputEventKey:
+				slot.key_code = event.physical_keycode if event.physical_keycode else event.keycode
+				break
 	_shuffle_array(slots)
 	return slots.slice(0, clampi(count, 0, slots.size()))
 
 func _prime_option_key_state() -> void:
 	option_keys_were_down.clear()
 	for option in active_options:
-		var key_code: int = int(option.get("key_code", 0))
-		if key_code > 0:
-			option_keys_were_down[key_code] = Input.is_key_pressed(key_code)
+		option_keys_were_down[option.action] = Input.is_action_pressed(option.action)
 
 func _is_option_key_just_pressed(option: Dictionary) -> bool:
-	var key_code: int = int(option.get("key_code", 0))
-	if key_code <= 0:
-		return false
-	var is_down: bool = Input.is_key_pressed(key_code)
-	var was_down: bool = bool(option_keys_were_down.get(key_code, false))
-	option_keys_were_down[key_code] = is_down
+	var is_down: bool = Input.is_action_pressed(option.action)
+	var was_down: bool = bool(option_keys_were_down.get(option.action, false))
+	option_keys_were_down[option.action] = is_down
 	return is_down and not was_down
 
 func _shuffle_array(values: Array) -> void:

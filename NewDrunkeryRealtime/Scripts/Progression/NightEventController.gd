@@ -58,7 +58,13 @@ func refresh_night() -> void:
 		npc.controller = self
 		npc.event_id = id
 		flow.level_refs.get_runtime_root().add_child(npc)
-		npc.global_position = _spawn_position(id)
+		var spawn_point := _spawn_position(id)
+		if spawn_point == Vector2.INF:
+			# Do not ever fall back to an unchecked centre point. A missing safe
+			# point is safer than creating a doorway blocker.
+			npc.queue_free()
+			continue
+		npc.global_position = spawn_point
 		npcs[id] = npc
 		appeared = true
 	if not ids.is_empty() and (not ids.has(active_id) or appeared):
@@ -209,9 +215,9 @@ func _on_choice_selected(index: int) -> void:
 		&"prankster":
 			events.apply_chaos(options[index], state.day_index)
 		&"furnace":
-			events.roast_speed *= 1.1 if id == &"flame" else 1.3
+			events.roast_speed += 0.1 if id == &"flame" else 0.3
 			if id == &"core":
-				events.burn_speed *= 1.5
+				events.burn_speed += 0.5
 		&"engraver":
 			selected_relation = id
 			page = &"old_recipe"
@@ -231,7 +237,12 @@ func _on_choice_selected(index: int) -> void:
 			else:
 				state.add_gold(Defs.PLATE_COST)
 			events.extra_plates += change
-			events.wash_speed *= 0.8 if change > 0 else 1.25
+			events.wash_speed += -0.2 if change > 0 else 0.25
+			# Event plates belong to the assembly station inventory. The wash basin
+			# is only a temporary work surface and should not hide the reward plates.
+			var assembly: Node = get_tree().get_first_node_in_group("assembly_stations")
+			if is_instance_valid(assembly):
+				assembly.clean_plates = maxi(int(assembly.clean_plates) + change, 0)
 			var key := String(host_facility.get_path())
 			events.plate_allocations[key] = int(events.plate_allocations.get(key, 0)) + change
 			_sync_plate_allocations()
@@ -287,9 +298,11 @@ func _can_choose(id: StringName) -> bool:
 			if id == &"buy":
 				return state.can_afford(Defs.PLATE_COST)
 			var total := 0
+			for assembly: Node in get_tree().get_nodes_in_group("assembly_stations"):
+				total += assembly.STARTING_PLATES
 			for sink: Node in get_tree().get_nodes_in_group("plate_sinks"):
-				total += sink.STARTING_PLATES + sink.event_plate_bonus
-			return total > 2 and host_facility.clean_plates > 0 and host_facility.STARTING_PLATES + host_facility.event_plate_bonus > 0
+				total += sink.event_plate_bonus
+			return total > 2 and host_facility.has_available_clean_plate()
 		&"gambler":
 			if state.events.daily_charm:
 				return false
@@ -371,27 +384,68 @@ func _find_host(id: StringName) -> Node2D:
 
 func _spawn_position(id: StringName) -> Vector2:
 	var map: Node2D = flow.level_refs.get_prototype_map()
-	var bounds: Rect2 = map.get_kitchen_zone_bounds() if id in [&"furnace", &"porcelain", &"repayment"] else map.get_region_bounds(&"near")
-	var origin := host_facility.global_position if is_instance_valid(host_facility) else Vector2(bounds.get_center().x + 190, bounds.end.y - 190)
-	# Keep the NPC's feet clear of bodies and item/vehicle footprints.
-	for ring in range(1, 9):
-		for offset: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP, Vector2(1, 1), Vector2(-1, 1)]:
-			var point := origin + offset * 96 * ring
-			if not bounds.grow(-65).has_point(point) or not map.is_point_in_playable_area(point, Vector2(35, 35)):
-				continue
-			var overlaps_visitor: bool = false
-			for visitor: Node2D in npcs.values():
-				if visitor.global_position.distance_to(point) < 150.0:
-					overlaps_visitor = true
-					break
-			if overlaps_visitor:
-				continue
-			var shape := CircleShape2D.new()
-			shape.radius = 45
-			var query := PhysicsShapeQueryParameters2D.new()
-			query.shape = shape
-			query.transform = Transform2D(0, point)
-			query.collision_mask = 1 | 4 | 16
-			if map.get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty():
+	var preferred_ids: Array[StringName] = _preferred_spawn_regions(id)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("night-npc-spawn:%d:%d:%s" % [flow.progression_state.modifiers.run_seed, flow.progression_state.day_index, String(id)])
+	for region_id: StringName in preferred_ids:
+		var bounds: Rect2 = _spawn_region_bounds(map, region_id)
+		if bounds.size == Vector2.ZERO:
+			continue
+		var origin: Vector2 = host_facility.global_position if is_instance_valid(host_facility) and region_id == &"kitchen" else bounds.get_center()
+		for attempt in range(192):
+			var point: Vector2
+			if attempt < 96:
+				var angle := rng.randf_range(0.0, TAU)
+				var distance := lerpf(120.0, 760.0, float(attempt) / 95.0)
+				point = origin + Vector2.RIGHT.rotated(angle) * distance
+			else:
+				point = Vector2(rng.randf_range(bounds.position.x + 80.0, bounds.end.x - 80.0), rng.randf_range(bounds.position.y + 80.0, bounds.end.y - 80.0))
+			if _is_safe_npc_spawn_point(map, bounds, point, id, region_id):
 				return point
-	return bounds.get_center()
+		for y in range(int(bounds.position.y + 80.0), int(bounds.end.y - 79.0), 64):
+			for x in range(int(bounds.position.x + 80.0), int(bounds.end.x - 79.0), 64):
+				var point := Vector2(x, y)
+				if _is_safe_npc_spawn_point(map, bounds, point, id, region_id):
+					return point
+	return Vector2.INF
+
+func _preferred_spawn_regions(id: StringName) -> Array[StringName]:
+	if id == &"merchant":
+		return [&"near", &"left", &"right", &"top"]
+	if id in [&"furnace", &"porcelain", &"repayment"]:
+		return [&"kitchen", &"near", &"left", &"right", &"top"]
+	return [&"near", &"kitchen", &"left", &"right", &"top"]
+
+func _spawn_region_bounds(map: Node2D, region_id: StringName) -> Rect2:
+	return map.get_kitchen_zone_bounds() if region_id == &"kitchen" else map.get_region_bounds(region_id)
+
+func _is_safe_npc_spawn_point(map: Node2D, bounds: Rect2, point: Vector2, id: StringName, region_id: StringName) -> bool:
+	if not point.is_finite() or not bounds.grow(-78.0).has_point(point):
+		return false
+	if not map.is_point_in_playable_area(point, Vector2(58.0, 58.0)):
+		return false
+	if map.has_method("is_environment_blocked") and map.is_environment_blocked(point, Vector2(72.0, 72.0)):
+		return false
+	# Keep the west kitchen entrance open. This is where the player enters from
+	# the left, so a visitor must never become a doorway-sized plug there.
+	var kitchen: Rect2 = map.get_kitchen_zone_bounds()
+	if region_id == &"kitchen" and point.x < kitchen.position.x + 360.0 and point.y > kitchen.position.y + 80.0:
+		return false
+	# Keep a broad approach lane in front of the kitchen gate clear for event
+	# visitors that live in the near battle region (especially the merchant).
+	if region_id != &"kitchen" and point.y > bounds.end.y - 220.0:
+		return false
+	for visitor: Node2D in npcs.values():
+		if is_instance_valid(visitor) and visitor.visible and visitor.global_position.distance_to(point) < 170.0:
+			return false
+	for player: Node in get_tree().get_nodes_in_group("players"):
+		if player is Node2D and is_instance_valid(player) and (player as Node2D).global_position.distance_to(point) < 210.0:
+			return false
+	var shape := CircleShape2D.new()
+	shape.radius = 58.0
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.transform = Transform2D(0.0, point)
+	query.collision_mask = 1 | 4 | 16
+	var overlaps: Array[Dictionary] = map.get_world_2d().direct_space_state.intersect_shape(query, 24)
+	return overlaps.is_empty()

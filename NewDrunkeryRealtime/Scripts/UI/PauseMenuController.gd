@@ -6,6 +6,7 @@ signal cancelled
 
 var buttons: Array[Button] = []
 var selected_index: int = 0
+var input_blocked := false
 
 func setup(new_buttons: Array[Button]) -> void:
 	buttons = new_buttons
@@ -29,12 +30,12 @@ func select(index: int) -> void:
 		buttons[button_index].add_theme_stylebox_override("hover", style)
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or input_blocked:
 		return
 	if event.is_echo():
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("ui_cancel") or _key(event, KEY_K):
+	if preload("res://Scripts/Input/GameKeys.gd").cancel(event):
 		get_viewport().set_input_as_handled()
 		cancelled.emit()
 	elif event.is_action_pressed("move_up") or event.is_action_pressed("move_left") or event.is_action_pressed("ui_up") or event.is_action_pressed("ui_left"):
@@ -45,7 +46,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		AudioCue.play_ui(&"ui_move")
 		select(selected_index + 1)
-	elif event.is_action_pressed("ui_confirm") or _key(event, KEY_SPACE) or _key(event, KEY_J):
+	elif preload("res://Scripts/Input/GameKeys.gd").confirm(event):
 		get_viewport().set_input_as_handled()
 		if not buttons.is_empty():
 			buttons[selected_index].pressed.emit()

@@ -1,21 +1,21 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://cd0kypjg5puvo"]
 
-[ext_resource type="Script" path="res://Scripts/Restaurant/FixedBarrelBlocker.gd" id="1_barrel_script"]
+[ext_resource type="Script" uid="uid://cfesodvpam4vj" path="res://Scripts/Restaurant/FixedBarrelBlocker.gd" id="1_barrel_script"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_barrel"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_f6nes"]
 size = Vector2(238, 96)
 
-[node name="FixedBarrelBlocker" type="StaticBody2D"]
+[node name="FixedBarrelBlocker" type="StaticBody2D" unique_id=439218144]
 collision_layer = 4
 collision_mask = 0
 script = ExtResource("1_barrel_script")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-shape = SubResource("RectangleShape2D_barrel")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=642945456]
+shape = SubResource("RectangleShape2D_f6nes")
 
-[node name="ItemBlocker" type="StaticBody2D" parent="."]
+[node name="ItemBlocker" type="StaticBody2D" parent="." unique_id=1626237386]
 collision_layer = 16
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="ItemBlocker"]
-shape = SubResource("RectangleShape2D_barrel")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ItemBlocker" unique_id=496397156]
+shape = SubResource("RectangleShape2D_f6nes")

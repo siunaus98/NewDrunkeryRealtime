@@ -42,6 +42,7 @@ func _expect_energy(actor: Node, expected: float, message: String) -> void:
 
 func _test_skills() -> void:
 	var skill: RefCounted = player.skill_controller
+	flow.run_context.state = Context.LevelState.PREPARE_PHASE
 	_check(not skill.try_activate_big(), "A fresh run cannot activate the ultimate.")
 	flow.run_context.state = Context.LevelState.NIGHT_REST
 	skill.tick(120.0)
@@ -90,11 +91,11 @@ func _test_skills() -> void:
 	_check(not player.is_control_immune() and is_equal_approx(player.get_cook_progress_multiplier(), 1.0), "Baseline ultimate work boost ends after ten seconds.")
 	flow.magic_current = 10
 	_check(skill.try_activate_small(), "Small skill activates with sufficient magic.")
-	_check(flow.magic_current == 8 and is_equal_approx(skill.get_move_speed_multiplier(), 1.4) and is_equal_approx(skill.get_small_skill_remaining(), 15.0), "Small skill costs two magic and grants 40 percent speed on a fifteen-second cooldown.")
+	_check(flow.magic_current == 7 and is_equal_approx(skill.get_move_speed_multiplier(), 1.6) and is_equal_approx(skill.get_small_skill_remaining(), 10.0), "Small skill costs three magic and grants 60 percent speed on a ten-second cooldown.")
 	_check(is_equal_approx(player.get_cook_progress_multiplier(), 1.0), "Small skill no longer grants cooking speed.")
-	skill.tick(2.0)
+	skill.tick(4.0)
 	_check(is_equal_approx(skill.get_move_speed_multiplier(), 1.0) and not skill.try_activate_small(), "Small movement buff lasts two seconds without resetting its cooldown.")
-	skill.tick(13.0)
+	skill.tick(6.0)
 	_check(skill.try_activate_small(), "Small skill becomes ready at fifteen seconds.")
 	skill.ultimate_energy = 37
 	player.reset_temporary_state()
@@ -257,19 +258,19 @@ func _test_orders_and_economy() -> void:
 	var counter: Node = main.get_node("TestServingCounter")
 	counter.focused_slot_index = 0
 	_check(counter.receive_item_from_player(player), "Actual serving counter accepts the dish.")
-	_expect_energy(player, 21, "Serving grants exactly one team share to the server.")
-	_expect_energy(teammate, 10, "Serving grants the same energy to a teammate.")
+	_expect_energy(player, 25, "Two-portion dish credits its quality-weighted team share once.")
+	_expect_energy(teammate, 14, "Serving grants the same quality-weighted energy to a teammate.")
 	var barrel: Node = main.get_node("FixedBarrelLeftA")
 	barrel.reset_state()
 	_hold(StringName(Items.BARREL_INPUTS[Items.DRINK_QINGMEI_WINE_ID]))
 	_check(barrel.receive_item_from_player(player), "Barrel consumes an actual raw ingredient.")
-	_expect_energy(player, 23, "Barrel insertion gives a small energy reward.")
+	_expect_energy(player, 27, "Barrel insertion gives a small energy reward.")
 	_check(not barrel.receive_item_from_player(player), "Empty hand cannot repeatedly claim barrel energy.")
 	var forage: Node = load("res://Scenes/Forage/forage_point.tscn").instantiate()
 	main.add_child(forage)
 	forage.active_player = player
 	forage._select_option({"item_id": Items.VEG_LEAF_ID, "yield_amount": 3})
-	_expect_energy(player, 29, "A completed gather rewards once regardless of yield.")
+	_expect_energy(player, 35, "Gathering rewards ingredient stage and harvest quantity once.")
 	forage.queue_free()
 
 func _test_combat() -> void:
@@ -280,6 +281,7 @@ func _test_combat() -> void:
 	_stop_ticks(enemy)
 	enemy.global_position = player.global_position + Vector2(70, -34)
 	enemy.current_health = 1000
+	enemy.set_meta("enemy_type", &"sprinter")
 	var shape: Dictionary = {"direction": Vector2.RIGHT, "inner_radius": 0.0, "outer_radius": 200.0, "angle_degrees": 180.0}
 	var any_zone: Callable = func(_point: Vector2) -> bool: return true
 	player.combat_controller._apply_attack_hit(shape, any_zone, 0.0)
@@ -326,7 +328,7 @@ func _run() -> void:
 	_test_combat()
 	var hud: Node = main.get_node("RunStatusHud")
 	hud.sync_skill_states(player)
-	_check(hud.skill_slot_big.cost_label.text == "能量" and hud.skill_slot_big.cooldown_label.text == "7%", "Ultimate HUD displays the reduced energy percentage rather than a magic cost or cooldown.")
+	_check(hud.skill_slot_big.cost_label.text == "" and hud.skill_slot_big.cooldown_label.text == "7%", "Ultimate HUD shows energy percentage with no magic cost.")
 	main.queue_free()
 	await process_frame
 	if failures.is_empty():

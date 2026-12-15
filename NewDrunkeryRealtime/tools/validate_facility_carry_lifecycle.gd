@@ -93,7 +93,7 @@ func _run() -> void:
 	_check(flow.magic_current == 0, "Preview must not spend magic.")
 	player._handle_interact()
 	_check(not player.is_carrying_facility() and flow.magic_current == 0, "Manual placement succeeds with zero magic.")
-	_check(cooker.visible and cooker.collision_layer == 4 and blocker.collision_layer == 16, "Successful placement must restore every collider and facility behavior.")
+	_check(cooker.visible and cooker.get_node("WalkFootprint").collision_layer == 4 and cooker.get_node("ItemFootprint").collision_layer == 16 and not cooker.get_node("ItemFootprint/Shape").disabled and cooker.collision_layer == 0 and blocker.collision_layer == 0, "Successful placement restores separate walk/item bodies and retires legacy blocking.")
 	_check(cooker.global_position == geometry.position and not hand.visible and controller.get_sprite_previews().is_empty(), "Commit must use the displayed target and clear previews.")
 	_check(is_equal_approx(player.get_current_move_speed(), speed_before), "Placing must remove the carrying slowdown immediately.")
 	player._try_place_carried_facility()
@@ -105,7 +105,7 @@ func _run() -> void:
 	flow.run_context.state = Context.LevelState.LEVEL_SUCCESS
 	player._process(0.0)
 	_check(not player.is_carrying_facility() and cooker.global_position == placed_position and cooker.visible, "Stage transition must return the carried fixture to its pickup position.")
-	_check(cooker.collision_layer == 4 and blocker.collision_layer == 16 and not hand.visible and flow.magic_current == 0, "Cancellation must restore both colliders and hide preview without charging.")
+	_check(cooker.get_node("WalkFootprint").collision_layer == 4 and cooker.get_node("ItemFootprint").collision_layer == 16 and not cooker.get_node("ItemFootprint/Shape").disabled and cooker.collision_layer == 0 and blocker.collision_layer == 0 and not hand.visible and flow.magic_current == 0, "Cancellation restores dedicated movement and item collision and hides the preview without charging.")
 	flow.run_context.state = Context.LevelState.NIGHT_REST
 	player._pick_up_facility(cooker)
 	cooker.queue_free()
@@ -124,11 +124,12 @@ func _run() -> void:
 	player._pick_up_facility(conveyor)
 	await process_frame
 	_check(hand.visible and hand.get_child_count() > 0 and controller.get_sprite_previews().is_empty(), "Procedural facilities must still display their fallback hand preview.")
-	var old_direction: int = conveyor.conveyor_direction
+	var old_direction: int = conveyor.direction_quarter_turn
 	player._try_rotate_carried_facility()
 	await process_frame
-	_check(conveyor.conveyor_direction == -old_direction and player.get_carried_facility_node() == conveyor and hand.visible, "Rotation must update the carried fixture and keep its preview alive.")
+	_check(conveyor.direction_quarter_turn == (old_direction + 1) % 4 and player.get_carried_facility_node() == conveyor and hand.visible, "Rotation must update the carried fixture and keep its preview alive.")
 	controller.cancel_carry()
+	_check(conveyor.direction_quarter_turn == old_direction, "Cancelling placement restores original direction.")
 	_check(conveyor.visible and not conveyor.is_carried and conveyor.collision_layer == 4 and conveyor.get_node("ItemBlocker").collision_layer == 16, "Procedural fixture cancellation must restore its complete collision state.")
 	main.queue_free()
 	await process_frame

@@ -56,7 +56,7 @@ func _run_sample() -> void:
 	controller.set_process(false)
 	controller.configure_for_level({"map_mechanism_ids": [Defs.SCARAB], "boss_enhanced_map_mechanism_id": Defs.SCARAB})
 	controller.start_business()
-	# Five actors can each carry five portions. Keep the route/performance
+	# Three actors can each carry five portions. Keep the route/performance
 	# fixture independent of the normal run's small starting pantry.
 	controller.storage_manager.fill_test_stock(30)
 	manager.configure_for_order_group({"boss_enhanced_map_mechanism_id": Defs.SCARAB})
@@ -122,7 +122,7 @@ func _run_sample() -> void:
 				_check(scarab.current_target_kind != &"entry", "Kitchen entry must switch to food without visiting the old central point.")
 			if scarab.get_state() == scarab.State.STEALING or scarab.get_stolen_count() > 0:
 				acted[scarab.get_instance_id()] = true
-	_check(starts.size() == 5 and arrivals.size() == 5 and acted.size() == 5 and departed.size() == 5, "All five summoned scarabs must leave spawn, reach the kitchen, and steal with live forage and a blocked old entry point.")
+	_check(starts.size() == 3 and arrivals.size() == 3 and acted.size() == 3 and departed.size() == 3, "All three summoned scarabs must leave spawn, reach the kitchen, and steal with live forage and a blocked old entry point.")
 	_check(shared_gate_search_seen, "Incoming scarabs must use shared reverse searches rooted at the kitchen gate.")
 	_check(peak_us < MAX_TEST_FRAME_USEC, "Scarab controller must not stall a headless test frame for 32ms or longer.")
 	print("Live wave seed=%d: spawned=%d departed=%d arrived=%d acted=%d peak_ms=%.2f mean_ms=%.2f" % [sample_seed, starts.size(), departed.size(), arrivals.size(), acted.size(), peak_us / 1000.0, sum_us / 2400000.0])

@@ -223,21 +223,29 @@ func _refresh_scene_visuals() -> void:
 	if collision_shape != null:
 		var shape := collision_shape.shape as RectangleShape2D
 		if shape != null:
-			shape.size = collision_size
+			shape.size = _get_effective_collision_size()
 		collision_shape.position = collision_offset
 	if item_blocker_collision_shape != null:
 		var blocker_shape := item_blocker_collision_shape.shape as RectangleShape2D
 		if blocker_shape != null:
-			blocker_shape.size = collision_size
+			blocker_shape.size = _get_effective_collision_size()
 		item_blocker_collision_shape.position = collision_offset
 	_update_presence_state()
 	_apply_visual_state()
 
+func _get_effective_collision_size() -> Vector2:
+	if interaction_type != &"blessing_statue":
+		return collision_size
+	# Art and interaction can extend above a cell, but item blocking must not
+	# leak into the neighbouring cell (also after rotating the statue).
+	var available := Vector2(layout_footprint) * 128.0 - collision_offset.abs() * 2.0 - Vector2.ONE * 4.0
+	return Vector2(minf(collision_size.x, available.x), minf(collision_size.y, available.y))
+
 func _update_name_label() -> void:
 	if name_label == null:
 		return
-	name_label.visible = show_name_label
-	if not show_name_label:
+	name_label.visible = show_name_label and interaction_type != &"merchant"
+	if not name_label.visible:
 		return
 	name_label.text = display_name
 	if interaction_type == &"blessing_statue" and level_flow_controller != null and level_flow_controller.has_method("get_blessing_points"):

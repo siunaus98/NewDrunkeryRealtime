@@ -49,7 +49,8 @@ func tick(delta: float) -> void:
 		_end_buff()
 
 func try_activate() -> bool:
-	if remaining > 0.0:
+	var practice: bool = player.is_night_skill_practice()
+	if not player.is_skill_gameplay_active() or (remaining > 0.0 and not practice):
 		return false
 	var target: Node2D
 	if variant_id == Defs.SIGNATURE:
@@ -57,6 +58,9 @@ func try_activate() -> bool:
 		if target == null:
 			player.show_hint("面向附近的切台、磨台、烤台或酒桶后再按 I")
 			return false
+	# Recasting at night replaces the previous effect, including attached
+	# station boosts and instant-work charges, instead of stacking it.
+	if practice: _end_buff()
 	remaining = float(definition.duration)
 	extension_used = 0.0
 	charges = int(definition.get("instant_work_charges", 0))
@@ -70,6 +74,7 @@ func try_activate() -> bool:
 		_add_facility_boost(target)
 	if bool(definition.get("control_immunity", false)):
 		player.clear_hostile_control()
+	if practice: player.skill_controller.night_practice_used = true
 	player.show_hint("%s · %d秒" % [definition.name, ceili(remaining)])
 	return true
 

@@ -52,4 +52,4 @@ func take_item_to_player(player: Node) -> bool:
 	return true
 
 func get_interaction_button_prompt(_player: Node) -> String:
-	return "J 存取同种同加工食材 · 5份/20份小料 / K 搬起"
+	return "J 存取 / K 搬起"

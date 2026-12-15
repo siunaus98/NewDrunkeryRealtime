@@ -5,6 +5,7 @@ const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 var player: CharacterBody2D
 const PlayerAttackTargetQuery = preload("res://Scripts/Player/PlayerAttackTargetQuery.gd")
 const PlayerCombatMath = preload("res://Scripts/Player/PlayerCombatMath.gd")
+const AttributeMath = preload("res://Scripts/Core/AttributeMath.gd")
 var sprite: Sprite2D
 var attack_visualizer: Node2D
 var dash_cooldown_indicator: Node2D
@@ -19,7 +20,7 @@ var attack_outer_radius: float = 145.0
 var attack_angle_degrees: float = 82.0
 var attack_cooldown: float = 0.18
 var light_attack_release_window: float = 0.22
-var light_attack_damage_multiplier: float = 0.65
+var light_attack_damage_multiplier: float = 1.0
 var light_attack_auto_aim_angle_degrees: float = 220.0
 var light_attack_close_auto_aim_radius: float = 104.0
 var heavy_charge_full_duration: float = 0.85
@@ -27,11 +28,12 @@ var heavy_charge_overhold_duration: float = 0.8
 var heavy_charge_move_slow_min: float = 0.82
 var heavy_charge_move_slow_max: float = 0.42
 var heavy_damage_multiplier_min: float = 1.25
-var heavy_damage_multiplier_max: float = 2.2
+var heavy_damage_multiplier_max: float = 3.0
 var attack_snap_input_grace_duration: float = 0.12
 var attack_auto_aim_angle_degrees: float = 150.0
 var dash_duration: float = 0.16
-var dash_cooldown: float = 0.9
+var dash_cooldown: float = 0.5
+var dash_magic_cost: int = 1
 var contact_immunity_duration: float = 0.32
 
 var current_health: int = 0
@@ -67,7 +69,7 @@ var base_sprite_position: Vector2 = Vector2.ZERO
 var base_sprite_scale: Vector2 = Vector2.ONE
 var blessing_controller: RefCounted
 const DOWNED_DURATION: float = 15.0
-const REVIVE_HEALTH_FRACTION: float = 0.10
+const REVIVE_HEALTH_FRACTION: float = 0.1
 var downed_remaining: float = 0.0
 var revive_immunity_remaining: float = 0.0
 var downed_label: Label
@@ -108,6 +110,7 @@ func setup(
 	attack_auto_aim_angle_degrees = float(config.get("attack_auto_aim_angle_degrees", attack_auto_aim_angle_degrees))
 	dash_duration = float(config.get("dash_duration", dash_duration))
 	dash_cooldown = float(config.get("dash_cooldown", dash_cooldown))
+	dash_magic_cost = maxi(int(config.get("dash_magic_cost", dash_magic_cost)), 0)
 	contact_immunity_duration = float(config.get("contact_immunity_duration", contact_immunity_duration))
 	if sprite != null:
 		base_sprite_position = sprite.position
@@ -141,8 +144,9 @@ func tick_cooldowns(delta: float, input_direction: Vector2 = Vector2.ZERO) -> vo
 			var charge_ratio := get_heavy_charge_ratio()
 			_show_charge_preview(attack_hold_aim_direction, charge_ratio)
 			if is_heavy_charge_full():
+				if blessing_controller != null: blessing_controller.on_charge_full()
 				heavy_overhold_remaining = maxf(heavy_overhold_remaining - delta, 0.0)
-				if heavy_overhold_remaining <= 0.0:
+				if heavy_overhold_remaining <= 0.0 and not (blessing_controller != null and blessing_controller.never_cancel_full_charge()):
 					cancel_attack_charge(false)
 
 func begin_attack_hold(aim_direction: Vector2 = Vector2.RIGHT, input_direction: Vector2 = Vector2.ZERO) -> bool:
@@ -154,6 +158,7 @@ func begin_attack_hold(aim_direction: Vector2 = Vector2.RIGHT, input_direction: 
 		return false
 	_update_attack_input_memory(input_direction, 0.0)
 	is_attack_button_held = true
+	if blessing_controller != null: blessing_controller.full_flash_done = false
 	is_heavy_charging = false
 	attack_hold_time = 0.0
 	attack_hold_aim_direction = _resolve_attack_direction(aim_direction)
@@ -167,6 +172,8 @@ func release_attack_hold(aim_direction: Vector2, can_damage_target_across_zones:
 	var held_long_enough_for_heavy := is_heavy_charging or attack_hold_time > light_attack_release_window
 	var charge_ratio := get_heavy_charge_ratio()
 	var release_direction := _resolve_attack_direction(aim_direction)
+	if blessing_controller != null:
+		blessing_controller.record_heavy_release(attack_hold_time - light_attack_release_window - blessing_controller.get_heavy_charge_duration(heavy_charge_full_duration))
 	_reset_attack_hold()
 	if held_long_enough_for_heavy:
 		return try_attack(release_direction, can_damage_target_across_zones, charge_ratio)
@@ -188,7 +195,7 @@ func try_attack(aim_direction: Vector2, can_damage_target_across_zones: Callable
 		return false
 	if attack_cooldown_remaining > 0.0:
 		return false
-	attack_cooldown_remaining = attack_cooldown
+	attack_cooldown_remaining = attack_cooldown / (blessing_controller.get_attack_speed_multiplier() if blessing_controller != null else 1.0)
 	AudioCue.play_sfx(&"attack_heavy" if charge_ratio > 0.0 else &"attack_light", -3.0)
 	var attack_shape: Dictionary = _build_attack_shape(aim_direction, can_damage_target_across_zones, charge_ratio)
 	_play_attack_visual(attack_shape, charge_ratio)
@@ -200,6 +207,10 @@ func try_dash(input_direction: Vector2, aim_direction: Vector2) -> bool:
 		return false
 	if dash_cooldown_remaining > 0.0 or dash_time_remaining > 0.0:
 		return false
+	var cost: int = player.get_dash_magic_cost() if player.has_method("get_dash_magic_cost") else dash_magic_cost
+	if cost > 0 and not player.try_spend_magic(cost):
+		return false
+	if blessing_controller != null: blessing_controller.on_dash_paid(cost)
 
 	if input_direction.length_squared() > 0.001:
 		dash_direction = input_direction.normalized()
@@ -216,6 +227,9 @@ func try_dash(input_direction: Vector2, aim_direction: Vector2) -> bool:
 func take_damage(damage: int, hit_direction: Vector2 = Vector2.ZERO, damage_type: StringName = &"special") -> bool:
 	if is_downed() or revive_immunity_remaining > 0.0:
 		return false
+	if is_dash_active() and damage_type in [&"special", &"projectile", &"dash", &"slam", &"bullet"] and blessing_controller != null and blessing_controller.has_title("优雅"):
+		blessing_controller.on_skill_dodged()
+		return false
 	if player.has_meta("facility_vehicle"):
 		var vehicle: Node = player.get_meta("facility_vehicle")
 		if is_instance_valid(vehicle):
@@ -224,12 +238,12 @@ func take_damage(damage: int, hit_direction: Vector2 = Vector2.ZERO, damage_type
 			if damage_type == &"contact":
 				return false
 			return vehicle.take_damage(damage, hit_direction, damage_type)
-	damage = preload("res://Scripts/Facilities/FacilityControlEffect.gd").damage(player, damage)
 	if blessing_controller != null and blessing_controller.is_invulnerable():
 		return false
 	if damage_type == &"contact" and contact_immunity_remaining > 0.0:
 		return false
-	var modified_damage: int = int(blessing_controller.modify_incoming_damage(damage, is_heavy_charging)) if blessing_controller != null else damage
+	var vulnerable: float = preload("res://Scripts/Facilities/FacilityControlEffect.gd").get_damage_multiplier(player)
+	var modified_damage: int = int(blessing_controller.modify_incoming_damage(damage, is_heavy_charging, vulnerable)) if blessing_controller != null else roundi(damage * vulnerable)
 	var incoming_damage := maxf(float(modified_damage), 0.0)
 	var armor_reduction := bonus_armor / (bonus_armor + 100.0) if bonus_armor > 0.0 else 0.0
 	var reduced_damage := incoming_damage * (1.0 - armor_reduction) * (1.0 - total_damage_reduction)
@@ -318,10 +332,10 @@ func reset_temporary_state() -> void:
 	_update_health_label()
 
 func add_shop_move_speed_bonus(multiplier_bonus: float) -> void:
-	move_speed_multiplier *= maxf(multiplier_bonus, 0.01)
+	move_speed_multiplier += multiplier_bonus - 1.0
 
 func add_shop_attack_damage_bonus(multiplier_bonus: float) -> void:
-	attack_damage_multiplier *= maxf(multiplier_bonus, 0.01)
+	attack_damage_multiplier += multiplier_bonus - 1.0
 
 func add_shop_max_health_bonus(health_bonus: int) -> void:
 	if health_bonus <= 0:
@@ -350,24 +364,25 @@ func apply_forged_attribute(option: Dictionary) -> void:
 				current_health += int(round(fixed))
 		&"armor":
 			bonus_armor += fixed
-			total_damage_reduction = 1.0 - (1.0 - total_damage_reduction) * (1.0 - float(option.get("final_damage_reduction", 0.0)))
+			total_damage_reduction = AttributeMath.reduction(total_damage_reduction, float(option.get("final_damage_reduction", 0.0)))
 		&"health_regen":
 			bonus_health_regen += fixed
 			percent_health_regen += float(option.get("percent_health_regen", 0.0))
 		&"move_speed":
-			total_move_speed_multiplier += float(option.get("total_move_speed", 0.0)) + fixed
-		&"work_efficiency", &"cooldown_haste", &"skill_power", &"lifesteal":
+			move_speed_multiplier += fixed
+			total_move_speed_multiplier += float(option.get("total_move_speed", 0.0))
+		&"work_efficiency", &"lifesteal":
 			if attribute_id == &"lifesteal":
 				bonus_lifesteal += fixed + float(option.get("omnivamp", 0.0))
 	_update_health_label()
 
 func get_current_move_speed() -> float:
-	return move_speed_base * move_speed_multiplier * total_move_speed_multiplier * get_attack_charge_move_multiplier()
+	return AttributeMath.value(move_speed_base, 0.0, move_speed_multiplier, total_move_speed_multiplier) * get_attack_charge_move_multiplier()
 
 func get_current_attack_damage() -> int:
-	var damage: int = PlayerCombatMath.current_attack_damage(attack_damage_base, bonus_attack_damage, total_attack_multiplier, attack_damage_multiplier)
 	var multiplier: float = player.get_run_modifier_multiplier(&"attack") if is_instance_valid(player) and player.has_method("get_run_modifier_multiplier") else 1.0
-	return roundi(damage * multiplier)
+	var ordinary := AttributeMath.add([attack_damage_multiplier, multiplier, blessing_controller.get_attack_stat_multiplier() if blessing_controller != null else 1.0])
+	return maxi(roundi(AttributeMath.value(attack_damage_base, bonus_attack_damage, ordinary, total_attack_multiplier)), 1)
 
 func get_current_dash_cooldown() -> float:
 	return PlayerCombatMath.current_dash_cooldown(dash_cooldown, dash_cooldown_multiplier)
@@ -383,7 +398,7 @@ func get_dash_cooldown_remaining() -> float:
 
 func get_current_max_health() -> int:
 	var guardian_blessing: bool = blessing_controller != null and blessing_controller.has_title("守护祝福")
-	return maxi(PlayerCombatMath.current_max_health(max_health_base, bonus_max_health, total_health_multiplier, guardian_blessing) - event_max_health_penalty, 1)
+	return PlayerCombatMath.current_max_health(max_health_base, bonus_max_health - event_max_health_penalty, total_health_multiplier, guardian_blessing)
 
 func set_blessing_controller(controller: RefCounted) -> void:
 	blessing_controller = controller
@@ -394,7 +409,8 @@ func get_health_ratio() -> float:
 func heal(amount: int) -> void:
 	if is_downed():
 		return
-	current_health = mini(current_health + maxi(amount, 0), get_current_max_health())
+	var effective := roundi(maxi(amount, 0) * (blessing_controller.get_health_regen_multiplier() if blessing_controller != null else 1.0))
+	current_health = mini(current_health + effective, get_current_max_health())
 	_update_health_label()
 
 func reduce_dash_cooldown_fraction(fraction: float) -> void:
@@ -410,7 +426,8 @@ func get_heavy_charge_ratio() -> float:
 	if not is_attack_button_held:
 		return 0.0
 	var heavy_time := maxf(attack_hold_time - light_attack_release_window, 0.0)
-	return clampf(heavy_time / maxf(heavy_charge_full_duration, 0.001), 0.0, 1.0)
+	var full: float = blessing_controller.get_heavy_charge_duration(heavy_charge_full_duration) if blessing_controller != null else heavy_charge_full_duration
+	return clampf(heavy_time / maxf(full, 0.001), 0.0, 1.0)
 
 func is_heavy_charge_full() -> bool:
 	return get_heavy_charge_ratio() >= 1.0
@@ -430,17 +447,19 @@ func _apply_attack_hit(attack_shape: Dictionary, can_damage_target_across_zones:
 	var base_damage := get_current_attack_damage()
 	var attack_damage := base_damage
 	var is_heavy_attack := charge_ratio > 0.0
-	var is_full_heavy := charge_ratio >= 1.0
-	if blessing_controller != null:
-		effective_outer_radius *= blessing_controller.get_heavy_range_multiplier(is_full_heavy)
 	if is_heavy_attack:
-		attack_damage = max(1, int(round(float(base_damage) * lerpf(heavy_damage_multiplier_min, heavy_damage_multiplier_max, charge_ratio))))
+		attack_damage = max(1, int(round(float(base_damage) * lerpf(heavy_damage_multiplier_min, blessing_controller.get_heavy_damage_multiplier(heavy_damage_multiplier_max) if blessing_controller != null else heavy_damage_multiplier_max, charge_ratio))))
 	else:
 		attack_damage = max(1, int(round(float(base_damage) * light_attack_damage_multiplier)))
 	if blessing_controller != null:
 		blessing_controller.begin_player_attack(is_heavy_attack)
 
 	var successful_hits := 0
+	if is_heavy_attack and blessing_controller != null and blessing_controller.has_title("清障大锤"):
+		var map: Node = player.get_prototype_map_node()
+		if map != null:
+			for child in map.get_children():
+				if child.has_method("break_obstacles"): child.break_obstacles(player, attack_origin, aim_direction, effective_outer_radius, half_attack_angle)
 	for target in player.get_tree().get_nodes_in_group("damageables"):
 		if not target.has_method("receive_hit"):
 			continue
@@ -464,19 +483,23 @@ func _apply_attack_hit(attack_shape: Dictionary, can_damage_target_across_zones:
 			target.receive_charged_hit(target_damage, aim_direction)
 		else:
 			target.receive_hit(target_damage, aim_direction)
+		if is_heavy_attack and blessing_controller != null and blessing_controller.has_title("破甲余波"):
+			preload("res://Scripts/Progression/BlessingExposure.gd").apply(target)
 		AudioCue.play_sfx(&"hit", -5.0, 1.0 + float(successful_hits % 3) * 0.04)
 		if was_alive:
 			var was_killed: bool = bool(target.is_dead)
 			var hit_landed: bool = was_killed or (int(target.current_health) < health_before if target.is_in_group("enemies") else int(target.light_hits) > scarab_hits_before)
 			if hit_landed:
+				if blessing_controller != null: blessing_controller.on_damage_dealt()
 				preload("res://Scripts/Player/UltimateEnergyRules.gd").award(player, &"heavy_hit" if is_heavy_attack else &"light_hit")
 			if was_killed:
-				preload("res://Scripts/Player/UltimateEnergyRules.gd").award(player, &"kill")
+				if target.is_in_group("scarab_enemies") and blessing_controller != null: blessing_controller.on_unit_killed(target, 0)
+				preload("res://Scripts/Player/UltimateEnergyRules.gd").award(player, &"kill", {"enemy_type": target.get_meta("enemy_type", &"scarab" if target.is_in_group("scarab_enemies") else &"chaser")})
 		successful_hits += 1
 	if blessing_controller != null:
 		blessing_controller.end_player_attack()
 	if successful_hits > 0 and bonus_lifesteal > 0.0:
-		current_health = mini(get_current_max_health(), current_health + int(floor(float(attack_damage * successful_hits) * bonus_lifesteal)))
+		heal(int(floor(float(attack_damage * successful_hits) * bonus_lifesteal)))
 		_update_health_label()
 
 func _build_attack_shape(aim_direction: Vector2, can_damage_target_across_zones: Callable, charge_ratio: float = 0.0) -> Dictionary:
@@ -532,7 +555,7 @@ func _build_preview_attack_shape(preview_direction: Vector2, charge_ratio: float
 	}
 
 func _get_attack_hit_outer_radius(charge_ratio: float = 0.0) -> float:
-	return attack_outer_radius * (1.0 + maxf(charge_ratio, 0.0) * 0.18)
+	return attack_outer_radius * (1.0 + maxf(charge_ratio, 0.0) * 0.18) * (blessing_controller.get_heavy_range_multiplier(charge_ratio) if blessing_controller != null else 1.0)
 
 func _get_auto_aim_direction(fallback_direction: Vector2, can_damage_target_across_zones: Callable, charge_ratio: float = 0.0) -> Vector2:
 	var attack_origin: Vector2 = player.global_position + attack_origin_offset

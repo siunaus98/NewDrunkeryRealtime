@@ -69,7 +69,15 @@ static func is_collecting(player: Node) -> bool:
 	return player != null and player.has_method("get_held_item_id") and player.get_held_item_id() == Items.PLATE_ID
 
 static func payload_from(player: Node) -> Dictionary:
-	return player.get_held_item_payload() if player.has_method("get_held_item_payload") else {}
+	var result: Dictionary = player.get_held_item_payload() if player.has_method("get_held_item_payload") else {}
+	# Player deposits assign delivery ownership; machine-to-machine transports
+	# simply preserve the payload. Picking up and placing again changes owner.
+	if player.is_in_group("player"):
+		result["serving_player_id"] = player.get_instance_id()
+	return result
+
+static func dirty_plate_count(payload: Dictionary) -> int:
+	return maxi(int(payload.get("dirty_plate_count", 1)), 1)
 
 static func seasoning(item_id: StringName, state: StringName, metadata: Dictionary = {}) -> Dictionary:
 	var result: Dictionary = metadata.duplicate(true)

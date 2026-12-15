@@ -149,7 +149,7 @@ func run() -> void:
 	select_option(&"sell")
 	check(sink.event_plate_bonus == 0 and sink.clean_plates == sink.STARTING_PLATES, "Selling removes exactly one plate")
 	select_option(&"done")
-	check(is_equal_approx(flow.progression_state.events.wash_speed, 1.0), "Opposite cleaning trades multiply consistently")
+	check(is_equal_approx(flow.progression_state.events.wash_speed, 1.05), "Cleaning modifiers add: -20% and +25% produce +5%")
 
 	stage_event(&"engraver", 4)
 	flow.progression_state.gold = 1000
@@ -179,6 +179,9 @@ func run() -> void:
 	check(Items.get_item_category(target) == Items.get_item_category(new_dish), "Replacement retains the dish category")
 	flow.menu_dish_select_controller.focused_column = 0
 	flow.menu_dish_select_controller.offer_selection_index = 0
+	flow.menu_dish_select_controller.handle_primary_action()
+	if flow.menu_dish_select_controller.needs_replacement:
+		flow.menu_dish_select_controller.handle_primary_action()
 	flow.menu_dish_select_controller.last_confirm_frame = -1
 	flow._confirm_selected_menu_dish()
 	check(flow.progression_state.has_menu_dish(new_dish) and not flow.progression_state.has_menu_dish(target), "Paid selection replaces the specified dish without adding a slot")

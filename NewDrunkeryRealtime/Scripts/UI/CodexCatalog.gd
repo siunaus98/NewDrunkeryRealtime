@@ -10,8 +10,8 @@ const BASIC_FACILITIES: Array[Dictionary] = [
 	{"id": &"roast_station", "name": "烤台", "cost": 30, "detail": "自动烤制食材，经过全熟后继续加热会焦糊。", "texture": "res://ArtResource/Cooker/roast_station.svg"},
 	{"id": &"grind_station", "name": "研磨台", "cost": 28, "detail": "将食材研磨为4份小料。", "texture": "res://ArtResource/Cooker/grind_station.svg"},
 	{"id": &"prep_table", "name": "备料桌", "cost": 10, "detail": "存放食材、小料盒与盘子，增加料理区的备料空间。", "texture": "res://ArtResource/Restaurant/prep_table.svg"},
-	{"id": &"conveyor", "name": "履带", "cost": 14, "detail": "占地两格，沿固定方向运输物品与玩家。", "texture": "res://ArtResource/Facilities/conveyor.svg"},
-	{"id": &"lamp", "name": "明光灯", "cost": 16, "detail": "范围内加工、酿造、净化与培养效率+22%，并加速履带与摇摇车。", "texture": "res://ArtResource/Facilities/lamp.svg"}
+	{"id": &"conveyor", "name": "履带", "cost": 30, "detail": "沿箭头运输物品与玩家，可转接履带。购买自动交互强化后，出口可向合法设施投料或给对应客人上菜。", "texture": "res://ArtResource/Facilities/conveyor.svg"},
+	{"id": &"lamp", "name": "明光灯", "cost": 80, "detail": "范围内设施加工效率+25%；购买强化后，范围可扩大或加速效果提高至50%。", "texture": "res://ArtResource/Facilities/lamp.svg"}
 ]
 
 static func get_dish_subcategories() -> Array[Dictionary]:
@@ -19,7 +19,8 @@ static func get_dish_subcategories() -> Array[Dictionary]:
 		{"id": &"drink", "name": "酒水"},
 		{"id": &"small_plate", "name": "小菜"},
 		{"id": &"main_dish", "name": "主菜"},
-		{"id": &"dessert", "name": "甜品"}
+		{"id": &"dessert", "name": "甜品"},
+		{"id": &"boss", "name": "BOSS料理"}
 	]
 
 static func get_purchasable_facility_entries() -> Array[Dictionary]:
@@ -72,17 +73,17 @@ static func get_ingredient_entries() -> Array[Dictionary]:
 static func get_battle_zone_entries() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = [
 		{"id": &"near", "name": "近门旱地", "enemies": "沙原禽、疾风沙兔", "texture": null},
-		{"id": &"left", "name": "西侧花冠区", "enemies": "脆芽甲虫、莳萝沙甲", "texture": null},
-		{"id": &"right", "name": "东侧砂谷区", "enemies": "红鬃岩羊、沙漠战驼", "texture": null},
-		{"id": &"top", "name": "顶部沙丘区", "enemies": "日轮沙蛾、砂冠守卫、裂根兽", "texture": null}
+		{"id": &"left", "name": "西侧花冠区", "enemies": "脆芽甲虫、莳萝沙甲、砂冠守卫", "texture": null},
+		{"id": &"right", "name": "东侧砂谷区", "enemies": "红鬃岩羊、沙漠战驼、日轮沙蛾、裂根兽", "texture": null},
+		{"id": &"top", "name": "顶部沙丘区", "enemies": "当日 BOSS", "texture": null}
 	]
 	for entry: Dictionary in entries:
 		var region := StringName(entry.id)
 		var feature: String = {
 			&"near": "距离料理区最近，开局三种酒水及禽肉、兔肉料理均可在这里取材。",
-			&"left": "第3天起菜单引入白菜、莳萝和砂冠花，以菜卷、花材和草本调味为主。",
-			&"right": "第5天起菜单引入羊肉、驼肉、沙薯和太阳籽，偏重厚肉与烤拼。",
-			&"top": "可补充太阳籽、砂冠花和沙薯；探索不设日期限制。"
+			&"left": "采集可找到白菜、砂冠花和莳萝。砂冠守卫会加入此区战斗。",
+			&"right": "采集可找到沙薯和太阳籽。日轮沙蛾与裂根兽会加入此区战斗。",
+			&"top": "BOSS 日的特殊战斗区域。"
 		}.get(region, "")
 		entry.body = "常驻敌人：%s\n战斗掉落：%s\n采集食材：%s\n特点：%s" % [entry.enemies, IngredientSourceDefs.format_item_list(IngredientSourceDefs.get_enemy_drop_items(region)), IngredientSourceDefs.format_item_list(IngredientSourceDefs.get_forage_items(region)), feature]
 		if region != &"top":
@@ -93,15 +94,29 @@ static func get_dish_entries(category: StringName = &"") -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	for dish_id in TestItemDefs.get_all_dish_ids():
 		var dish_category := TestItemDefs.get_item_category(dish_id)
-		if category != &"" and dish_category != category:
+		var is_boss := TestItemDefs.is_boss_dish(dish_id)
+		if category == &"boss":
+			if not is_boss:
+				continue
+		elif is_boss and category != &"":
+			continue
+		elif category != &"" and dish_category != category:
 			continue
 		entries.append(_build_dish_entry(dish_id))
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var stage_a := IngredientSourceDefs.get_dish_stage(a.id)
-		var stage_b := IngredientSourceDefs.get_dish_stage(b.id)
+		var boss_a := TestItemDefs.is_boss_dish(a.id)
+		var boss_b := TestItemDefs.is_boss_dish(b.id)
+		if boss_a != boss_b:
+			return not boss_a
+		var stage_a := TestItemDefs.get_dish_difficulty(a.id)
+		var stage_b := TestItemDefs.get_dish_difficulty(b.id)
 		if stage_a != stage_b:
 			return stage_a < stage_b
-		return TestItemDefs.get_dish_difficulty(a.id) < TestItemDefs.get_dish_difficulty(b.id)
+		var source_a := IngredientSourceDefs.get_dish_stage(a.id)
+		var source_b := IngredientSourceDefs.get_dish_stage(b.id)
+		if source_a != source_b:
+			return source_a < source_b
+		return String(a.name) < String(b.name)
 	)
 	return entries
 
@@ -112,6 +127,8 @@ static func _build_dish_entry(dish_id: StringName) -> Dictionary:
 		"id": dish_id,
 		"name": TestItemDefs.get_item_display_name(dish_id),
 		"category": TestItemDefs.get_item_category(dish_id),
+		"base_gold": TestItemDefs.get_dish_gold_reward(dish_id),
+		"base_xp": TestItemDefs.get_dish_xp_reward(dish_id),
 		"body": "等级：%s\n原料阶段：%s\n备菜：%s\n配方：%s\n说明：%s" % [
 			tier,
 			IngredientSourceDefs.get_dish_source_text(dish_id),
@@ -124,6 +141,8 @@ static func _build_dish_entry(dish_id: StringName) -> Dictionary:
 	}
 
 static func _get_tier(dish_id: StringName) -> String:
+	if TestItemDefs.is_boss_dish(dish_id):
+		return "BOSS"
 	if TestItemDefs.is_barrel_drink(dish_id):
 		return "初级"
 	match TestItemDefs.get_dish_difficulty(dish_id):

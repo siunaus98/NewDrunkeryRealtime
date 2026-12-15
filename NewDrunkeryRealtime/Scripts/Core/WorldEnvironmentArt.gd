@@ -152,6 +152,7 @@ func _is_meat_item_for_environment(item_id: StringName) -> bool:
 
 func _draw() -> void:
 	for item in environment_decorations:
+		if bool(item.get("destroyed", false)): continue
 		var center: Vector2 = to_local(item.get("position", Vector2.ZERO))
 		var radius := float(item.get("radius", 12.0))
 		match StringName(item.get("kind", &"")):
@@ -177,6 +178,30 @@ func _draw() -> void:
 				draw_line(center + Vector2(-2, 0), center + Vector2(-11, -19), Color("8b6a51"), 5.0, true)
 			&"pebble":
 				draw_circle(center, radius * .55, Color("a99578"))
+
+func break_obstacles(actor: Node2D, origin: Vector2, direction: Vector2, radius: float, half_angle: float) -> int:
+	var broken := 0
+	for index in range(environment_decorations.size()):
+		var item: Dictionary = environment_decorations[index]
+		if not bool(item.get("solid", false)) or bool(item.get("destroyed", false)): continue
+		var point: Vector2 = item.position
+		var offset := point - origin
+		if offset.length() > radius + float(item.radius) or absf(direction.angle_to(offset)) > half_angle: continue
+		var region: StringName = map.get_battle_region_for_point(point)
+		if region == &"": continue
+		item["solid"] = false
+		item["destroyed"] = true
+		var body := environment_collider_root.get_node_or_null("EnvironmentObstacle_%02d" % index)
+		if body != null:
+			body.collision_layer = 0
+			body.queue_free()
+		var ingredients := IngredientSourceDefs.get_forage_items(region)
+		if not ingredients.is_empty():
+			var refs := preload("res://Scripts/Core/LevelRefs.gd").find_from(actor)
+			if refs != null: refs.get_storage_manager().add_stock(ingredients[rng.randi_range(0, ingredients.size() - 1)], 1)
+		broken += 1
+	if broken > 0: queue_redraw()
+	return broken
 
 func _paint_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
 	draw_colored_polygon(_ellipse_points(center, radii), color)

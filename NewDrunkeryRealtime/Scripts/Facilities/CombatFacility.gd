@@ -26,13 +26,14 @@ func _process(delta: float) -> void:
 	cooldown = maxf(cooldown - delta * efficiency(), 0)
 	if cooldown > 0:
 		return
-	cooldown = 2.5
+	cooldown = 2.5 / (1.5 if Upgrades.has(self, &"ballista_speed") else 1.0)
 	var bolt: Node2D = preload("res://Scripts/Facilities/BallistaBolt.gd").new()
 	bolt.direction = direction
+	bolt.damage = 150 * (2 if Upgrades.has(self, &"ballista_damage") else 1)
 	bolt.ignored.append(get_rid())
 	get_parent().add_child(bolt)
 	bolt.global_position = global_position + direction * 70
 	AudioCue.at(self, &"enemy_shoot", -6.0)
 
 func get_interaction_button_prompt(_player: Node) -> String:
-	return "J 取一次性捕兽夹 / 手持K放置 / K 搬起" if facility_type == &"trap_rack" else "固定方向自动射击 / K 搬起 / L 转向"
+	return "J 取夹 / K 搬起" if facility_type == &"trap_rack" else "K 搬起"

@@ -17,7 +17,9 @@ func setup(parent: Node2D, config: Dictionary) -> void:
 	station_bar.size = config.station_progress_size
 	station_bar.background_color = config.station_progress_background_color
 	station_bar.border_color = config.station_progress_border_color
-	station_bar.border_width = 3.0
+	# Cookers render at 0.17 scale: 24 local pixels give a readable ~4 px
+	# world-space casing, including when the player leaves the roast running.
+	station_bar.border_width = 24.0
 	station_bar.stage_separator_color = config.stage_separator_color
 	normal_fill = config.station_progress_fill_color
 	overcook_fill = config.station_overcook_fill_color

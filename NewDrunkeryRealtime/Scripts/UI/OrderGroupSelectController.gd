@@ -61,7 +61,7 @@ func prepare_for_open() -> void:
 	if overlay_body_label != null:
 		overlay_body_label.text = "难度越高，额外收益越高。额外难题只作用于本日；BOSS 日难度固定。"
 	if overlay_hint_label != null:
-		overlay_hint_label.text = "左右切换（自动滚动），鼠标滚轮/底部滚动条查看全部方案，点击或 Space 开始营业；L 返回菜单，K 返回夜间。"
+		overlay_hint_label.text = preload("res://Scripts/Input/GameKeys.gd").text("Space 开始 · K 返回 · L 菜单")
 	refresh_cards()
 
 func move_selection(direction: int) -> void:
@@ -129,9 +129,8 @@ func refresh_cards() -> void:
 		blessing_cards_root.visible = true
 		blessing_cards_root.add_theme_constant_override("separation", 28)
 
-	var visible_card_count: int = mini(order_groups.size(), blessing_card_panels.size())
-	var card_width: float = 480.0 if visible_card_count >= 3 else 680.0
-	var card_height: float = 540.0 if visible_card_count >= 3 else 560.0
+	var card_width: float = 480.0
+	var card_height: float = 540.0
 
 	for i in range(blessing_card_panels.size()):
 		var panel: Panel = blessing_card_panels[i]
@@ -139,6 +138,8 @@ func refresh_cards() -> void:
 			child.queue_free()
 		panel.visible = i < order_groups.size()
 		panel.custom_minimum_size = Vector2(card_width, card_height)
+		panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 		var card_data: Dictionary = order_groups[i] if i < order_groups.size() else {}
 		var is_hovered: bool = i == hovered_group_index

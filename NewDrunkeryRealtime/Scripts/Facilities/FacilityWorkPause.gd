@@ -109,7 +109,7 @@ func process_hold_interaction(player: Node, delta: float) -> bool:
 	if repair_progress <= 0 and player.consume_instant_work(&"repair"):
 		repair_progress = repair_duration()
 	else:
-		repair_progress += maxf(delta, 0) * player.get_work_progress_multiplier() * player.get_facility_work_multiplier(get_parent()) * preload("res://Scripts/Core/SupportFacilityAuraQuery.gd").get_cook_multiplier(get_tree(), get_parent().global_position)
+		repair_progress += maxf(delta, 0) * player.get_work_progress_multiplier(&"repair", [player.get_facility_work_multiplier(get_parent()), preload("res://Scripts/Core/SupportFacilityAuraQuery.gd").get_cook_multiplier(get_tree(), get_parent().global_position)])
 	if repair_progress < repair_duration():
 		return true
 	queue_free()

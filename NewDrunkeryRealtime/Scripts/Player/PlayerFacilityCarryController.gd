@@ -11,11 +11,17 @@ var player: Node2D
 var carried_facility: Node2D
 var original_position: Vector2 = Vector2.ZERO
 var original_visible: bool = true
+var original_rotation: float = 0.0
+var original_quarter_turn: int = 0
+var original_direction_state: Dictionary = {}
 var collision_states: Array[Dictionary] = []
 var placement_rect: Rect2 = Rect2()
 var placement_position: Vector2 = Vector2.ZERO
 var can_place: bool = false
 var sprite_previews: Array[Dictionary] = []
+var original_sprite_previews: Array[Dictionary] = []
+var original_footprint: Vector2i = Vector2i.ONE
+var original_fallback_data: Dictionary = {}
 
 func setup(new_player: Node2D) -> void:
 	player = new_player
@@ -67,12 +73,25 @@ func pick_up(facility: Node2D) -> bool:
 		return false
 	if facility.has_method("can_be_moved_by_player") and not facility.can_be_moved_by_player(player):
 		return false
+	preload("res://Scripts/Facilities/FacilityGeometry.gd").refresh_footprint(facility)
 	carried_facility = facility
 	facility.set_meta("facility_carrier", weakref(player))
 	original_position = facility.global_position
 	original_visible = facility.visible
+	original_rotation = facility.rotation
+	original_quarter_turn = int(facility.get_meta("facility_quarter_turn", 0))
+	original_direction_state.clear()
+	for property_name: String in ["direction", "direction_quarter_turn", "conveyor_direction"]:
+		if facility.get(property_name) != null:
+			original_direction_state[property_name] = facility.get(property_name)
 	collision_states = _disable_facility_collision(facility)
 	capture_preview(facility)
+	original_sprite_previews = sprite_previews.duplicate(true)
+	original_footprint = preload("res://Scripts/Facilities/FacilityGeometry.gd").footprint(facility)
+	original_fallback_data = facility.get_facility_preview_data().duplicate(true) if facility.has_method("get_facility_preview_data") else {}
+	if not original_fallback_data.has("body_size") and facility.get("body_size") is Vector2:
+		original_fallback_data["body_size"] = facility.get("body_size")
+	original_fallback_data["conveyor_direction"] = facility.get("conveyor_direction") if facility.get("conveyor_direction") != null else 1
 	if facility.has_method("set_facility_carried"):
 		facility.set_facility_carried(true)
 	if facility.has_method("set_pickup_drop_highlight"):
@@ -81,22 +100,38 @@ func pick_up(facility: Node2D) -> bool:
 	refresh_placement()
 	preview_changed.emit()
 	AudioCue.at(player, &"pickup", -5.0)
+	_record_tutorial_action(facility, &"pickup")
 	return true
 
 func try_place(rearrange_allowed: bool) -> Node2D:
 	tick(rearrange_allowed)
 	if not is_carrying() or not can_place:
 		return null
+	# Reject a trapping drop only when there is nowhere safe to relocate the
+	# player. Do this before restoring the fixture's blocking collision.
+	if player.has_method("_find_safe_player_position_after_facility_place") and not player._has_facility_escape_space(player.global_position, carried_facility, placement_position):
+		if player._find_safe_player_position_after_facility_place(carried_facility, placement_position) == Vector2.INF:
+			return null
 	# tick() revalidates against current geometry immediately before commit.
 	var placed := carried_facility
 	_finish_carry(placement_position)
+	_record_tutorial_action(placed, &"place")
 	AudioCue.at(player, &"drop", -3.0)
 	return placed
 
 func cancel_carry() -> void:
+	if is_carrying():
+		carried_facility.rotation = original_rotation
+		carried_facility.set_meta("facility_quarter_turn", original_quarter_turn)
+		for property_name: String in original_direction_state:
+			carried_facility.set(property_name, original_direction_state[property_name])
+		if carried_facility.has_method("refresh_direction_art"): carried_facility.refresh_direction_art()
+		if carried_facility.has_method("_refresh_art"): carried_facility._refresh_art()
+		if carried_facility.has_method("_apply_shape"): carried_facility._apply_shape()
 	_finish_carry(original_position)
 
 func _finish_carry(position: Vector2) -> void:
+	var placed: Node2D = carried_facility
 	if is_carrying():
 		carried_facility.remove_meta("facility_carrier")
 		if carried_facility.has_method("set_facility_carried"):
@@ -104,12 +139,20 @@ func _finish_carry(position: Vector2) -> void:
 		carried_facility.global_position = position
 		carried_facility.visible = original_visible
 	_restore_collision_states()
+	if is_instance_valid(placed):
+		preload("res://Scripts/Facilities/FacilityGeometry.gd").refresh_footprint(placed)
+		if player.has_method("eject_from_facility_if_needed"):
+			player.eject_from_facility_if_needed(placed)
 	_clear_carry()
 
 func _clear_carry() -> void:
 	carried_facility = null
 	original_position = Vector2.ZERO
 	original_visible = true
+	original_direction_state.clear()
+	original_sprite_previews.clear()
+	original_footprint = Vector2i.ONE
+	original_fallback_data.clear()
 	collision_states.clear()
 	placement_rect = Rect2()
 	placement_position = Vector2.ZERO
@@ -118,14 +161,22 @@ func _clear_carry() -> void:
 	preview_changed.emit()
 
 func rotate_carried_facility() -> bool:
-	if not is_carrying() or not carried_facility.has_method("rotate_carried_facility"):
+	if not is_carrying():
 		return false
+	if not preload("res://Scripts/Facilities/FacilityGeometry.gd").rotate_facility(carried_facility):
+		return false
+	preload("res://Scripts/Facilities/FacilityGeometry.gd").refresh_footprint(carried_facility)
 	AudioCue.at(player, &"ui_tab", -5.0)
-	carried_facility.rotate_carried_facility()
 	capture_preview(carried_facility)
 	refresh_placement()
 	preview_changed.emit()
+	_record_tutorial_action(carried_facility, &"rotate")
 	return true
+
+func _record_tutorial_action(facility: Node, action: StringName) -> void:
+	var tutorial: Node = player.get_parent().get_node_or_null("TutorialController")
+	if tutorial != null and tutorial.has_method("record_facility_action"):
+		tutorial.record_facility_action(facility, action)
 
 func capture_preview(facility: Node2D) -> void:
 	clear_preview()
@@ -166,6 +217,15 @@ func _restore_collision_states() -> void:
 func get_sprite_previews() -> Array[Dictionary]:
 	return sprite_previews
 
+func get_original_sprite_previews() -> Array[Dictionary]:
+	return original_sprite_previews
+
+func get_original_footprint() -> Vector2i:
+	return original_footprint
+
+func get_original_fallback_data() -> Dictionary:
+	return original_fallback_data
+
 func _capture_facility_sprite_previews(node: Node, facility_origin: Vector2) -> void:
 	if node is Sprite2D:
 		var sprite_node := node as Sprite2D
@@ -174,12 +234,18 @@ func _capture_facility_sprite_previews(node: Node, facility_origin: Vector2) -> 
 			if source_size.x > 0.0 and source_size.y > 0.0:
 				var silhouette_texture: Texture2D = _create_facility_silhouette_texture(sprite_node.texture, sprite_node.region_enabled, sprite_node.region_rect)
 				var uses_silhouette: bool = silhouette_texture != null
+				var relative_transform := sprite_node.global_transform
+				relative_transform.origin -= facility_origin
 				sprite_previews.append({
+					"transform": relative_transform,
+					"draw_rect": sprite_node.get_rect(),
+					"centered": sprite_node.centered,
 					"texture": sprite_node.texture,
 					"silhouette_texture": silhouette_texture,
 					"relative_position": sprite_node.global_position - facility_origin,
 					"offset": sprite_node.offset,
 					"scale": sprite_node.global_scale,
+					"rotation": sprite_node.global_rotation,
 					"source_size": source_size,
 					"region_enabled": sprite_node.region_enabled,
 					"region_rect": sprite_node.region_rect,

@@ -38,8 +38,7 @@ extends Node
 	NodePath("../TestServingCounter2"),
 	NodePath("../TestServingCounter3"),
 	NodePath("../TestServingCounter4"),
-	NodePath("../TestServingCounter5"),
-	NodePath("../TestServingCounter6")
+	NodePath("../TestServingCounter5")
 ]
 
 func get_scene_root() -> Node:

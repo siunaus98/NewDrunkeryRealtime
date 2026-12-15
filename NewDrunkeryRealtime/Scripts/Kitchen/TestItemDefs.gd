@@ -62,6 +62,7 @@ const DISH_GOLDEN_BAKED_CAKE_ID: StringName = &"dish_golden_baked_cake"
 const DISH_STONEFLOWER_FROZEN_ID: StringName = &"dish_stoneflower_frozen"
 const DISH_ROYAL_ROAST_PLATE_ID: StringName = &"dish_royal_roast_plate"
 const DISH_STONEFLOWER_COLD_PLATE_ID: StringName = &"dish_stoneflower_cold_plate"
+const DISH_DILL_WINE_CUP_ID: StringName = &"dish_dill_wine_cup"
 const DISH_QINGMEI_SEARED_CUP_ID: StringName = &"dish_qingmei_seared_cup"
 const DISH_SPICED_LAMB_ID: StringName = &"dish_spiced_lamb"
 const DISH_CAMEL_DOUBLE_ROAST_ID: StringName = &"dish_camel_double_roast"
@@ -142,16 +143,16 @@ const DISH_IDS: Array[StringName] = [
 	DRINK_OASIS_WINE_ID, DRINK_GOLD_ALE_ID, DRINK_QINGMEI_WINE_ID,
 	DISH_CRISP_PLATE_ID, DISH_SAND_POTATO_PLATE_ID, DISH_GOLDEN_FLATBREAD_ID,
 	DISH_RED_ROLL_ID, DISH_WHITE_PLATE_ID, DISH_SAND_POTATO_CUTLET_ID,
-	DISH_FOWL_SAND_ROLL_ID, DISH_RED_DOUBLE_ROAST_ID, DISH_GOLDEN_FOWL_CAKE_ID,
+	DISH_RED_DOUBLE_ROAST_ID, DISH_GOLDEN_FOWL_CAKE_ID,
 	DRINK_QINGMEI_LIGHT_FERMENT_ID, DRINK_DOUBLE_FERMENT_ID,
 	DRINK_STONEFLOWER_HONEY_ID, DRINK_SUNWHEEL_INFUSION_ID,
 	DISH_DRYFROST_ROLL_ID, DISH_SUNSEED_CRISP_ID, DISH_DILL_SAND_POTATO_CUP_ID,
 	DISH_QINGMEI_LEAF_SHARD_ID, DISH_STONEFLOWER_BAKED_CUP_ID, DISH_HARE_SKEWER_ID,
 	DISH_FOWL_POT_ID, DISH_OASIS_HOTPOT_ID, DISH_DILL_FOWL_POT_ID,
-	DISH_DRYFROST_MEAT_WRAP_ID, DISH_CAMEL_THIN_ROAST_ID, DISH_QINGMEI_SWEET_BOWL_ID,
+	DISH_CAMEL_THIN_ROAST_ID, DISH_QINGMEI_SWEET_BOWL_ID,
 	DISH_GOLDEN_BAKED_CAKE_ID, DISH_STONEFLOWER_FROZEN_ID, DRINK_ROYAL_AGED_ID,
 	DRINK_MOON_DEW_ID, DRINK_SCORCH_DOUBLE_FERMENT_ID, DISH_ROYAL_ROAST_PLATE_ID,
-	DISH_STONEFLOWER_COLD_PLATE_ID, DISH_QINGMEI_SEARED_CUP_ID, DISH_SPICED_LAMB_ID,
+	DISH_STONEFLOWER_COLD_PLATE_ID, DISH_QINGMEI_SEARED_CUP_ID, DISH_DILL_WINE_CUP_ID, DISH_SPICED_LAMB_ID,
 	DISH_CAMEL_DOUBLE_ROAST_ID, DISH_ROYAL_HEAT_PLATE_ID, DISH_WINE_PLATTER_ID,
 	DISH_SUNRISE_BANQUET_ID, DISH_STONEFLOWER_HONEY_FEAST_ID,
 	DISH_SANDWORM_ROYAL_HEAT_PLATE_ID, DISH_SCORPION_SUNPLATE_ID, DISH_VULTURE_FEATHER_FEAST_ID, DISH_MONITOR_ROYAL_BANQUET_ID
@@ -173,6 +174,7 @@ const BARREL_INPUTS := {
 }
 
 const ITEM_DISPLAY_NAMES := {
+	DISH_DILL_WINE_CUP_ID: "莳萝酒香盏",
 	PLATE_ID: "运输盘", DIRTY_PLATE_ID: "脏盘子", SEASONING_BOX_ID: "小料盒",
 	TRASH_ID: "垃圾",
 	MEAT_RED_ID: "红鬃羊肉", MEAT_WHITE_ID: "沙原禽肉", SHRIMP_ID: "沙兔肉",
@@ -183,19 +185,19 @@ const ITEM_DISPLAY_NAMES := {
 	MONITOR_TENDERLOIN_ID: "巨蜥珍脊", DISH_MONITOR_ROYAL_BANQUET_ID: "沙宴珍脊盛筵",
 	DRINK_OASIS_WINE_ID: "绿洲葡酒", DRINK_GOLD_ALE_ID: "砂金麦酒",
 	DRINK_QINGMEI_WINE_ID: "晴梅淡酿", DRINK_QINGMEI_LIGHT_FERMENT_ID: "晴梅轻酿",
-	DRINK_DOUBLE_FERMENT_ID: "双酿酒", DRINK_STONEFLOWER_HONEY_ID: "砂冠花蜜酒",
-	DRINK_SUNWHEEL_INFUSION_ID: "梅露莳萝酿", DRINK_ROYAL_AGED_ID: "王庭陈酿",
+	DRINK_DOUBLE_FERMENT_ID: "绿洲麦酿", DRINK_STONEFLOWER_HONEY_ID: "砂冠花蜜酒",
+	DRINK_SUNWHEEL_INFUSION_ID: "绿洲莳萝酿", DRINK_ROYAL_AGED_ID: "王庭陈酿",
 	DRINK_MOON_DEW_ID: "月露特酿", DRINK_SCORCH_DOUBLE_FERMENT_ID: "烈阳双酿",
 	DISH_CRISP_PLATE_ID: "脆芽冷盘", DISH_SAND_POTATO_PLATE_ID: "晴梅冷盘",
-	DISH_GOLDEN_FLATBREAD_ID: "砂金小饼", DISH_RED_ROLL_ID: "红鬃芽卷",
-	DISH_WHITE_PLATE_ID: "禽肉芽盘", DISH_SAND_POTATO_CUTLET_ID: "沙薯羊排",
+	DISH_GOLDEN_FLATBREAD_ID: "砂金小饼", DISH_RED_ROLL_ID: "沙兔芽卷",
+	DISH_WHITE_PLATE_ID: "禽肉芽盘", DISH_SAND_POTATO_CUTLET_ID: "麦香禽排",
 	DISH_FOWL_SAND_ROLL_ID: "禽肉脆芽卷", DISH_RED_DOUBLE_ROAST_ID: "沙兔双烤",
-	DISH_GOLDEN_FOWL_CAKE_ID: "砂金禽饼", DISH_QINGMEI_LEAF_SHARD_ID: "梅香芽片",
-	DISH_DRYFROST_ROLL_ID: "旱霜菜卷", DISH_SUNSEED_CRISP_ID: "太阳籽脆片",
+	DISH_GOLDEN_FOWL_CAKE_ID: "麦酒烤禽", DISH_QINGMEI_LEAF_SHARD_ID: "梅香芽片",
+	DISH_DRYFROST_ROLL_ID: "脆芽梅卷", DISH_SUNSEED_CRISP_ID: "花香脆片",
 	DISH_DILL_SAND_POTATO_CUP_ID: "莳萝菜盏", DISH_STONEFLOWER_BAKED_CUP_ID: "砂冠花烤盅",
 	DISH_HARE_SKEWER_ID: "沙兔串", DISH_FOWL_POT_ID: "沙原禽锅",
 	DISH_OASIS_HOTPOT_ID: "绿洲香锅", DISH_DILL_FOWL_POT_ID: "莳萝禽锅",
-	DISH_DRYFROST_MEAT_WRAP_ID: "旱霜包肉", DISH_CAMEL_THIN_ROAST_ID: "驼肉薄烤",
+	DISH_DRYFROST_MEAT_WRAP_ID: "旱霜包肉", DISH_CAMEL_THIN_ROAST_ID: "禽兔薄烤",
 	DISH_QINGMEI_SWEET_BOWL_ID: "晴梅甜羹", DISH_GOLDEN_BAKED_CAKE_ID: "砂金烤饼",
 	DISH_STONEFLOWER_FROZEN_ID: "砂冠花酿冻", DISH_ROYAL_ROAST_PLATE_ID: "王庭烤拼",
 	DISH_STONEFLOWER_COLD_PLATE_ID: "砂冠花冷拼", DISH_QINGMEI_SEARED_CUP_ID: "晴梅炙盏",
@@ -207,7 +209,7 @@ const ITEM_DISPLAY_NAMES := {
 
 const ITEM_DESCRIPTIONS := {
 	TRASH_ID: "组合失败后留下的废料，不能用于料理或上菜。",
-	MEAT_RED_ID: "右区红鬃岩羊的红肉，第5天起用于羊肉卷与香料烤羊。",
+	MEAT_RED_ID: "右区红鬃岩羊的红肉，第5天起用于香料烤羊与酒香拼盘。",
 	MEAT_WHITE_ID: "中区沙原禽的白肉，开局用于禽肉芽盘，随后制作禽饼与禽锅。",
 	SHRIMP_ID: "中区疾风沙兔的紧实肉，适合双烤与肉串。",
 	CAMEL_MEAT_ID: "高级肉类，高价值但更考验火候排程。",
@@ -226,55 +228,57 @@ const ITEM_DESCRIPTIONS := {
 }
 
 const DISH_DESCRIPTIONS := {
+	DISH_DILL_WINE_CUP_ID: "葡酒浸润花材与白菜，点缀莳萝细粉的清香小盏。",
 	DRINK_OASIS_WINE_ID: "脆脆芽酿成的清爽绿酒，三种开局基础酒之一。",
 	DRINK_GOLD_ALE_ID: "碎金子酿成的金色麦酒，原料可在中区采集。",
 	DRINK_QINGMEI_WINE_ID: "晴天梅酿成的果酒，原料可在中区采集。",
-	DRINK_QINGMEI_LIGHT_FERMENT_ID: "以晴梅淡酿加入炙梅与梅粉，延伸中区果香酒线。",
-	DRINK_DOUBLE_FERMENT_ID: "绿洲葡酒与砂金麦酒合酿，加入烤麦增添谷香。",
-	DRINK_STONEFLOWER_HONEY_ID: "两种基础酒调入砂冠花粉，是左区花材的入门酒。",
-	DRINK_SUNWHEEL_INFUSION_ID: "炙梅与莳萝调入绿洲葡酒，带有左区草本尾韵。",
-	DRINK_ROYAL_AGED_ID: "双酒底配烤梅与烤花，适合提前规划的花果陈酿。",
-	DRINK_MOON_DEW_ID: "晴梅与绿洲双酒底，加入烤花和花粉调出月露香气。",
-	DRINK_SCORCH_DOUBLE_FERMENT_ID: "双酒底加入烤太阳籽与籽粉，展现右区油香。",
+	DRINK_QINGMEI_LIGHT_FERMENT_ID: "晴梅淡酿加入炙梅，果香更显浓郁。",
+	DRINK_DOUBLE_FERMENT_ID: "绿洲葡酒融入烤麦，清爽中带着谷香。",
+	DRINK_STONEFLOWER_HONEY_ID: "麦酒调入砂冠花粉，花香柔和细腻。",
+	DRINK_SUNWHEEL_INFUSION_ID: "绿洲葡酒加入莳萝粉，带着清新的草本余味。",
+	DRINK_ROYAL_AGED_ID: "绿洲与晴梅双酒底，融入烤花的醇厚香气。",
+	DRINK_MOON_DEW_ID: "晴梅酒调入烤花与麦粉，花果香柔和绵长。",
+	DRINK_SCORCH_DOUBLE_FERMENT_ID: "绿洲与麦酒双酒底，融入烤太阳籽的浓香。",
 	DISH_CRISP_PLATE_ID: "两份切芽组成的清爽小菜，开局即可就近取材。",
 	DISH_SAND_POTATO_PLATE_ID: "两份切梅叠成清凉果盘，适合提前备菜。",
 	DISH_GOLDEN_FLATBREAD_ID: "两份全熟烤麦压成金色小饼，与基础麦酒共用原料。",
-	DISH_RED_ROLL_ID: "切羊肉包入脆芽，作为右区羊肉的入门菜。",
+	DISH_RED_ROLL_ID: "切兔肉裹入脆芽，清爽肉香都能在中区取得。",
 	DISH_WHITE_PLATE_ID: "切禽肉铺在脆芽上，开局主菜可完全在中区取材。",
-	DISH_SAND_POTATO_CUTLET_ID: "切羊肉与沙薯组合，集中使用右区原料。",
+	DISH_SAND_POTATO_CUTLET_ID: "切禽肉搭配碎金子，做成带有谷香的入门禽排。",
 	DISH_FOWL_SAND_ROLL_ID: "双份切禽肉包入脆芽，保留中区原料的肉卷路线。",
 	DISH_RED_DOUBLE_ROAST_ID: "双份半熟兔肉制成的厚切烤肉，来自中区沙兔。",
-	DISH_GOLDEN_FOWL_CAKE_ID: "全熟禽肉与烤麦叠成夹心饼，中区即可备齐。",
-	DISH_QINGMEI_LEAF_SHARD_ID: "脆芽配炙梅和梅粉，是中区果香小菜。",
-	DISH_DRYFROST_ROLL_ID: "左区旱霜白菜与脆芽卷成层叠菜卷。",
-	DISH_SUNSEED_CRISP_ID: "烤太阳籽配脆芽制成油香脆片，原料延伸至右区。",
-	DISH_DILL_SAND_POTATO_CUP_ID: "切白菜盛入菜盏，撒上莳萝细粉，突出左区草本风味。",
-	DISH_STONEFLOWER_BAKED_CUP_ID: "砂冠花、白菜与烤梅组合的花香小菜。",
-	DISH_HARE_SKEWER_ID: "双份微生或半熟兔肉配切芽，练习中区肉类火候。",
-	DISH_FOWL_POT_ID: "全熟禽肉与切白菜组成的禽锅，衔接中区与左区。",
-	DISH_OASIS_HOTPOT_ID: "羊肉、太阳籽与白菜组成热拼，进入右区后制作。",
-	DISH_DILL_FOWL_POT_ID: "烤禽肉与烤麦加入绿洲葡酒，撒莳萝细粉增香。",
-	DISH_DRYFROST_MEAT_WRAP_ID: "全熟兔肉包入白菜，延伸左区菜卷路线。",
-	DISH_CAMEL_THIN_ROAST_ID: "驼肉与兔肉同烤，搭配切沙薯的后期主菜。",
-	DISH_QINGMEI_SWEET_BOWL_ID: "烤梅、梅细粉和麦细粉调成甜羹，原料均来自中区。",
-	DISH_GOLDEN_BAKED_CAKE_ID: "烤麦夹入梅细粉，作为中区谷物甜品。",
-	DISH_STONEFLOWER_FROZEN_ID: "砂冠花两种加工形态调入晴梅淡酿，制成花酿冻。",
-	DISH_ROYAL_ROAST_PLATE_ID: "沙薯与太阳籽双烤，撒莳萝细粉的右区烤拼。",
+	DISH_GOLDEN_FOWL_CAKE_ID: "麦酒浸润全熟烤禽肉，酒香衬托肉香。",
+	DISH_QINGMEI_LEAF_SHARD_ID: "晴梅酒调和炙梅与脆芽，酸甜清爽。",
+	DISH_DRYFROST_ROLL_ID: "切晴天梅裹入脆芽，酸甜清脆。",
+	DISH_SUNSEED_CRISP_ID: "烤砂冠花配脆芽和晴天梅，花香与果香交织。",
+	DISH_DILL_SAND_POTATO_CUP_ID: "白菜与脆芽盛入菜盏，撒上莳萝细粉。",
+	DISH_STONEFLOWER_BAKED_CUP_ID: "麦酒烤花搭配白菜，花香与谷香交织。",
+	DISH_HARE_SKEWER_ID: "烤兔肉与烤麦搭配切芽，肉香中带着麦香。",
+	DISH_FOWL_POT_ID: "全熟禽肉搭配白菜与脆芽，制成清香禽锅。",
+	DISH_OASIS_HOTPOT_ID: "绿洲葡酒调和烤兔肉与白菜，肉香清润。",
+	DISH_DILL_FOWL_POT_ID: "绿洲葡酒浸润烤禽肉，撒上莳萝细粉增香。",
+	DISH_DRYFROST_MEAT_WRAP_ID: "白菜与脆芽包裹全熟兔肉，爽脆衬托肉香。",
+	DISH_CAMEL_THIN_ROAST_ID: "禽肉与兔肉同烤，搭配切白菜，清香衬托双肉香。",
+	DISH_QINGMEI_SWEET_BOWL_ID: "晴梅酒与烤梅调入麦粉，制成细腻甜羹。",
+	DISH_GOLDEN_BAKED_CAKE_ID: "麦酒调和烤麦与梅粉，谷香果甜。",
+	DISH_STONEFLOWER_FROZEN_ID: "烤花与梅粉调入晴梅酒，制成花香酿冻。",
+	DISH_ROYAL_ROAST_PLATE_ID: "沙薯、太阳籽与麦粒同烤，撒上莳萝细粉。",
 	DISH_STONEFLOWER_COLD_PLATE_ID: "花材、白菜与脆芽配莳萝细粉，集中表现左区冷菜。",
 	DISH_QINGMEI_SEARED_CUP_ID: "炙梅与烤麦加入晴梅酒及花粉，形成谷香果盏。",
-	DISH_SPICED_LAMB_ID: "三份全熟烤羊配沙薯与莳萝，是右区羊肉大菜。",
+	DISH_SPICED_LAMB_ID: "全熟烤羊搭配沙薯、白菜与莳萝粉，香浓又清爽。",
 	DISH_CAMEL_DOUBLE_ROAST_ID: "驼肉与羊肉搭配麦酒和白菜的后期双烧。",
 	DISH_ROYAL_HEAT_PLATE_ID: "驼肉、兔肉、沙薯与白菜组成的丰盛热盘。",
 	DISH_WINE_PLATTER_ID: "羊肉浸绿洲酒，加入梅粉与太阳籽调香。",
-	DISH_SUNRISE_BANQUET_ID: "烤梅与烤麦配砂冠花细粉的花果甜宴。",
-	DISH_STONEFLOWER_HONEY_FEAST_ID: "烤花与烤梅加入花细粉，形成层叠花蜜甜点。",
-	DISH_SANDWORM_ROYAL_HEAT_PLATE_ID: "沙虫晶髓配兔肉、白菜、麦粉与花粉，以绿洲酒收香。",
-	DISH_SCORPION_SUNPLATE_ID: "蝎甲肉与禽肉双烤，配脆芽、梅粉、莳萝与麦酒。",
-	DISH_VULTURE_FEATHER_FEAST_ID: "风暴羽心与兔肉配烤麦、脆芽、晴梅酒和花粉。",
-	DISH_MONITOR_ROYAL_BANQUET_ID: "巨蜥珍脊配烤羊与沙薯，汇集三区食材的最终盛筵。"
+	DISH_SUNRISE_BANQUET_ID: "葡酒调和烤梅、烤麦与砂冠花粉，制成花果甜宴。",
+	DISH_STONEFLOWER_HONEY_FEAST_ID: "晴梅酒调和烤花、烤梅与麦粉，花蜜甜香层层展开。",
+	DISH_SANDWORM_ROYAL_HEAT_PLATE_ID: "沙虫晶髓配烤兔肉、白菜与麦粉，以绿洲酒收香。",
+	DISH_SCORPION_SUNPLATE_ID: "蝎甲肉与禽肉双烤，配白菜、莳萝细粉与麦酒。",
+	DISH_VULTURE_FEATHER_FEAST_ID: "风暴羽心配烤麦、花粉与晴天梅，以晴梅酒收香。",
+	DISH_MONITOR_ROYAL_BANQUET_ID: "巨蜥珍脊与羊肉同烤，搭配沙薯、莳萝与绿洲葡酒。"
 }
 
 const ITEM_TEXTURES := {
+	DISH_DILL_WINE_CUP_ID: preload("res://ArtResource/Generated/Dish/dish_dill_wine_cup.svg"),
 	PLATE_ID: preload("res://ArtResource/Kitchen/plate.svg"),
 	DIRTY_PLATE_ID: preload("res://ArtResource/Kitchen/dirty_plate.svg"),
 	SEASONING_BOX_ID: preload("res://ArtResource/Kitchen/seasoning_box.svg"),
@@ -344,6 +348,7 @@ const ITEM_TEXTURES := {
 }
 
 const PLATED_DISH_TEXTURES := {
+	DISH_DILL_WINE_CUP_ID: preload("res://ArtResource/Generated/DishPlated/dish_dill_wine_cup.svg"),
 	DISH_MONITOR_ROYAL_BANQUET_ID: preload("res://ArtResource/Generated/DishPlated/dish_monitor_royal_banquet.svg"),
 	&"dish_camel_double_roast": preload("res://ArtResource/Generated/DishPlated/dish_camel_double_roast.svg"),
 	&"dish_camel_thin_roast": preload("res://ArtResource/Generated/DishPlated/dish_camel_thin_roast.svg"),
@@ -411,6 +416,7 @@ const ITEM_TYPES := {
 }
 
 const ITEM_CATEGORIES := {
+	DISH_DILL_WINE_CUP_ID: &"small_plate",
 	DRINK_OASIS_WINE_ID: &"drink", DRINK_GOLD_ALE_ID: &"drink", DRINK_QINGMEI_WINE_ID: &"drink",
 	DRINK_QINGMEI_LIGHT_FERMENT_ID: &"drink", DRINK_DOUBLE_FERMENT_ID: &"drink",
 	DRINK_STONEFLOWER_HONEY_ID: &"drink", DRINK_SUNWHEEL_INFUSION_ID: &"drink",
@@ -422,10 +428,10 @@ const ITEM_CATEGORIES := {
 	DISH_ROYAL_ROAST_PLATE_ID: &"small_plate", DISH_STONEFLOWER_COLD_PLATE_ID: &"small_plate",
 	DISH_QINGMEI_SEARED_CUP_ID: &"small_plate", DISH_RED_ROLL_ID: &"main_dish",
 	DISH_WHITE_PLATE_ID: &"main_dish", DISH_SAND_POTATO_CUTLET_ID: &"main_dish",
-	DISH_FOWL_SAND_ROLL_ID: &"main_dish", DISH_RED_DOUBLE_ROAST_ID: &"main_dish",
+	DISH_RED_DOUBLE_ROAST_ID: &"main_dish",
 	DISH_GOLDEN_FOWL_CAKE_ID: &"main_dish", DISH_HARE_SKEWER_ID: &"main_dish",
 	DISH_FOWL_POT_ID: &"main_dish", DISH_OASIS_HOTPOT_ID: &"main_dish",
-	DISH_DILL_FOWL_POT_ID: &"main_dish", DISH_DRYFROST_MEAT_WRAP_ID: &"main_dish",
+	DISH_DILL_FOWL_POT_ID: &"main_dish",
 	DISH_CAMEL_THIN_ROAST_ID: &"main_dish", DISH_SPICED_LAMB_ID: &"main_dish",
 	DISH_CAMEL_DOUBLE_ROAST_ID: &"main_dish", DISH_ROYAL_HEAT_PLATE_ID: &"main_dish",
 	DISH_WINE_PLATTER_ID: &"main_dish", DISH_QINGMEI_SWEET_BOWL_ID: &"dessert",
@@ -468,46 +474,45 @@ static func get_recipes() -> Array[Dictionary]:
 		_recipe(DISH_CRISP_PLATE_ID, [_ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT, 2)], 1),
 		_recipe(DISH_SAND_POTATO_PLATE_ID, [_ingredient(EGG_ID, PROCESS_STATE_CUT, 2)], 1),
 		_recipe(DISH_GOLDEN_FLATBREAD_ID, [_ingredient(RICE_ID, PROCESS_STATE_ROAST_WELL, 2)], 1),
-		_recipe(DISH_RED_ROLL_ID, [_ingredient(MEAT_RED_ID, PROCESS_STATE_CUT), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT)], 1),
+		_recipe(DISH_RED_ROLL_ID, [_ingredient(SHRIMP_ID, PROCESS_STATE_CUT), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT)], 1),
 		_recipe(DISH_WHITE_PLATE_ID, [_ingredient(MEAT_WHITE_ID, PROCESS_STATE_CUT), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT)], 1),
-		_recipe(DISH_SAND_POTATO_CUTLET_ID, [_ingredient(MEAT_RED_ID, PROCESS_STATE_CUT), _ingredient(VEG_ROOT_ID, PROCESS_STATE_CUT)], 1),
-		_recipe(DISH_FOWL_SAND_ROLL_ID, [_ingredient(MEAT_WHITE_ID, PROCESS_STATE_CUT, 2), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT)], 1),
+		_recipe(DISH_SAND_POTATO_CUTLET_ID, [_ingredient(MEAT_WHITE_ID, PROCESS_STATE_CUT), _ingredient(RICE_ID, PROCESS_STATE_CUT)], 1),
 		_recipe(DISH_RED_DOUBLE_ROAST_ID, [_ingredient(SHRIMP_ID, PROCESS_STATE_ROAST_MEDIUM, 2)], 1),
-		_recipe(DISH_GOLDEN_FOWL_CAKE_ID, [_ingredient(MEAT_WHITE_ID, PROCESS_STATE_ROAST_WELL), _ingredient(RICE_ID, PROCESS_STATE_ROAST_WELL)], 1),
-		_recipe(DRINK_QINGMEI_LIGHT_FERMENT_ID, [_ingredient(DRINK_QINGMEI_WINE_ID, PROCESS_STATE_NONE), _ingredient(EGG_ID, PROCESS_STATE_ROAST_WELL, 1, roast_all), _ingredient(EGG_ID, PROCESS_STATE_GRIND_FINE, 1, grind_both)], 2),
-		_recipe(DRINK_DOUBLE_FERMENT_ID, [_ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE), _ingredient(DRINK_GOLD_ALE_ID, PROCESS_STATE_NONE), _ingredient(RICE_ID, PROCESS_STATE_ROAST_RARE, 1, roast_rare_medium)], 2),
-		_recipe(DRINK_STONEFLOWER_HONEY_ID, [_ingredient(DRINK_GOLD_ALE_ID, PROCESS_STATE_NONE), _ingredient(DRINK_QINGMEI_WINE_ID, PROCESS_STATE_NONE), _ingredient(TOFU_ID, PROCESS_STATE_GRIND_COARSE, 1, grind_both)], 2),
-		_recipe(DRINK_SUNWHEEL_INFUSION_ID, [_ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE), _ingredient(EGG_ID, PROCESS_STATE_ROAST_WELL, 1, roast_all), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_COARSE, 1, grind_both)], 2),
-		_recipe(DISH_DRYFROST_ROLL_ID, [_ingredient(CABBAGE_ID, PROCESS_STATE_CUT, 2), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT, 2)], 2),
-		_recipe(DISH_SUNSEED_CRISP_ID, [_ingredient(SUN_SEED_ID, PROCESS_STATE_ROAST_WELL, 2), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT, 2)], 2),
-		_recipe(DISH_DILL_SAND_POTATO_CUP_ID, [_ingredient(CABBAGE_ID, PROCESS_STATE_CUT, 3), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_FINE)], 2),
-		_recipe(DISH_QINGMEI_LEAF_SHARD_ID, [_ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT), _ingredient(EGG_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_all), _ingredient(EGG_ID, PROCESS_STATE_GRIND_COARSE, 1, grind_both)], 2),
-		_recipe(DISH_STONEFLOWER_BAKED_CUP_ID, [_ingredient(TOFU_ID, PROCESS_STATE_CUT, 2), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT), _ingredient(EGG_ID, PROCESS_STATE_ROAST_WELL)], 2),
-		_recipe(DISH_HARE_SKEWER_ID, [_ingredient(SHRIMP_ID, PROCESS_STATE_ROAST_RARE, 2, roast_rare_medium), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT)], 2),
-		_recipe(DISH_FOWL_POT_ID, [_ingredient(MEAT_WHITE_ID, PROCESS_STATE_ROAST_WELL, 2), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT, 2)], 2),
-		_recipe(DISH_OASIS_HOTPOT_ID, [_ingredient(MEAT_RED_ID, PROCESS_STATE_ROAST_RARE, 1, roast_rare_medium), _ingredient(SUN_SEED_ID, PROCESS_STATE_ROAST_RARE, 1, roast_rare_medium), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT, 1)], 2),
-		_recipe(DISH_DILL_FOWL_POT_ID, [_ingredient(MEAT_WHITE_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_medium_well), _ingredient(RICE_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_medium_well), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_FINE), _ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE)], 2),
-		_recipe(DISH_DRYFROST_MEAT_WRAP_ID, [_ingredient(SHRIMP_ID, PROCESS_STATE_ROAST_WELL, 2), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT, 2)], 2),
-		_recipe(DISH_CAMEL_THIN_ROAST_ID, [_ingredient(CAMEL_MEAT_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_medium_well), _ingredient(SHRIMP_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_medium_well), _ingredient(VEG_ROOT_ID, PROCESS_STATE_CUT)], 2),
-		_recipe(DISH_QINGMEI_SWEET_BOWL_ID, [_ingredient(EGG_ID, PROCESS_STATE_ROAST_WELL, 2), _ingredient(EGG_ID, PROCESS_STATE_GRIND_FINE), _ingredient(RICE_ID, PROCESS_STATE_GRIND_FINE)], 2),
-		_recipe(DISH_GOLDEN_BAKED_CAKE_ID, [_ingredient(RICE_ID, PROCESS_STATE_ROAST_WELL, 2), _ingredient(EGG_ID, PROCESS_STATE_GRIND_FINE, 2)], 2),
-		_recipe(DISH_STONEFLOWER_FROZEN_ID, [_ingredient(TOFU_ID, PROCESS_STATE_ROAST_RARE, 1, roast_rare_medium), _ingredient(TOFU_ID, PROCESS_STATE_GRIND_FINE, 1, grind_both), _ingredient(DRINK_QINGMEI_WINE_ID, PROCESS_STATE_NONE)], 2),
-		_recipe(DRINK_ROYAL_AGED_ID, [_ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE), _ingredient(DRINK_QINGMEI_WINE_ID, PROCESS_STATE_NONE), _ingredient(EGG_ID, PROCESS_STATE_ROAST_RARE, 1, roast_all), _ingredient(TOFU_ID, PROCESS_STATE_ROAST_RARE, 1, roast_all)], 3),
-		_recipe(DRINK_MOON_DEW_ID, [_ingredient(DRINK_QINGMEI_WINE_ID, PROCESS_STATE_NONE), _ingredient(TOFU_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_medium_well), _ingredient(TOFU_ID, PROCESS_STATE_GRIND_COARSE, 1, grind_both), _ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE)], 3),
-		_recipe(DRINK_SCORCH_DOUBLE_FERMENT_ID, [_ingredient(DRINK_GOLD_ALE_ID, PROCESS_STATE_NONE), _ingredient(SUN_SEED_ID, PROCESS_STATE_GRIND_FINE, 1, grind_both), _ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE), _ingredient(SUN_SEED_ID, PROCESS_STATE_ROAST_WELL, 1, roast_all)], 3),
-		_recipe(DISH_ROYAL_ROAST_PLATE_ID, [_ingredient(VEG_ROOT_ID, PROCESS_STATE_ROAST_WELL, 2), _ingredient(SUN_SEED_ID, PROCESS_STATE_ROAST_WELL, 2), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_FINE)], 3),
-		_recipe(DISH_STONEFLOWER_COLD_PLATE_ID, [_ingredient(TOFU_ID, PROCESS_STATE_CUT, 2), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_FINE)], 3),
+		_recipe(DISH_GOLDEN_FOWL_CAKE_ID, [_ingredient(MEAT_WHITE_ID, PROCESS_STATE_ROAST_WELL), _ingredient(DRINK_GOLD_ALE_ID, PROCESS_STATE_NONE)], 1),
+		_recipe(DRINK_QINGMEI_LIGHT_FERMENT_ID, [_ingredient(DRINK_QINGMEI_WINE_ID, PROCESS_STATE_NONE), _ingredient(EGG_ID, PROCESS_STATE_ROAST_WELL, 1, roast_all)], 2),
+		_recipe(DRINK_DOUBLE_FERMENT_ID, [_ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE), _ingredient(RICE_ID, PROCESS_STATE_ROAST_RARE, 1, roast_rare_medium)], 2),
+		_recipe(DRINK_STONEFLOWER_HONEY_ID, [_ingredient(DRINK_GOLD_ALE_ID, PROCESS_STATE_NONE), _ingredient(TOFU_ID, PROCESS_STATE_GRIND_COARSE, 1, grind_both)], 2),
+		_recipe(DRINK_SUNWHEEL_INFUSION_ID, [_ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_COARSE, 1, grind_both)], 2),
+		_recipe(DISH_DRYFROST_ROLL_ID, [_ingredient(EGG_ID, PROCESS_STATE_CUT), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT)], 1),
+		_recipe(DISH_SUNSEED_CRISP_ID, [_ingredient(TOFU_ID, PROCESS_STATE_ROAST_WELL), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT), _ingredient(EGG_ID, PROCESS_STATE_CUT)], 2),
+		_recipe(DISH_DILL_SAND_POTATO_CUP_ID, [_ingredient(CABBAGE_ID, PROCESS_STATE_CUT), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_FINE)], 2),
+		_recipe(DISH_QINGMEI_LEAF_SHARD_ID, [_ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT), _ingredient(EGG_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_all), _ingredient(DRINK_QINGMEI_WINE_ID, PROCESS_STATE_NONE)], 2),
+		_recipe(DISH_STONEFLOWER_BAKED_CUP_ID, [_ingredient(TOFU_ID, PROCESS_STATE_ROAST_WELL), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT), _ingredient(DRINK_GOLD_ALE_ID, PROCESS_STATE_NONE)], 2),
+		_recipe(DISH_HARE_SKEWER_ID, [_ingredient(SHRIMP_ID, PROCESS_STATE_ROAST_RARE, 1, roast_rare_medium), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT), _ingredient(RICE_ID, PROCESS_STATE_ROAST_RARE, 1, roast_rare_medium)], 2),
+		_recipe(DISH_FOWL_POT_ID, [_ingredient(MEAT_WHITE_ID, PROCESS_STATE_ROAST_WELL), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT)], 2),
+		_recipe(DISH_OASIS_HOTPOT_ID, [_ingredient(SHRIMP_ID, PROCESS_STATE_ROAST_RARE, 1, roast_rare_medium), _ingredient(CABBAGE_ID, PROCESS_STATE_ROAST_RARE, 1, roast_rare_medium), _ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE)], 2),
+		_recipe(DISH_DILL_FOWL_POT_ID, [_ingredient(MEAT_WHITE_ID, PROCESS_STATE_ROAST_MEDIUM), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_FINE), _ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE)], 2),
+		_recipe(DISH_CAMEL_THIN_ROAST_ID, [_ingredient(MEAT_WHITE_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_medium_well), _ingredient(SHRIMP_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_medium_well), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT)], 2),
+		_recipe(DISH_QINGMEI_SWEET_BOWL_ID, [_ingredient(EGG_ID, PROCESS_STATE_ROAST_WELL), _ingredient(RICE_ID, PROCESS_STATE_GRIND_FINE), _ingredient(DRINK_QINGMEI_WINE_ID, PROCESS_STATE_NONE)], 2),
+		_recipe(DISH_GOLDEN_BAKED_CAKE_ID, [_ingredient(RICE_ID, PROCESS_STATE_ROAST_WELL), _ingredient(EGG_ID, PROCESS_STATE_GRIND_FINE), _ingredient(DRINK_GOLD_ALE_ID, PROCESS_STATE_NONE)], 2),
+		_recipe(DISH_STONEFLOWER_FROZEN_ID, [_ingredient(TOFU_ID, PROCESS_STATE_ROAST_RARE), _ingredient(EGG_ID, PROCESS_STATE_GRIND_FINE), _ingredient(DRINK_QINGMEI_WINE_ID, PROCESS_STATE_NONE)], 2),
+		_recipe(DRINK_ROYAL_AGED_ID, [_ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE), _ingredient(DRINK_QINGMEI_WINE_ID, PROCESS_STATE_NONE), _ingredient(TOFU_ID, PROCESS_STATE_ROAST_WELL, 1, roast_all)], 3),
+		_recipe(DRINK_MOON_DEW_ID, [_ingredient(DRINK_QINGMEI_WINE_ID, PROCESS_STATE_NONE), _ingredient(TOFU_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_medium_well), _ingredient(RICE_ID, PROCESS_STATE_GRIND_COARSE, 1, grind_both)], 3),
+		_recipe(DRINK_SCORCH_DOUBLE_FERMENT_ID, [_ingredient(DRINK_GOLD_ALE_ID, PROCESS_STATE_NONE), _ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE), _ingredient(SUN_SEED_ID, PROCESS_STATE_ROAST_WELL, 1, roast_all)], 3),
+		_recipe(DISH_ROYAL_ROAST_PLATE_ID, [_ingredient(VEG_ROOT_ID, PROCESS_STATE_ROAST_WELL), _ingredient(SUN_SEED_ID, PROCESS_STATE_ROAST_WELL), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_FINE), _ingredient(RICE_ID, PROCESS_STATE_ROAST_WELL)], 3),
+		_recipe(DISH_STONEFLOWER_COLD_PLATE_ID, [_ingredient(TOFU_ID, PROCESS_STATE_CUT), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_FINE)], 3),
 		_recipe(DISH_QINGMEI_SEARED_CUP_ID, [_ingredient(EGG_ID, PROCESS_STATE_ROAST_RARE, 1, roast_all), _ingredient(RICE_ID, PROCESS_STATE_ROAST_RARE, 1, roast_all), _ingredient(DRINK_QINGMEI_WINE_ID, PROCESS_STATE_NONE), _ingredient(TOFU_ID, PROCESS_STATE_GRIND_FINE, 1, grind_both)], 3),
-		_recipe(DISH_SPICED_LAMB_ID, [_ingredient(MEAT_RED_ID, PROCESS_STATE_ROAST_WELL, 3), _ingredient(VEG_ROOT_ID, PROCESS_STATE_CUT), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_FINE)], 3),
+		_recipe(DISH_DILL_WINE_CUP_ID, [_ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE), _ingredient(TOFU_ID, PROCESS_STATE_CUT), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_FINE)], 3),
+		_recipe(DISH_SPICED_LAMB_ID, [_ingredient(MEAT_RED_ID, PROCESS_STATE_ROAST_WELL), _ingredient(VEG_ROOT_ID, PROCESS_STATE_CUT), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_FINE), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT)], 3),
 		_recipe(DISH_CAMEL_DOUBLE_ROAST_ID, [_ingredient(CAMEL_MEAT_ID, PROCESS_STATE_ROAST_RARE, 1, roast_all), _ingredient(MEAT_RED_ID, PROCESS_STATE_ROAST_RARE, 1, roast_all), _ingredient(DRINK_GOLD_ALE_ID, PROCESS_STATE_NONE), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT)], 3),
 		_recipe(DISH_ROYAL_HEAT_PLATE_ID, [_ingredient(CAMEL_MEAT_ID, PROCESS_STATE_ROAST_RARE, 1, roast_all), _ingredient(SHRIMP_ID, PROCESS_STATE_ROAST_RARE, 1, roast_all), _ingredient(VEG_ROOT_ID, PROCESS_STATE_CUT), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT)], 3),
 		_recipe(DISH_WINE_PLATTER_ID, [_ingredient(MEAT_RED_ID, PROCESS_STATE_ROAST_RARE, 1, roast_all), _ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE), _ingredient(EGG_ID, PROCESS_STATE_GRIND_FINE, 1, grind_both), _ingredient(SUN_SEED_ID, PROCESS_STATE_ROAST_RARE, 1, roast_all)], 3),
-		_recipe(DISH_SUNRISE_BANQUET_ID, [_ingredient(EGG_ID, PROCESS_STATE_ROAST_WELL, 2), _ingredient(RICE_ID, PROCESS_STATE_ROAST_WELL, 2), _ingredient(TOFU_ID, PROCESS_STATE_GRIND_FINE)], 3),
-		_recipe(DISH_STONEFLOWER_HONEY_FEAST_ID, [_ingredient(TOFU_ID, PROCESS_STATE_ROAST_WELL, 2), _ingredient(EGG_ID, PROCESS_STATE_ROAST_WELL, 2), _ingredient(TOFU_ID, PROCESS_STATE_GRIND_FINE)], 3)
-		,_recipe(DISH_SANDWORM_ROYAL_HEAT_PLATE_ID, [_ingredient(SANDWORM_CORE_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_all), _ingredient(SHRIMP_ID, PROCESS_STATE_ROAST_RARE, 1, roast_all), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT), _ingredient(RICE_ID, PROCESS_STATE_GRIND_FINE, 1, grind_both), _ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE), _ingredient(TOFU_ID, PROCESS_STATE_GRIND_COARSE, 1, grind_both)], 3)
-		,_recipe(DISH_SCORPION_SUNPLATE_ID, [_ingredient(SCORPION_CLAW_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_all), _ingredient(MEAT_WHITE_ID, PROCESS_STATE_ROAST_WELL, 1, roast_all), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT), _ingredient(EGG_ID, PROCESS_STATE_GRIND_FINE, 1, grind_both), _ingredient(DRINK_GOLD_ALE_ID, PROCESS_STATE_NONE), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_COARSE, 1, grind_both)], 3)
-		,_recipe(DISH_VULTURE_FEATHER_FEAST_ID, [_ingredient(VULTURE_FEATHERHEART_ID, PROCESS_STATE_ROAST_RARE, 1, roast_all), _ingredient(SHRIMP_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_all), _ingredient(RICE_ID, PROCESS_STATE_ROAST_WELL, 1, roast_all), _ingredient(VEG_LEAF_ID, PROCESS_STATE_CUT), _ingredient(DRINK_QINGMEI_WINE_ID, PROCESS_STATE_NONE), _ingredient(TOFU_ID, PROCESS_STATE_GRIND_FINE, 1, grind_both)], 3)
-		,_recipe(DISH_MONITOR_ROYAL_BANQUET_ID, [_ingredient(MONITOR_TENDERLOIN_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_all), _ingredient(MEAT_RED_ID, PROCESS_STATE_ROAST_WELL), _ingredient(VEG_ROOT_ID, PROCESS_STATE_ROAST_WELL), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_FINE), _ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE)], 3)
+		_recipe(DISH_SUNRISE_BANQUET_ID, [_ingredient(EGG_ID, PROCESS_STATE_ROAST_WELL), _ingredient(RICE_ID, PROCESS_STATE_ROAST_WELL), _ingredient(TOFU_ID, PROCESS_STATE_GRIND_FINE), _ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE)], 3),
+		_recipe(DISH_STONEFLOWER_HONEY_FEAST_ID, [_ingredient(TOFU_ID, PROCESS_STATE_ROAST_WELL), _ingredient(EGG_ID, PROCESS_STATE_ROAST_WELL), _ingredient(RICE_ID, PROCESS_STATE_GRIND_FINE), _ingredient(DRINK_QINGMEI_WINE_ID, PROCESS_STATE_NONE)], 3),
+		_recipe(DISH_SANDWORM_ROYAL_HEAT_PLATE_ID, [_ingredient(SANDWORM_CORE_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_all), _ingredient(SHRIMP_ID, PROCESS_STATE_ROAST_RARE, 1, roast_all), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT), _ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE), _ingredient(RICE_ID, PROCESS_STATE_GRIND_COARSE, 1, grind_both)], 3),
+		_recipe(DISH_SCORPION_SUNPLATE_ID, [_ingredient(SCORPION_CLAW_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_all), _ingredient(MEAT_WHITE_ID, PROCESS_STATE_ROAST_WELL, 1, roast_all), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_FINE, 1, grind_both), _ingredient(DRINK_GOLD_ALE_ID, PROCESS_STATE_NONE), _ingredient(CABBAGE_ID, PROCESS_STATE_CUT)], 3),
+		_recipe(DISH_VULTURE_FEATHER_FEAST_ID, [_ingredient(VULTURE_FEATHERHEART_ID, PROCESS_STATE_ROAST_RARE, 1, roast_all), _ingredient(RICE_ID, PROCESS_STATE_ROAST_WELL, 1, roast_all), _ingredient(TOFU_ID, PROCESS_STATE_GRIND_FINE, 1, grind_both), _ingredient(DRINK_QINGMEI_WINE_ID, PROCESS_STATE_NONE), _ingredient(EGG_ID, PROCESS_STATE_CUT)], 3),
+		_recipe(DISH_MONITOR_ROYAL_BANQUET_ID, [_ingredient(MONITOR_TENDERLOIN_ID, PROCESS_STATE_ROAST_MEDIUM, 1, roast_all), _ingredient(MEAT_RED_ID, PROCESS_STATE_ROAST_WELL), _ingredient(VEG_ROOT_ID, PROCESS_STATE_CUT), _ingredient(DRINK_OASIS_WINE_ID, PROCESS_STATE_NONE), _ingredient(MUSHROOM_ID, PROCESS_STATE_GRIND_FINE, 1, grind_both)], 3)
 	]
 	return _recipe_cache
 
@@ -556,6 +561,9 @@ static func get_all_ingredient_ids() -> Array[StringName]:
 
 static func is_boss_ingredient(item_id: StringName) -> bool:
 	return item_id in [SANDWORM_CORE_ID, SCORPION_CLAW_ID, VULTURE_FEATHERHEART_ID, MONITOR_TENDERLOIN_ID]
+
+static func is_boss_dish(item_id: StringName) -> bool:
+	return item_id in [DISH_SANDWORM_ROYAL_HEAT_PLATE_ID, DISH_SCORPION_SUNPLATE_ID, DISH_VULTURE_FEATHER_FEAST_ID, DISH_MONITOR_ROYAL_BANQUET_ID]
 
 static func get_all_dish_ids() -> Array[StringName]:
 	return DISH_IDS.duplicate()
@@ -797,6 +805,24 @@ static func signature_matches_recipe(signature: String, recipe_items: Array) -> 
 			actual.append({"item_id": StringName(parts[0]), "process_state": normalize_process_state(StringName(parts[1]))})
 	return matches_recipe(actual, recipe_items)
 
+## Delivery accepts the correct ingredients and method even when the recorded
+## maturation differs. The caller marks this as a quality mismatch so rewards
+## can be reduced without rejecting an otherwise valid dish.
+static func signature_matches_recipe_process_family(signature: String, recipe_items: Array) -> bool:
+	if signature.is_empty():
+		return false
+	var actual: Array[Dictionary] = []
+	for token: String in signature.split("|"):
+		var parts: PackedStringArray = token.split(":")
+		if parts.size() != 3 or not parts[2].is_valid_int():
+			return false
+		var count: int = int(parts[2])
+		if count < 1 or count > 6:
+			return false
+		for _portion in range(count):
+			actual.append({"item_id": StringName(parts[0]), "process_state": normalize_process_state(StringName(parts[1]))})
+	return matches_recipe_process_family(actual, recipe_items)
+
 static func get_recipe_data_for_dish(dish_item_id: StringName) -> Dictionary:
 	for recipe in get_recipes():
 		if recipe.get("output_item_id", &"") == dish_item_id:
@@ -820,10 +846,17 @@ const DISH_TYPE_GOLD_BONUS := {
 	&"main_dish": 11,
 	&"dessert": 17
 }
+const DISH_LEVEL_XP_BASE := {1: 3, 2: 7, 3: 12}
+const DISH_TYPE_XP_BONUS := {&"drink": 0, &"small_plate": 1, &"main_dish": 2, &"dessert": 3}
+const SMALL_PLATE_BASE_GOLD_MULTIPLIER := 1.15
+const MAIN_DISH_BASE_XP_MULTIPLIER := 1.15
+const DISH_MATURATION_REWARD_WEIGHT := 2.0
+# Raise the full base payout before run bonuses; XP keeps its existing curve.
+const DISH_GOLD_REWARD_MULTIPLIER := 0.85 * 1.5
 const DISH_LEVEL_WAIT_BASE := {
 	1: 18.0,
-	2: 30.0,
-	3: 44.0
+	2: 42.0,
+	3: 60.0
 }
 const DISH_TYPE_WAIT_BONUS := {
 	&"drink": 0.0,
@@ -838,6 +871,127 @@ const PROCESS_METHOD_SCORE := {
 	&"roast": 3,
 	&"burnt": 4
 }
+
+# Base actions, before blessings: grind yields four seasoning portions,
+# and one barrel input produces two drinks. Do not price each as a raw unit.
+const BASE_GRIND_YIELD := 4.0
+const BASE_BREW_YIELD := 2.0
+const BREW_WORK_PER_SERVING := 3.0
+const BREW_GOLD_PREMIUM_PER_SERVING := 6.0
+const BREW_XP_PREMIUM_PER_SERVING := 2.0
+
+# Normal-run acquisition budget per raw unit. Prefer the reliable forage
+# route for plants: their hunting alternative has a non-meat drop gate.
+# Search time is divided by average harvest; meat includes regional HP,
+# evasive behaviour, approach time, expected drops, travel and danger.
+# Combat factors/travel/risk are authored estimates, not measured seconds.
+const INGREDIENT_ACQUISITION_PROFILE := {
+	VEG_LEAF_ID: {"source": &"forage", "action_seconds": 3.0, "yield": 4.0, "travel_seconds": 0.8, "risk": 0.0},
+	RICE_ID: {"source": &"forage", "action_seconds": 3.0, "yield": 4.0, "travel_seconds": 0.8, "risk": 0.0},
+	EGG_ID: {"source": &"forage", "action_seconds": 3.0, "yield": 1.5, "travel_seconds": 0.8, "risk": 0.0},
+	CABBAGE_ID: {"source": &"forage", "action_seconds": 4.0, "yield": 3.0, "travel_seconds": 1.2, "risk": 0.0},
+	MUSHROOM_ID: {"source": &"forage", "action_seconds": 5.0, "yield": 3.0, "travel_seconds": 1.6, "risk": 0.0},
+	TOFU_ID: {"source": &"forage", "action_seconds": 4.0, "yield": 1.5, "travel_seconds": 1.2, "risk": 0.0},
+	VEG_ROOT_ID: {"source": &"forage", "action_seconds": 5.0, "yield": 4.0, "travel_seconds": 1.6, "risk": 0.0},
+	SUN_SEED_ID: {"source": &"forage", "action_seconds": 5.0, "yield": 3.0, "travel_seconds": 1.6, "risk": 0.0},
+	MEAT_WHITE_ID: {"source": &"battle", "health": 300, "combat_factor": 1.2, "approach_seconds": 1.5, "yield": 1.5, "travel_seconds": 0.8, "risk": 0.5},
+	SHRIMP_ID: {"source": &"battle", "health": 400, "combat_factor": 1.6, "approach_seconds": 2.0, "yield": 1.5, "travel_seconds": 0.8, "risk": 1.0},
+	MEAT_RED_ID: {"source": &"battle", "health": 1600, "combat_factor": 1.35, "approach_seconds": 2.0, "yield": 2.5, "travel_seconds": 1.6, "risk": 1.5},
+	CAMEL_MEAT_ID: {"source": &"battle", "health": 2200, "combat_factor": 1.6, "approach_seconds": 2.5, "yield": 1.5, "travel_seconds": 1.6, "risk": 2.5},
+	SANDWORM_CORE_ID: {"source": &"boss", "health": 10000, "combat_factor": 1.8, "approach_seconds": 4.0, "yield": 3.0, "travel_seconds": 3.0, "risk": 5.0},
+	SCORPION_CLAW_ID: {"source": &"boss", "health": 10000, "combat_factor": 1.9, "approach_seconds": 4.0, "yield": 3.0, "travel_seconds": 3.0, "risk": 5.0},
+	VULTURE_FEATHERHEART_ID: {"source": &"boss", "health": 10000, "combat_factor": 2.0, "approach_seconds": 4.0, "yield": 3.0, "travel_seconds": 3.0, "risk": 5.0},
+	MONITOR_TENDERLOIN_ID: {"source": &"boss", "health": 15000, "combat_factor": 2.0, "approach_seconds": 4.0, "yield": 3.0, "travel_seconds": 3.0, "risk": 6.0}
+}
+
+static func get_ingredient_acquisition_cost(item_id: StringName) -> float:
+	var source: Dictionary = INGREDIENT_ACQUISITION_PROFILE.get(item_id, {})
+	if source.is_empty(): return 1.0
+	var seconds := float(source.get("action_seconds", 0.0))
+	if source.has("health"):
+		seconds = ceilf(float(source.health) / 100.0) * 0.18 * float(source.combat_factor) + float(source.approach_seconds)
+	return (seconds + float(source.travel_seconds)) / maxf(float(source["yield"]), 1.0) + float(source.risk)
+
+static func get_process_work_cost(process_state: StringName) -> float:
+	match normalize_process_state(process_state):
+		PROCESS_STATE_CUT: return 1.5
+		PROCESS_STATE_GRIND_COARSE: return 1.8
+		PROCESS_STATE_GRIND_FINE: return 2.2
+		PROCESS_STATE_ROAST_RARE: return 3.0
+		PROCESS_STATE_ROAST_MEDIUM: return 3.5
+		PROCESS_STATE_ROAST_WELL: return 4.0
+	return 0.0
+
+static func get_process_precision_cost(process_state: StringName) -> float:
+	match get_process_family(process_state):
+		&"roast": return 1.5
+		&"grind": return 0.4
+	return 0.0
+
+static func get_dish_maturation_variation_cost(dish_item_id: StringName) -> float:
+	var domains := {}
+	var high_total := 0.0
+	var high_entries := 0
+	for entry: Dictionary in get_recipe_for_dish(dish_item_id):
+		var allowed: Array = entry.get("accepted_process_states", [])
+		if allowed.is_empty(): continue
+		var family := get_process_family(entry.process_state)
+		var shared: Array = domains.get(family, allowed.duplicate())
+		domains[family] = shared.filter(func(state: Variant) -> bool: return allowed.has(state))
+		high_total += maxf(float(allowed.size() - 1), 0.0) * 0.75
+		high_entries += 1
+	if get_dish_difficulty(dish_item_id) >= 3:
+		# Production orders vary one ingredient only, chosen at random.
+		return high_total / maxf(float(high_entries), 1.0)
+	var result := 0.0
+	for allowed: Array in domains.values():
+		# Medium orders share one random state within each process family.
+		result += maxf(float(allowed.size() - 1), 0.0) * 0.75
+	return result
+
+static func get_dish_reward_breakdown(dish_item_id: StringName) -> Dictionary:
+	var source_cost := 0.0
+	var work_cost := 0.0
+	var precision_cost := 0.0
+	var brew_count := 0
+	var kinds := {}
+	var inputs: Array = get_recipe_for_dish(dish_item_id)
+	if is_barrel_drink(dish_item_id): inputs = [{"item_id": dish_item_id, "count": 1, "process_state": PROCESS_STATE_NONE}]
+	for entry: Dictionary in inputs:
+		var count := maxi(int(entry.get("count", 1)), 1)
+		var item_id := StringName(entry.item_id)
+		kinds[item_id] = true
+		if is_barrel_drink(item_id):
+			source_cost += get_ingredient_acquisition_cost(get_barrel_input_item_id(item_id)) * count / BASE_BREW_YIELD
+			work_cost += BREW_WORK_PER_SERVING * count
+			brew_count += count
+		else:
+			var state := StringName(entry.get("process_state", PROCESS_STATE_NONE))
+			var yield_factor := BASE_GRIND_YIELD if get_process_family(state) == &"grind" else 1.0
+			source_cost += get_ingredient_acquisition_cost(item_id) * count / yield_factor
+			work_cost += get_process_work_cost(state) * count
+			precision_cost += get_process_precision_cost(state) * count
+	var variation_cost := get_dish_maturation_variation_cost(dish_item_id)
+	var method_switch_cost := 0.0
+	var families := {}
+	for entry: Dictionary in inputs:
+		families[&"brew" if is_barrel_drink(entry.item_id) else get_process_family(entry.get("process_state", PROCESS_STATE_NONE))] = true
+	method_switch_cost = maxf(float(families.size() - 1), 0.0) * 0.75
+	var level := get_dish_difficulty(dish_item_id)
+	var category := get_item_category(dish_item_id)
+	var dependency_count := brew_count if not is_barrel_drink(dish_item_id) else 0
+	# Drinks replace a same-rank cut ingredient, not free raw material. The
+	# explicit premium rewards the dependency even with a cheap grain source.
+	var base_gold := float(DISH_LEVEL_GOLD_BASE.get(level, 42)) + float(DISH_TYPE_GOLD_BONUS.get(category, 0))
+	if category == &"small_plate":
+		base_gold *= SMALL_PLATE_BASE_GOLD_MULTIPLIER
+	var base_xp := float(DISH_LEVEL_XP_BASE.get(level, 12)) + float(DISH_TYPE_XP_BONUS.get(category, 0))
+	if category == &"main_dish":
+		base_xp *= MAIN_DISH_BASE_XP_MULTIPLIER
+	var maturity_reward_cost := variation_cost * DISH_MATURATION_REWARD_WEIGHT
+	var gold := (base_gold + source_cost * 2.0 + work_cost * 1.5 + precision_cost * 1.5 + method_switch_cost + maturity_reward_cost + dependency_count * BREW_GOLD_PREMIUM_PER_SERVING) * DISH_GOLD_REWARD_MULTIPLIER
+	var xp := base_xp + source_cost * 0.65 + work_cost * 0.5 + precision_cost * 0.5 + method_switch_cost * 0.35 + maturity_reward_cost * 0.35 + dependency_count * BREW_XP_PREMIUM_PER_SERVING
+	return {"ingredient_kinds": kinds.size(), "acquisition_cost": source_cost, "process_cost": work_cost, "precision_cost": precision_cost, "switch_cost": method_switch_cost, "variation_cost": variation_cost, "brew_servings": brew_count, "brew_gold_premium": dependency_count * BREW_GOLD_PREMIUM_PER_SERVING, "brew_xp_premium": dependency_count * BREW_XP_PREMIUM_PER_SERVING, "gold": maxi(roundi(gold), 1), "xp": maxi(roundi(xp), 1)}
 
 ## Hidden acquisition tier. It reflects enemy/biome access rather than a
 ## player-facing rarity label, and only contributes a small balance modifier.
@@ -934,6 +1088,9 @@ static func get_dish_balance_profile(dish_item_id: StringName) -> Dictionary:
 		method_complexity += int(PROCESS_METHOD_SCORE.get(family, 0)) * count
 		if required_state != PROCESS_STATE_NONE:
 			var accepted_states: Variant = entry.get("accepted_process_states", [])
+			# Legacy patience/order weighting counts possible per-order states.
+			# Reward workload is evaluated separately, following the actual
+			# medium shared-family/high single-variable order-generation rules.
 			if accepted_states is Array and not accepted_states.is_empty():
 				maturation_complexity += maxi(accepted_states.size(), 1) * count
 			else:
@@ -955,7 +1112,8 @@ static func get_dish_balance_profile(dish_item_id: StringName) -> Dictionary:
 		"ingredient_tier_score": ingredient_tier_score,
 		"base_ingredient_count": base_ingredient_count,
 		"ingredient_value_score": ingredient_value_score,
-		"average_ingredient_value": average_ingredient_value
+		"average_ingredient_value": average_ingredient_value,
+		"reward_breakdown": get_dish_reward_breakdown(dish_item_id)
 	}
 
 static func get_dish_patience_duration(dish_item_id: StringName) -> float:
@@ -976,23 +1134,10 @@ static func get_dish_patience_duration(dish_item_id: StringName) -> float:
 	return snappedf(maxf(duration * 3.2, 150.0), 0.5)
 
 static func get_dish_gold_reward(dish_item_id: StringName) -> int:
-	var profile := get_dish_balance_profile(dish_item_id)
-	var category := StringName(profile.get("category", &"drink"))
-	var level := int(profile.get("level", 1))
-	var ingredient_count := int(profile.get("ingredient_count", 1))
-	var method_complexity := int(profile.get("method_complexity", 0))
-	var maturation_complexity := int(profile.get("maturation_complexity", 0))
-	var ingredient_value_score := float(profile.get("ingredient_value_score", 0.0))
-	var reward := float(DISH_LEVEL_GOLD_BASE.get(level, 42)) \
-		+ float(DISH_TYPE_GOLD_BONUS.get(category, 0)) \
-		+ float(ingredient_count) \
-		+ float(method_complexity) \
-		+ float(maturation_complexity) \
-		+ ingredient_value_score * 0.35
-	return maxi(int(round(reward)), 1)
+	return int(get_dish_reward_breakdown(dish_item_id).gold)
 
 static func get_dish_xp_reward(dish_item_id: StringName) -> int:
-	return maxi(int(round(float(get_dish_gold_reward(dish_item_id)) * 0.32)), 1)
+	return int(get_dish_reward_breakdown(dish_item_id).xp)
 
 static func matches_ingredient(item_data: Dictionary, required_item_id: StringName, required_process_state: StringName, accepted_states: Array = []) -> bool:
 	if item_data.get("item_id", &"") != required_item_id:

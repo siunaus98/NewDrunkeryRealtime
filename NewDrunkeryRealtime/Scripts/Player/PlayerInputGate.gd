@@ -11,7 +11,7 @@ func capture_menu_inputs() -> void:
 	for action: StringName in InputMap.get_actions():
 		if Input.is_action_pressed(action) or Input.is_action_just_pressed(action) or Input.is_action_just_released(action):
 			blocked_actions[action] = Engine.get_process_frames()
-	hint_key_blocked = hint_key_blocked or Input.is_key_pressed(KEY_L) or Input.is_physical_key_pressed(KEY_L)
+	hint_key_blocked = hint_key_blocked or Input.is_action_pressed("primary_attack")
 
 func is_blocked(action: StringName) -> bool:
 	if not blocked_actions.has(action):
@@ -33,7 +33,7 @@ func is_just_released(action: StringName) -> bool:
 	return not is_blocked(action) and Input.is_action_just_released(action)
 
 func is_source_hint_pressed() -> bool:
-	var pressed: bool = Input.is_key_pressed(KEY_L) or Input.is_physical_key_pressed(KEY_L)
+	var pressed: bool = Input.is_action_pressed("primary_attack")
 	if not pressed:
 		hint_key_blocked = false
 	return pressed and not hint_key_blocked

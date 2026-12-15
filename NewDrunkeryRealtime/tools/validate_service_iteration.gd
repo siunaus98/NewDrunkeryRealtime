@@ -27,12 +27,14 @@ func stop_ticks(node: Node) -> void:
 func run() -> void:
 	var schedule := Schedule.new()
 	schedule.reset(3, 1042)
+	var sampled_gap_total := 0.0
 	for pair in range(500):
 		schedule.arrived()
 		var first := schedule.remaining
 		schedule.arrived()
 		check(first >= 6 and first <= 34 and schedule.remaining >= 6 and schedule.remaining <= 34, "Arrival gaps stay bounded")
-		check(is_equal_approx(first + schedule.remaining, 40), "Two gaps compensate to preserve three visits per minute")
+		sampled_gap_total += first + schedule.remaining
+	check(absf(sampled_gap_total / 1000.0 - 20.0) < 2.0, "Ordinary arrival gaps average approximately three visits per minute")
 	root.size = Vector2i(1920, 1080)
 	var main: Node = load("res://Scenes/Main/main.tscn").instantiate()
 	root.add_child(main)
@@ -64,11 +66,11 @@ func run() -> void:
 	flow._tick_customer_arrivals(0)
 	check(manager.customers.size() == 3, "Three free windows fill one arrival at a time")
 	flow.customer_arrivals.remaining = 0
-	flow._tick_customer_arrivals(500)
-	check(manager.customers.size() == 3 and flow.customer_arrivals.remaining == 0, "Full windows wait without accumulating a burst backlog")
+	flow._tick_customer_arrivals(0)
+	check(manager.customers.size() == 3 and flow.customer_arrivals.remaining > 0 and not flow.customer_traffic.waiting_guests.is_empty(), "Full windows keep arrival schedule moving and expose waiting visitors")
 	manager.clear_orders()
 	flow._tick_customer_arrivals(0)
-	check(manager.customers.size() == 1 and flow.customer_arrivals.remaining > 0, "Reopening a window admits only one visitor and restarts normal spacing")
+	check(manager.customers.size() == 1 and flow.customer_arrivals.remaining > 0 and flow.customer_traffic.waiting_guests.is_empty(), "Reopening a window admits only the waiting visitor without resetting the arrival schedule")
 	for visit in range(20):
 		manager.clear_orders()
 		flow.customer_arrivals.remaining = 0
@@ -83,9 +85,13 @@ func run() -> void:
 	flow.run_context.reputation = 25
 	flow._process(2)
 	check(flow.run_context.state == Context.LevelState.WAVE_ACTIVE, "Low reputation has no hidden timed defeat")
+	manager.add_orders([Groups._order("last_seated", 1, Items.DISH_CRISP_PLATE_ID, 300)])
+	manager.take_order_at_slot(1, flow.player)
 	flow.day_time_remaining = 0.1
 	flow._process(0.2)
-	check(flow.run_context.state == Context.LevelState.LEVEL_SUCCESS, "Closing clock succeeds with unresolved customers")
+	check(flow.run_context.state == Context.LevelState.WAVE_ACTIVE and flow.run_context.service_closing, "Closing clock retains an accepted customer for final service")
+	manager._process(1000)
+	check(flow.run_context.state == Context.LevelState.LEVEL_SUCCESS, "Last seated customer leaving closes the day")
 	paused = false
 	# A real reputation failure remains distinct from successful closing.
 	flow.run_context.initialize(group)
@@ -109,7 +115,7 @@ func run() -> void:
 			break
 	check(flow.customer_visit >= 9 and flow.customer_visit <= 11 and flow.run_context.state == Context.LevelState.LEVEL_SUCCESS, "Whole-day arrivals follow mean frequency and close successfully: %d visits" % flow.customer_visit)
 	paused = false
-	# Boss days close normal arrivals but retain the separate guest finale.
+	# Boss days keep ordinary arrivals until the special guest is fully served.
 	var boss_group := Groups.append_boss_special_orders(group, &"scarab")
 	flow.run_context.initialize(boss_group)
 	flow._enter_prepare_phase()
@@ -119,8 +125,11 @@ func run() -> void:
 	check(flow.run_context.state == Context.LevelState.WAVE_ACTIVE and flow.run_context.special_guest_arrived, "Boss day keeps special-guest finale after closing")
 	var visits: int = flow.customer_visit
 	flow._process(60)
-	check(flow.customer_visit == visits and not flow.can_summon_flyer_customer(), "No regular or flyer arrivals after closing")
-	flow._on_special_guest_completed()
+	check(flow.customer_visit > visits and flow.can_summon_flyer_customer() and not manager.closing_active, "Ordinary and flyer arrivals continue during the BOSS finale")
+	manager._process(60)
+	manager.take_order_at_slot(1)
+	for course: int in range(3):
+		manager.complete_current_order(1)
 	check(flow.run_context.state == Context.LevelState.LEVEL_SUCCESS, "Special guest completion settles boss day")
 	paused = false
 	# Generated elite visits keep the entire course sequence in one slot and

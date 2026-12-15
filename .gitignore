@@ -18,6 +18,12 @@ Error_PS/
 *.log.err
 __pycache__/
 *.py[cod]
+node_modules/
+*.pid
+*.out
+*.err
+/artifacts/
+/new-drunkery-realtime-(4.7)/
 
 # Exports and build outputs.
 build/

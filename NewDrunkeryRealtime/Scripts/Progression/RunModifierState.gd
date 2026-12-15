@@ -68,9 +68,9 @@ func multiplier(key: StringName, day_index: int, include_day: bool = true) -> fl
 		return result
 	var debuff: Dictionary = selected_day.get("debuff", {})
 	if StringName(debuff.get("key", &"")) == key:
-		result *= float(debuff.get("multiplier", 1.0))
+		result += float(debuff.get("multiplier", 1.0)) - 1.0
 	if StringName(selected_day.get("reward", &"")) == key:
-		result *= float(selected_day.get("reward_multiplier", 1.0))
+		result += float(selected_day.get("reward_multiplier", 1.0)) - 1.0
 	return result
 
 func settle_success(day_index: int) -> void:
@@ -115,4 +115,4 @@ func _rebuild_multipliers() -> void:
 	for pair in global_history:
 		for entry: Dictionary in [pair.buff, pair.debuff]:
 			var key := StringName(entry.key)
-			global_multipliers[key] = float(global_multipliers.get(key, 1.0)) * float(entry.multiplier)
+			global_multipliers[key] = float(global_multipliers.get(key, 1.0)) + float(entry.multiplier) - 1.0

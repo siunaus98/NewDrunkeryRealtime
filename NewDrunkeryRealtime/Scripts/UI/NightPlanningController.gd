@@ -51,7 +51,7 @@ func prepare_for_open(new_menu_dish_ids: Array[StringName]) -> void:
 	if overlay_body_label != null:
 		overlay_body_label.text = _build_body_text()
 	if overlay_hint_label != null:
-		overlay_hint_label.text = "左右键：选择    空格/J：打开    K：回到厨房"
+		overlay_hint_label.text = preload("res://Scripts/Input/GameKeys.gd").text("Space/J 打开 · K 返回厨房")
 	refresh_cards()
 
 func move_selection(direction: int) -> void:
@@ -125,7 +125,7 @@ func _build_action_card(panel: Panel, action_index: int) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_font_size_override("font_size", 33)
-	title.text = ["查看菜单", "营业难度", "全局契约"][action_index]
+	title.text = ["搭配菜单", "营业难度", "全局契约"][action_index]
 	content.add_child(title)
 
 	var description := Label.new()
@@ -133,7 +133,7 @@ func _build_action_card(panel: Panel, action_index: int) -> void:
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	description.add_theme_font_size_override("font_size", 22)
 	description.modulate = Color(0.92, 0.94, 0.96, 0.94)
-	description.text = ["查看完整菜谱，确认食材与料理台。", "选择当日收益与额外难题，BOSS 日难度固定。", "回顾本局已选择的全局强化，以及它们带来的代价。"][action_index]
+	description.text = ["从本局已解锁菜谱搭配当日菜单，查看配方。", "选择当日收益与额外难题，BOSS 日难度固定。", "回顾本局已选择的全局强化，以及它们带来的代价。"][action_index]
 	content.add_child(description)
 
 	var detail := Label.new()

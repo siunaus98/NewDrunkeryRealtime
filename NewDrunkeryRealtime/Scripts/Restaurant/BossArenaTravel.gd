@@ -7,7 +7,7 @@ static func current_boss(statue: Node) -> Node2D:
 	if flow == null or flow.get_current_level_state() not in [6, 7, 8]:
 		return null
 	for boss: Node2D in statue.get_tree().get_nodes_in_group("bosses"):
-		if not boss.is_dead:
+		if not boss.is_dead and not boss.is_queued_for_deletion():
 			return boss
 	return null
 
@@ -15,33 +15,21 @@ static func travel(statue: Node, player: CharacterBody2D) -> bool:
 	var boss := current_boss(statue)
 	if boss == null:
 		return false
+	if player.is_downed():
+		return false
 	if player.is_carrying_facility():
 		player.show_hint("放下设施后再传送")
 		return false
 	var bounds: Rect2 = boss.get_movement_bounds()
-	var body: CollisionShape2D = player.get_node("CollisionShape2D")
-	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = body.shape
-	query.collision_mask = 1 | 2 | 4 | 8 | 16
-	query.exclude = [player.get_rid()]
-	var landing := Vector2.INF
-	for row in range(6):
-		for column in [0, -1, 1, -2, 2, -3, 3]:
-			var candidate := Vector2(bounds.get_center().x + column * 72.0, bounds.end.y - 190.0 - row * 64.0)
-			query.transform = body.global_transform
-			query.transform.origin += candidate - player.global_position
-			if bounds.grow(-130).has_point(candidate) and player.get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty():
-				landing = candidate
-				break
-		if landing != Vector2.INF:
-			break
+	var preferred := Vector2(bounds.get_center().x, bounds.end.y - 190.0)
+	var landing := preload("res://Scripts/Player/SafePlayerLanding.gd").find(player, bounds, preferred, boss)
 	if landing == Vector2.INF:
 		player.show_hint("战斗区入口被占据，暂时无法传送")
 		return false
-	player.clear_hostile_control()
-	player.combat_controller.dash_time_remaining = 0
-	player.velocity = Vector2.ZERO
-	player.global_position = landing
-	player.push_controller.last_playable_position = landing
+	player.teleport_to_safe_position(landing)
+	player.grant_travel_immunity(1.0)
 	player.show_hint("已抵达BOSS战斗区")
+	var tutorial: Node = statue.get_tree().current_scene.get_node_or_null("TutorialController")
+	if tutorial != null:
+		tutorial.record_event(&"boss_travel")
 	return true

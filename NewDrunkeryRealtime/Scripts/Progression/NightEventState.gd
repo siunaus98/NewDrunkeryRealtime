@@ -99,11 +99,11 @@ func get_event_multiplier(key: StringName, day: int, include_day: bool = true) -
 	if include_day and day <= temporary_debuff_until_day:
 		var debuff_key := StringName(temporary_debuff.get("key", &""))
 		if debuff_key == key:
-			result *= float(temporary_debuff.get("multiplier", 1.0))
+			result += float(temporary_debuff.get("multiplier", 1.0)) - 1.0
 	return result
 
 func apply_multiplier(key: StringName, multiplier: float) -> void:
-	event_multipliers[key] = float(event_multipliers.get(key, 1.0)) * multiplier
+	event_multipliers[key] = float(event_multipliers.get(key, 1.0)) + multiplier - 1.0
 
 func apply_chaos(choice: Dictionary, day: int) -> void:
 	var buff: Dictionary = choice.get("buff", {})

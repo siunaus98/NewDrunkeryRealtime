@@ -31,13 +31,15 @@ func _init() -> void:
 			for component: Dictionary in Items.get_recipe_for_dish(dish_id):
 				if StringName(component.get("item_id", &"")) == ingredient_id:
 					recipe_contains_drop = true
-			if not recipe_contains_drop or not body.contains(Items.get_item_display_name(dish_id)) or not body.contains("通关："):
-				failures.append("BOSS 料理与通关说明不完整：%s" % id)
+			if not recipe_contains_drop or not Items.is_boss_dish(dish_id):
+				failures.append("BOSS专属掉落与料理关联错误：%s" % id)
+			if body.contains("通关：") or body.contains("应对："):
+				failures.append("敌人图鉴不应重复料理通关条件或攻略：%s" % id)
 	for boss_id in boss_ids:
 		if boss_id not in seen_ids:
 			failures.append("缺少 BOSS 图鉴：%s" % boss_id)
 	if failures.is_empty():
-		print("Codex enemy entries OK: 9 enemies and 4 bosses, with textures, drops, matching recipes and victory conditions.")
+		print("Codex enemy entries OK: 9 enemies and 4 bosses, with textures, drops and matching recipes.")
 		quit(0)
 		return
 	for failure in failures:

@@ -45,14 +45,15 @@ func cut(id: StringName) -> void:
 	check(station.take_item_to_player(actor), "J explicitly picks up completed cut food")
 
 func check_lesson_layout() -> void:
-	var expected: Dictionary = tutorial.LAYOUTS[tutorial.step]
+	var expected: Dictionary = {}
+	for name: String in tutorial.built_lesson_names: expected[name] = true
 	var map: Node = main.get_node("PrototypeMap")
 	check(main.get_node_or_null("TutorialGuideNPC") == null, "Tutorial has no world guide NPC")
 	var portrait: Control = tutorial.guide_portrait
 	check(is_instance_valid(portrait) and tutorial.panel.is_ancestor_of(portrait), "Head and hands portrait belongs to bottom dialogue")
 	check(portrait.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Portrait never intercepts tutorial controls")
 	check(not portrait.get_global_rect().intersects(tutorial.lesson_body.get_global_rect()), "Portrait and instructions do not overlap")
-	check(map.map_regions.size() == 1 and map.get_world_bounds().size == tutorial.MAP_SIZES[tutorial.step], "Lesson has its own compact map")
+	check(map.map_regions.size() == 4 and map.get_region_bounds(&"kitchen").size == Vector2(2304, 1280), "Continuous tutorial has full-size kitchen and three battle areas")
 	for name: String in tutorial.facility_templates:
 		check(is_instance_valid(main.get_node_or_null(name)) == expected.has(name), "Lesson %d only instantiates needed facility: %s" % [tutorial.step + 1, name])
 	check(tutorial.lesson_nodes.size() == expected.size(), "Previous lesson facilities have been freed")
@@ -61,6 +62,8 @@ func check_lesson_layout() -> void:
 			check(not map.is_point_in_playable_area(node.global_position), "Guest table stands outside playable map")
 			var art_bounds: Rect2 = node._local_rect_to_global(Rect2(-512, -512, 1024, 1024))
 			check(not art_bounds.intersects(tutorial.lesson_bounds), "Entire guest table art stays outside playable floor")
+		elif node.name == "NightMerchant":
+			check(tutorial.step == tutorial.SHOP and map.is_point_in_battle_zone(node.global_position), "Merchant exists only during shop practice in battle zone")
 		else:
 			check(map.is_point_in_kitchen_zone(node.global_position), "Current facility lies inside lesson map")
 		check(node.is_visible_in_tree(), "Required facility is visible: " + String(node.name))
@@ -68,6 +71,8 @@ func check_lesson_layout() -> void:
 	if tutorial.step not in [1, tutorial.SKILLS, tutorial.NIGHT, tutorial.COMBAT, tutorial.BOSS] and not tutorial.ready_to_advance and not (tutorial.step == tutorial.FORAGE and tutorial.forage.state == tutorial.forage.ForageState.SELECTING):
 		check(not tutorial.highlight_nodes.is_empty() and tutorial.target_label.visible, "Next interaction has a visible arrow and pulse highlight")
 	check(not is_instance_valid(main.get_node_or_null("StorageCabinetDesertBird")), "Unrelated ingredient cabinet removed")
+	check(tutorial.CONTINUOUS_LAYOUT.AssemblyStation == Vector2(1280, 1472) and tutorial.CONTINUOUS_LAYOUT.PlateSink.x == 256, "Large tutorial facilities use aligned grid origins")
+	check(actor._is_facility_rearrange_allowed(), "Tutorial allows facility pickup and placement")
 	check(root.get_visible_rect().encloses(tutorial.panel.get_global_rect()), "Tutorial dialogue including explanation button fits the screen")
 
 func accept_order() -> void:
@@ -108,19 +113,11 @@ func run() -> void:
 	root.add_child(title)
 	current_scene = title
 	await process_frame
-	check(title.title_menu_buttons.size() == 4 and title.title_menu_buttons[2].text == "教学模式", "Title has keyboard-accessible tutorial entry")
+	check(title.title_menu_buttons.size() == 6 and title.title_menu_buttons[2].text == "教学模式", "Title has keyboard-accessible tutorial entry")
 	title.selected_title_menu_index = 2
 	title._activate_selected_title_menu_item()
 	await settle()
-	check(current_scene.cards.size() == 12, "Tutorial entry opens twelve selectable cards")
-	for card: Button in current_scene.cards:
-		check(not card.disabled and root.get_visible_rect().encloses(card.get_global_rect()), "Each lesson card is unlocked and inside viewport")
-	if OS.get_cmdline_user_args().has("--capture"):
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://_artifact_work/tutorial"))
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("res://_artifact_work/tutorial/selector.png")
-	press_key(KEY_ENTER)
-	await settle()
+	check(current_scene.has_node("TutorialController"), "Title enters continuous tutorial directly without selection")
 	main = current_scene
 	tutorial = main.get_node("TutorialController")
 	actor = main.get_node("Player")
@@ -133,10 +130,13 @@ func run() -> void:
 	flow._process(1)
 	check(flow.magic_current > 0, "Tutorial preserves real magic regeneration")
 	flow.magic_current = before_magic
-	check(main.get_node("PrototypeMap").get_world_bounds().size == Vector2(1152, 768), "Tutorial map is compact")
+	check(main.get_node("PrototypeMap").get_world_bounds().size == Vector2(2304, 1792), "Tutorial uses full-size kitchen with adjacent battle strip")
 	check(not is_instance_valid(main.get_node_or_null("ForageRegionLeft")) and get_nodes_in_group("enemies").is_empty(), "No random region or combat waves in tutorial")
 	check(not has_meta("run_setup"), "Tutorial entry setup is consumed and cannot contaminate next run")
 	check_lesson_layout()
+	if OS.get_cmdline_user_args().has("--capture"):
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://_artifact_work/tutorial/fresh_continuous_start.png")
 	tutorial.advance()
 	check(tutorial.step == 0, "Incomplete lesson cannot advance")
 	var assembly: Node = main.get_node("AssemblyStation")
@@ -145,8 +145,14 @@ func run() -> void:
 		check(assembly.receive_item_from_player(actor), "Combination receives player-cut sprouts")
 	check(assembly.interact_with_player(actor), "First lesson creates an actual dish")
 	check(not actor.is_holding_item() and tutorial._dish_ready(), "First dish stays on assembly awaiting plate lesson")
+	# Stand exactly where the next chapter will reveal its plate sink. The
+	# whole 2-cell footprint must be safe immediately, before the next frame.
+	actor.global_position = tutorial.CONTINUOUS_LAYOUT.PlateSink - actor.get_node("CollisionShape2D").position
 	tutorial.advance()
 	check(tutorial.step == 1, "Dish making leads directly to plate and customer lesson")
+	check(actor._is_player_position_safe_after_facility_place(actor.global_position, main.get_node("PlateSink")), "New tutorial sink ejects an occupying player before physics synchronization")
+	await physics_frame
+	check(actor._is_player_position_safe_after_facility_place(actor.global_position), "Player remains outside tutorial sink after physics synchronization")
 	check_lesson_layout()
 	assembly = main.get_node("AssemblyStation")
 	check(flow.run_status_hud.day_clock.visible and tutorial.lesson_body.text.contains("倒计时"), "Second lesson first highlights business clock")
@@ -155,23 +161,38 @@ func run() -> void:
 	tutorial._next_info_page()
 	check(tutorial.lesson_body.text.contains("声望归零") and flow.run_status_hud.reputation_panel.visible, "Customer lesson explains reputation failure")
 	tutorial._next_info_page()
-	check(not assembly.can_take_item(actor), "Dish cannot be taken without clean plate")
+	check(assembly.can_take_item(actor) and assembly.clean_plates > 0, "Stored clean plates allow direct dish pickup")
 	tutorial._update_objectives()
 	check(tutorial.highlight_nodes.has(main.get_node("TestServingCounter")) and not actor.is_holding_item(), "Second lesson starts by accepting order before picking up plate or dish")
 	await accept_order()
 	tutorial._update_objectives()
-	check(tutorial.highlight_nodes.has(main.get_node("PlateSink").rack), "Exact clean-plate rack highlighted")
-	check(main.get_node("PlateSink").rack.take_item_to_player(actor), "Player takes clean plate")
+	check(tutorial.highlight_nodes.has(assembly), "Assembly with stored plates highlighted")
 	check(assembly.take_item_to_player(actor), "Player actively plates prepared dish")
 	tutorial._update_objectives()
 	check(deliver(), "Cold dish serves actual guest")
 	check(actor.get_held_item_id() == Items.DIRTY_PLATE_ID, "Serving returns dirty plate")
 	await wash()
+	tutorial._update_objectives()
+	check(not tutorial.ready_to_advance, "Washing alone does not complete plate workflow")
+	check(main.get_node("PlateSink").rack.take_item_to_player(actor), "Take washed plate from rack")
+	check(assembly.receive_item_from_player(actor), "Store clean plate in assembly before advancing")
+	actor.global_position = tutorial.CONTINUOUS_LAYOUT.StorageCabinetGoldenWheat - actor.get_node("CollisionShape2D").position
 	tutorial.advance()
 	check(tutorial.step == 2 and tutorial.earned_gold > 0 and tutorial.earned_xp > 0, "Service rewards recorded before roast lesson")
+	check(actor._is_player_position_safe_after_facility_place(actor.global_position, main.get_node("StorageCabinetGoldenWheat")), "New tutorial ingredient box ejects an occupying player immediately")
+	await physics_frame
+	check(actor._is_player_position_safe_after_facility_place(actor.global_position), "New chapter boxes do not trap player after physics synchronization")
 	check_lesson_layout()
 	var roast: Node = main.get_node("BakeCooker")
 	check(not main.get_node("TutorialPrepTableA").has_item and not main.get_node("TutorialPrepTableB").has_item, "Third lesson supplies two empty prep tables")
+	var layout_table: Node2D = main.get_node("TutorialPrepTableA")
+	actor.clear_held_item()
+	check(actor.facility_carry_controller.pick_up(layout_table), "Third lesson teaches picking up its empty prep table")
+	check(actor.facility_carry_controller.rotate_carried_facility(), "Third lesson teaches rotating its carried prep table")
+	actor.global_position = Vector2(1216, 704) - actor.get_node("CollisionShape2D").position
+	actor.aim_direction = Vector2.LEFT
+	check(actor.facility_carry_controller.try_place(true) == layout_table, "Third lesson teaches placing its rotated prep table")
+	tutorial._update_objectives()
 	check(tutorial.lesson_body.text.contains("第4段") and tutorial.lesson_body.text.contains("全熟"), "Roast explains all maturity stages and burning")
 	actor.global_position = roast.global_position + Vector2(0, 80)
 	hold(Items.RICE_ID)
@@ -182,6 +203,7 @@ func run() -> void:
 	check(not actor.is_holding_item() and roast.has_item, "Roasting leaves food on station")
 	check(roast.take_item_to_player(actor), "Player takes well-done wheat")
 	tutorial._update_objectives()
+	check(main.get_node("TutorialPrepTableA").receive_item_from_player(actor), "Store roasted wheat on a prep table before grinding")
 	var grind: Node = main.get_node("GrindCooker")
 	actor.global_position = grind.global_position + Vector2(0, 80)
 	hold(Items.EGG_ID)
@@ -189,6 +211,8 @@ func run() -> void:
 	for index in range(100): grind.process_hold_interaction(actor, .1)
 	check(not actor.is_holding_item() and grind.has_item, "Grinding also leaves result for explicit pickup")
 	check(grind.take_item_to_player(actor), "Player takes seasoning box")
+	tutorial._update_objectives()
+	check(main.get_node("TutorialPrepTableB").receive_item_from_player(actor), "Store seasoning before next activity")
 	tutorial.advance()
 	check(tutorial.step == 3, "Fourth lesson introduces wine")
 	check_lesson_layout()
@@ -199,9 +223,9 @@ func run() -> void:
 	barrel._advance_fill(5)
 	check(barrel.take_item_to_player(actor) and not actor.get_held_item_payload().get("uses_plate", false), "Wine uses its own cup")
 	check(deliver() and not actor.is_holding_item(), "Wine serves without plate or dirty plate")
-	var book: Node2D = main.get_node("RecipeBook")
-	actor.global_position = book.global_position + Vector2(0, 110)
-	var focus: Dictionary = preload("res://Scripts/Player/InteractionFocusQuery.gd").select_target(actor, [book], false, actor.global_position, Vector2.UP, 190, PI / 4)
+	var book: Node2D = main.get_node("AssemblyStation")
+	actor.global_position = book.global_position + Vector2(0, 220)
+	var focus: Dictionary = preload("res://Scripts/Player/InteractionFocusQuery.gd").select_target(actor, [book], false, actor.get_interaction_origin_world(), Vector2.UP, 190, PI / 4)
 	check(focus.get("target") == book, "Recipe book is reachable through real interaction focus")
 	actor.interaction_controller._set_current_interaction_target(book)
 	actor.interaction_controller.handle_interact()
@@ -227,6 +251,23 @@ func run() -> void:
 	check_lesson_layout()
 	await accept_order()
 	var elite: Dictionary = flow.order_manager.customers["slot:1"]
+	if OS.get_cmdline_user_args().has("--capture"):
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://_artifact_work/tutorial/continuous_elite.png")
+	if actor.is_holding_item(): main.get_node("PlateSink").receive_item_from_player(actor)
+	var first_course_table: Node = main.get_node("TestTable")
+	check(first_course_table.take_item_to_player(actor), "Elite course may be taken early")
+	tutorial._update_objectives()
+	check(tutorial.highlight_nodes.has(main.get_node("TestServingCounter")) and not tutorial.highlight_nodes.has(first_course_table), "Early taken dish highlights its delivery target instead of empty table")
+	actor.global_position = Vector2(832, 960)
+	actor.aim_direction = Vector2.RIGHT
+	actor.interaction_controller.floor_interaction_position = Vector2(900, 960)
+	actor.interaction_controller._drop_held_item_on_ground(Vector2.RIGHT)
+	tutorial._update_objectives()
+	var loose_course: Node2D = tutorial._find_dish_target(Items.DRINK_OASIS_WINE_ID, "TestTable")
+	check(loose_course != first_course_table and tutorial.highlight_nodes.has(loose_course), "Dropped course highlight follows actual food")
+	check(loose_course != first_course_table and loose_course != actor and loose_course.take_item_to_player(actor), "Take dropped course back")
+	check(first_course_table.receive_item_from_player(actor), "Return course to table for ordered service")
 	check(is_equal_approx(float(elite.time_remaining), float(elite.patience_duration) * .45), "Elite starts accepted order with visible patience deficit")
 	var order_hud: Node = main.get_node("OrderHud")
 	order_hud.set_visibility_mode(false, true)
@@ -319,6 +360,7 @@ func run() -> void:
 	tutorial._update_objectives()
 	check(tutorial.lesson_body.text.contains("大技能效果强力"), "Strong charged ultimate is explained after baseline cutting")
 	check(skill_station.take_item_to_player(actor) and main.get_node("TestTable").receive_item_from_player(actor), "First cut can be put on prep table")
+	tutorial._update_objectives()
 	hold(Items.VEG_LEAF_ID)
 	check(skill_station.receive_item_from_player(actor), "Second comparison uses same ingredient and station")
 	tutorial._update_objectives()
@@ -352,10 +394,11 @@ func run() -> void:
 	check(flow.night_event_controller.npcs.size() == 1, "Night retry replaces rather than duplicates visitor")
 	tutorial._skip_to_next()
 	check(tutorial.step == tutorial.BOSS and not tutorial.ready_to_advance, "Twelfth lesson introduces bosses")
-	tutorial._next_info_page()
 	check(tutorial.lesson_body.text.contains("主菜一定需要"), "Boss lesson makes required boss ingredient unambiguous")
+	tutorial._next_info_page()
+	check(tutorial.lesson_body.text.contains("女神像") and is_instance_valid(tutorial.enemy), "Boss lesson starts hands-on statue travel toward a real illusion")
 	for page in range(2): tutorial._next_info_page()
-	check(tutorial.ready_to_advance, "Boss introduction completes after all explanation pages")
+	check(not tutorial.ready_to_advance, "Reading explanation alone cannot bypass boss combat and service")
 	if OS.get_cmdline_user_args().has("--capture"):
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://_artifact_work/tutorial"))
 		root.content_scale_size = Vector2i(1920, 1080)
@@ -403,26 +446,13 @@ func run() -> void:
 			check_lesson_layout()
 	tutorial._leave()
 	await settle()
-	check(current_scene.cards.size() == 12 and not has_meta("run_setup"), "Leaving tutorial returns to lesson selection")
-	for chosen in range(12):
-		current_scene._select(chosen)
-		press_key(KEY_ENTER if chosen % 2 == 0 else KEY_SPACE)
-		await settle()
-		main = current_scene
-		tutorial = main.get_node("TutorialController")
-		actor = main.get_node("Player")
-		check(tutorial.step == chosen, "Reentry opens independently selected lesson")
-		check_lesson_layout()
-		tutorial._leave()
-		await settle()
-	press_key(KEY_ESCAPE)
-	await settle()
-	check(current_scene.get_script() == load("res://Scripts/UI/GameStartController.gd"), "Escape safely returns from selector to title")
+	check(current_scene.get_script() == load("res://Scripts/UI/GameStartController.gd"), "Leaving continuous tutorial returns to title")
 	current_scene._start_tutorial()
 	await settle()
-	press_key(KEY_K)
+	check(current_scene.get_node("TutorialController").step == 0, "Tutorial reentry directly starts first step")
+	current_scene.get_node("TutorialController")._leave()
 	await settle()
-	check(current_scene.get_script() == load("res://Scripts/UI/GameStartController.gd"), "K safely returns from selector to title")
+	check(current_scene.get_script() == load("res://Scripts/UI/GameStartController.gd"), "Leaving tutorial safely returns to title")
 	current_scene._start_run()
 	await settle()
 	var normal_flow: Node = current_scene.get_node("LevelFlowController")
@@ -431,6 +461,6 @@ func run() -> void:
 	current_scene.queue_free()
 	paused = false
 	await process_frame
-	print("TUTORIAL: %d failures; twelve lessons, selector, layouts, real patience/forage/drops/skill comparison/blessing/visitor" % errors.size())
+	print("TUTORIAL: %d failures; continuous map, real patience/forage/drops/skill comparison/blessing/visitor" % errors.size())
 	quit(0 if errors.is_empty() else 1)
 

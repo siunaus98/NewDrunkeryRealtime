@@ -1,13 +1,13 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://c5pdjfg1qnh0j"]
 
-[ext_resource type="Script" path="res://Scripts/Enemies/BulletHellEnemy.gd" id="1_enemy"]
-[ext_resource type="Texture2D" path="res://ArtResource/Generated/Enemy/sun_guardian_enemy.svg" id="2_texture"]
-[ext_resource type="Script" path="res://Scripts/Enemies/LinearWarningTelegraph.gd" id="3_telegraph"]
+[ext_resource type="Script" uid="uid://pk3b2q3yeff1" path="res://Scripts/Enemies/BulletHellEnemy.gd" id="1_enemy"]
+[ext_resource type="Texture2D" uid="uid://cfn4hfqrokqlw" path="res://ArtResource/Generated/Enemy/sun_guardian_enemy.svg" id="2_texture"]
+[ext_resource type="Script" uid="uid://cucq67ebtq1x4" path="res://Scripts/Enemies/LinearWarningTelegraph.gd" id="3_telegraph"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_enemy"]
 radius = 34.0
 
-[node name="OrbiterEnemy" type="CharacterBody2D"]
+[node name="OrbiterEnemy" type="CharacterBody2D" unique_id=925285896]
 collision_layer = 2
 collision_mask = 4
 script = ExtResource("1_enemy")
@@ -25,19 +25,19 @@ bullet_spread_degrees = 76.0
 bullet_interval = 0.09
 homing_turn_strength = 4.6
 
-[node name="BulletTelegraph" type="Node2D" parent="."]
-position = Vector2(0, -6)
+[node name="BulletTelegraph" type="Node2D" parent="." unique_id=70187625]
 visible = false
+position = Vector2(0, -6)
 script = ExtResource("3_telegraph")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1324588516]
 scale = Vector2(1.15, 1.15)
 texture = ExtResource("2_texture")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1197710685]
 shape = SubResource("CircleShape2D_enemy")
 
-[node name="HealthLabel" type="Label" parent="."]
+[node name="HealthLabel" type="Label" parent="." unique_id=1539619201]
 offset_left = -42.0
 offset_top = -72.0
 offset_right = 42.0

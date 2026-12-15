@@ -47,6 +47,7 @@ var item_payload: Dictionary = {}
 var is_highlighted: bool = false
 
 func _ready() -> void:
+	preload("res://Scripts/Facilities/FacilityItemInput.gd").attach(self)
 	add_to_group("pickup_drop_targets")
 	add_to_group("movable_facilities")
 	add_to_group("table_facilities")
@@ -163,13 +164,16 @@ func receive_item_from_player(other_player: Node) -> bool:
 
 	has_item = true
 	_update_item_visual()
+	var tutorial := get_parent().get_node_or_null("TutorialController")
+	if tutorial != null and tutorial.has_method("record_table_storage"):
+		tutorial.record_table_storage(self, item_id, item_process_state)
 	return true
 
 func get_interaction_button_prompt(other_player: Node) -> String:
 	var prompts: Array[String] = []
 	if other_player != null and other_player.has_method("is_holding_item") and other_player.is_holding_item():
 		if can_receive_item(other_player):
-			prompts.append("J 放入盘中" if has_item else "J 放下")
+			prompts.append("J 放盘" if has_item else "J 放下")
 		elif can_take_item(other_player):
 			prompts.append("J 装盘")
 		return " / ".join(prompts)
@@ -225,6 +229,7 @@ func get_layout_footprint() -> Vector2i:
 func _update_item_visual() -> void:
 	meat_sprite.visible = has_item
 	meat_sprite.texture = TestItemDefs.get_world_item_texture(item_id, item_payload, item_texture)
+	preload("res://Scripts/Kitchen/DishPresentation.gd").apply(meat_sprite, item_id if has_item else &"")
 	meat_sprite.scale = meat_highlight_scale if is_highlighted else meat_normal_scale
 	var state_modulate: Color = TestItemDefs.get_item_modulate(item_process_state, item_id)
 	meat_sprite.modulate = state_modulate * (highlight_modulate if is_highlighted else normal_modulate)

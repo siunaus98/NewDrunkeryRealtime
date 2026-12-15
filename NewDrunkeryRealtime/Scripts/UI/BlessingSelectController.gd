@@ -18,6 +18,34 @@ var blessing_select_duration: float = 30.0
 var blessing_select_time_remaining: float = 0.0
 var blessing_options: Array[Dictionary] = []
 var selected_blessing_index: int = 0
+var detailed_descriptions := false
+var description_toggle: Button
+
+func set_description_toggle_visible(value: bool) -> void:
+	if is_instance_valid(description_toggle): description_toggle.visible = value
+
+func toggle_description_mode() -> void:
+	detailed_descriptions = not detailed_descriptions
+	refresh_cards()
+
+func _sync_description_toggle() -> void:
+	if overlay_title_label == null: return
+	if not is_instance_valid(description_toggle):
+		description_toggle = Button.new()
+		description_toggle.name = "BlessingDescriptionToggle"
+		description_toggle.focus_mode = Control.FOCUS_NONE
+		description_toggle.add_theme_font_size_override("font_size", 20)
+		description_toggle.pressed.connect(toggle_description_mode)
+		description_toggle.set_meta("audio_cue", &"ui_tab")
+		var parent := overlay_title_label.get_parent().get_parent() as Control
+		parent.add_child(description_toggle)
+		description_toggle.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		description_toggle.offset_left = -210
+		description_toggle.offset_right = -20
+		description_toggle.offset_top = 16
+		description_toggle.offset_bottom = 58
+	description_toggle.text = preload("res://Scripts/Input/GameKeys.gd").text("详细 · TAB" if detailed_descriptions else "简述 · TAB")
+	description_toggle.show()
 
 func configure_ui(
 	new_overlay_title_label: Label,
@@ -59,9 +87,10 @@ func enter_selection() -> void:
 	if overlay_body_label != null:
 		var points: int = int(progression_state.get_blessing_points()) if progression_state != null and progression_state.has_method("get_blessing_points") else 0
 		var refreshes: int = int(progression_state.get_blessing_refreshes()) if progression_state != null and progression_state.has_method("get_blessing_refreshes") else 0
-		overlay_body_label.text = "消耗 1 点祝福点数，选择一项祝福。当前祝福点数：%d\n整局共享刷新次数：%d" % [points, refreshes]
+		var personal: int = int(progression_state.personal_blessing_refreshes.get(_actor_key(), 0)) if progression_state != null else 0
+		overlay_body_label.text = "祝福点 %d · 共享刷新 %d · 个人刷新 %d" % [points, refreshes, personal]
 	if overlay_hint_label != null:
-		overlay_hint_label.text = "鼠标：悬停/点击    左右切换：选择    Space：选定    L：刷新当前选项（整局共用次数）    K：暂时离开"
+		overlay_hint_label.text = preload("res://Scripts/Input/GameKeys.gd").text("Space 选择 · L 刷新 · K 离开")
 	if blessing_timer_label != null:
 		blessing_timer_label.visible = false
 	if blessing_timer_bar_frame != null:
@@ -105,15 +134,9 @@ func confirm_selection() -> Dictionary:
 func refresh_selected() -> bool:
 	if blessing_options.is_empty() or progression_state == null:
 		return false
-	if not progression_state.has_method("spend_blessing_refresh") or not progression_state.spend_blessing_refresh():
-		return false
-	var candidates: Array[Dictionary] = _build_available_blessing_options(blessing_options)
-	if candidates.is_empty():
-		# Do not consume a refresh if there is no legal replacement.
-		progression_state.add_blessing_refreshes(1)
-		if overlay_body_label != null:
-			overlay_body_label.text = "祝福池中已经没有未出现过的可替换祝福。\n整局共享刷新次数：%d" % int(progression_state.get_blessing_refreshes())
-		return false
+	var candidates: Array[Dictionary] = _build_available_blessing_options(blessing_options, false)
+	if candidates.is_empty(): return false
+	if not progression_state.spend_personal_or_shared_refresh(_actor_key()): return false
 	var replacement: Dictionary = candidates[0]
 	var old_id := StringName(blessing_options[selected_blessing_index].get("id", &""))
 	if progression_state.has_method("mark_blessing_seen"):
@@ -125,10 +148,11 @@ func refresh_selected() -> bool:
 	if overlay_body_label != null:
 		var points: int = int(progression_state.get_blessing_points())
 		var refreshes: int = int(progression_state.get_blessing_refreshes())
-		overlay_body_label.text = "消耗 1 点祝福点数，选择一项祝福。当前祝福点数：%d\n整局共享刷新次数：%d" % [points, refreshes]
+		overlay_body_label.text = "祝福点 %d · 共享刷新 %d · 个人刷新 %d" % [points, refreshes, int(progression_state.personal_blessing_refreshes.get(_actor_key(), 0))]
 	return true
 
 func refresh_cards() -> void:
+	_sync_description_toggle()
 	if blessing_timer_label != null:
 		blessing_timer_label.visible = false
 	if blessing_cards_root != null:
@@ -141,9 +165,9 @@ func refresh_cards() -> void:
 	for i in range(blessing_card_panels.size()):
 		var panel: Panel = blessing_card_panels[i]
 		for child in panel.get_children():
-			child.queue_free()
+			child.free()
 		panel.visible = i < blessing_options.size()
-		panel.custom_minimum_size = Vector2(card_width, 520.0)
+		panel.custom_minimum_size = Vector2(card_width, 440.0)
 		if i >= blessing_options.size():
 			continue
 
@@ -177,7 +201,7 @@ func refresh_cards() -> void:
 		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		badge.add_theme_font_size_override("font_size", 20)
 		badge.modulate = Color(1.0, 0.92, 0.72, 0.96)
-		badge.text = "已选择" if i == selected_blessing_index else "选项 %d" % (i + 1)
+		badge.text = ("终极祝福 · " if bool(card_data.get("ultimate", false)) else "") + ("已选择" if i == selected_blessing_index else "选项 %d" % (i + 1))
 		content.add_child(badge)
 
 		var title := Label.new()
@@ -192,7 +216,8 @@ func refresh_cards() -> void:
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description.add_theme_font_size_override("font_size", 24)
 		description.modulate = Color(0.9, 0.92, 0.94, 0.88)
-		description.text = String(card_data.get("description", ""))
+		description.name = "BlessingDescription"
+		description.text = BlessingDefs.get_description(card_data, detailed_descriptions)
 		content.add_child(description)
 
 func update_timer() -> void:
@@ -210,7 +235,7 @@ func update_timer() -> void:
 		else:
 			blessing_timer_bar_fill.color = Color(0.96, 0.32, 0.24, 1.0)
 
-func _build_available_blessing_options(excluded_options: Array[Dictionary] = []) -> Array[Dictionary]:
+func _build_available_blessing_options(excluded_options: Array[Dictionary] = [], mark_seen: bool = true) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var excluded_ids: Dictionary = {}
 	for excluded in excluded_options:
@@ -223,6 +248,8 @@ func _build_available_blessing_options(excluded_options: Array[Dictionary] = [])
 			continue
 		if progression_state != null and progression_state.has_method("has_seen_blessing") and bool(progression_state.has_seen_blessing(blessing_id)):
 			continue
+		var actor: Node = get_tree().get_first_node_in_group("player") if is_inside_tree() else null
+		if not preload("res://Scripts/Progression/BlessingEligibility.gd").can_offer(blessing_data, progression_state, actor): continue
 		result.append(blessing_data)
 	result.shuffle()
 	var options: Array[Dictionary] = []
@@ -230,7 +257,7 @@ func _build_available_blessing_options(excluded_options: Array[Dictionary] = [])
 		if options.size() >= (OPTION_COUNT if excluded_options.is_empty() else 1):
 			break
 		options.append(blessing_data)
-		if progression_state != null and progression_state.has_method("mark_blessing_seen"):
+		if mark_seen and progression_state != null and progression_state.has_method("mark_blessing_seen"):
 			progression_state.mark_blessing_seen(StringName(blessing_data.get("id", &"")))
 	return options
 
@@ -244,3 +271,7 @@ func _is_chi_baobao_selected() -> bool:
 		# Isolated selector tests do not instantiate a player; keep the full pool available there.
 		return true
 	return StringName(player.get_meta("selected_character_id", &"chi_baobao")) == &"chi_baobao"
+
+func _actor_key() -> String:
+	var actor: Node = get_tree().get_first_node_in_group("player") if is_inside_tree() else null
+	return String(actor.get_meta("player_slot", "1")) if actor != null else "1"

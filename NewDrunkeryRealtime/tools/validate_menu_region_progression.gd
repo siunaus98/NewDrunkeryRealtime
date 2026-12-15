@@ -22,7 +22,7 @@ func check_pool(ids: Array[StringName], day: int) -> void:
 func run() -> void:
 	var state := State.new()
 	state.reset(12, 0, 619)
-	check(state.menu_drink_ids.size() == 3 and state.menu_non_drink_ids == [Items.DISH_CRISP_PLATE_ID, Items.DISH_WHITE_PLATE_ID], "Opening menu keeps three basic wines and local poultry main")
+	check(state.get_menu_dish_ids() == preload("res://Scripts/Core/MenuPlanRules.gd").INITIAL, "Opening menu keeps three basic wines, two local small plates and two local mains")
 	check_pool(state.get_menu_dish_ids(), 0)
 	for id in state.menu_drink_ids:
 		check(Items.get_barrel_input_item_id(id) in Sources.get_forage_items(&"near"), "All three starting wines can be brewed from central forage")

@@ -47,10 +47,20 @@ def meat(color, light, shape="steak"):
             + path("M31 57l12 3m36 18l10-8m-19-31l4 9", "none", color, 5))
 
 
+def chicken_drumstick():
+    # A broad golden drumstick and a white double-lobed bone stay readable at
+    # HUD size; the hare keeps its darker, narrow cut with the bone below it.
+    return (path("M71 52l20-20c-4-7-2-14 4-16 5-2 10 1 11 6 6-1 11 3 10 9-1 7-8 10-14 7L83 62z", "#fff3da")
+            + path("M80 49C68 37 43 38 29 50 10 66 13 90 30 103c17 14 42 5 53-12 8-12 8-28-3-42z", "#db873b")
+            + path("M28 66c8-17 30-22 43-12 10 8 10 25-2 37-13 12-32 10-40-1-5-7-6-16-1-24z", "#f4b85c", "none")
+            + path("M30 69c5-11 16-17 27-16", "none", "#ffe0a0", 6)
+            + path("M35 88l4 4m15-22 3 3m11 10 2-4", "none", "#b26731", 3))
+
+
 def ingredients(write=True):
     food = {
         "meat_red": meat("#b95543", "#df8060"),
-        "meat_white": meat("#dca46a", "#f3d29b", "leg"),
+        "meat_white": chicken_drumstick(),
         "sand_hare": meat("#bc825c", "#e1b58b", "leg") + path("M45 40l8 6m-15 9l8 6", "none", "#9e6047", 4),
         "camel_meat": meat("#9e6245", "#cc8a5b") + path("M38 33l8 12m37 11l9 5", "none", "#f5d6a2", 5),
         "crisp_sprout": path("M62 99V50", "none", "#507146", 7)

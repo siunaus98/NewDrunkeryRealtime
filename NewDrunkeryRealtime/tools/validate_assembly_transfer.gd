@@ -59,14 +59,16 @@ func _run() -> void:
 		var signature: String = player.get_held_item_recipe_signature()
 		var texture: Texture2D = player.get_held_item_texture()
 		_check(not signature.is_empty() and player.get_held_item_id() == Items.DISH_SPICED_LAMB_ID, "Generated dish must carry its actual recipe signature.")
-		_check(counter._held_item_matches_order(player) == exact, "Initial serving classification must match preparation.")
+		_check(counter._held_item_matches_order(player), "Exact and off-maturity dishes can both be served.")
+		_check(bool(counter._get_delivery_order(player).get("quality_mismatch", false)) == not exact, "Only off-maturity dishes receive the reduced reward classification.")
 		for round_trip in range(2):
 			_check(station.receive_item_from_player(player) and not player.is_holding_item() and station.stored_items.size() == 1, "Placing a finished dish transfers exactly one item.")
 			_check(not station.receive_item_from_player(player) and station.stored_items.size() == 1, "Repeated placement with empty hands must not duplicate food.")
 			_check(station.take_item_to_player(player) and station.stored_items.is_empty(), "Taking a finished dish empties the station.")
 			_check(player.get_held_item_recipe_signature() == signature and player.get_held_item_texture() == texture, "Assembly round-trip must preserve recipe signature and texture.")
 			_check(table.receive_item_from_player(player) and table.take_item_to_player(player), "Table round-trip must succeed.")
-			_check(counter.can_receive_item(player) == exact and counter._held_item_matches_order(player) == exact, "Only the requested maturation may be served after temporary placement.")
+			_check(counter.can_receive_item(player) and counter._held_item_matches_order(player), "Matching process families remain serveable after temporary placement.")
+			_check(bool(counter._get_delivery_order(player).get("quality_mismatch", false)) == not exact, "Temporary placement preserves quality reward classification.")
 		# Rejection must preserve both the held dish and existing station contents.
 		station.stored_items.append({"item_id": Items.TEST_ITEM_ID, "process_state": Items.PROCESS_STATE_CUT})
 		var saved: Array = station.stored_items.duplicate(true)

@@ -34,7 +34,7 @@ func run() -> void:
 		quit(1)
 		return
 	audio.cue_played.connect(func(id: StringName) -> void: heard.append(id))
-	check(audio.music_streams.size() == 6 and audio.sfx_streams.size() == 46, "All six tracks and 46 effects must load.")
+	check(audio.music_streams.size() == 7 and audio.sfx_streams.size() == 46, "All seven tracks and 46 effects must load.")
 	for id: StringName in audio.MUSIC_IDS:
 		var stream: AudioStreamWAV = audio.music_streams[id]
 		var minimum_length := 40.0 if id in audio.LOOPING_MUSIC_IDS else 10.0
@@ -84,6 +84,8 @@ func run() -> void:
 	var player: Node2D = main.get_node("Player")
 	var interaction: RefCounted = player.interaction_controller
 	var rack: Node = get_first_node_in_group("plate_sinks").rack
+	var sink: Node = rack.get_parent()
+	sink.clean_plates = 1
 	interaction._set_current_interaction_target(rack)
 	player.clear_held_item()
 	player.pick_up_item(Items.DISH_CRISP_PLATE_ID, null, &"", "", {"uses_plate": true})
@@ -125,5 +127,5 @@ func run() -> void:
 	main.queue_free()
 	await process_frame
 	if failures.is_empty():
-		print("PASS: 4 looping tracks, 46 effects, title/night/day/boss/result routing, actual/failed interactions, work cadence, damage, mouse UI, bounded voices and independent mute.")
+		print("PASS: %d looping tracks, %d effects, music routing, actual/failed interactions, work cadence, damage, mouse UI, bounded voices and independent mute." % [audio.LOOPING_MUSIC_IDS.size(), audio.SFX_IDS.size()])
 	quit(0 if failures.is_empty() else 1)

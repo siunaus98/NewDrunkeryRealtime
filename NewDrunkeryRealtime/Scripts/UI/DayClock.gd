@@ -1,49 +1,47 @@
 extends Control
 
-## Compact daily schedule clock. The blue arc is preparation time and the
-## amber arc is service time; a bright hand marks the current position.
-@export var clock_radius: float = 42.0
-@export var ring_width: float = 9.0
-@export var prep_color := Color(0.28, 0.68, 0.96, 0.96)
-@export var service_color := Color(1.0, 0.66, 0.24, 0.96)
-@export var track_color := Color(0.08, 0.10, 0.14, 0.94)
-@export var hand_color := Color(1.0, 0.94, 0.72, 1.0)
-
-var total_duration: float = 180.0
-var prepare_duration: float = 50.0
+## Daily schedule, replaced by the group's shared patience during a banquet.
+var total_duration := 240.0
+var prepare_duration := 60.0
 var progress_layer: Control
+var panel: Panel
+var inactive := false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(112.0, 112.0)
-	progress_layer = load("res://Scripts/UI/DayClockProgress.gd").new()
-	progress_layer.name = "Progress"
+	custom_minimum_size = Vector2(78, 344)
+	panel = Panel.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_theme_stylebox_override("panel", preload("res://Scripts/UI/AtelierStyle.gd").panel())
+	add_child(panel)
+	progress_layer = preload("res://Scripts/UI/DayClockProgress.gd").new()
+	progress_layer.name = "Schedule"
 	add_child(progress_layer)
 	progress_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	queue_redraw()
 
-func set_schedule(new_remaining: float, new_total: float, new_prepare_duration: float, new_phase_text: String) -> void:
-	var safe_total := maxf(new_total, 0.01)
-	var safe_prepare := clampf(new_prepare_duration, 0.0, safe_total)
-	if not is_equal_approx(total_duration, safe_total) or not is_equal_approx(prepare_duration, safe_prepare):
-		total_duration = safe_total
-		prepare_duration = safe_prepare
-		queue_redraw()
-	if progress_layer != null and progress_layer.has_method("set_progress"):
-		progress_layer.set_progress(new_remaining, safe_total, new_phase_text)
+func set_schedule(value: float, total: float, prep: float, phase: String, boss_day: bool = false, phase_remaining: float = -1.0) -> void:
+	total_duration = maxf(total, .01)
+	prepare_duration = clampf(prep, 0, total_duration)
+	progress_layer.set_progress(value, total_duration, phase, prepare_duration, boss_day, phase_remaining)
 
-func _draw() -> void:
-	var center := size * 0.5
-	var start_angle := -PI * 0.5
-	var prep_ratio := clampf(prepare_duration / total_duration, 0.0, 1.0)
-	var prep_end := start_angle + TAU * prep_ratio
-	var radius := minf(clock_radius, minf(size.x, size.y) * 0.5 - ring_width)
-	draw_circle(center, radius + ring_width * 0.5, track_color)
-	draw_arc(center, radius + ring_width * 0.5 + 2, 0, TAU, 80, Color("cfb37b"), 2, true)
-	for index in range(12):
-		var direction := Vector2.RIGHT.rotated(float(index) * TAU / 12)
-		draw_line(center + direction * (radius - 9), center + direction * (radius - 13), Color("b8ad91"), 1.5, true)
-	if prep_ratio > 0.0:
-		draw_arc(center, radius, start_angle, prep_end, 48, prep_color, ring_width, true)
-	if prep_ratio < 1.0:
-		draw_arc(center, radius, prep_end, start_angle + TAU, 72, service_color, ring_width, true)
+func set_inactive(value: bool) -> void:
+	if inactive == value:
+		return
+	inactive = value
+	progress_layer.set_inactive(value)
+	var style := preload("res://Scripts/UI/AtelierStyle.gd").panel()
+	if value:
+		style.bg_color = Color("303634f5")
+		style.border_color = Color("777e79")
+	panel.add_theme_stylebox_override("panel", style)
+
+func set_banquet(clock: Dictionary) -> void:
+	set_schedule(float(clock.remaining), float(clock.duration), 0, "宴会", true, float(clock.remaining))
+	progress_layer.tooltip_text = "BOSS宴会耐心 · 已完成%d/%d道 · 所有恢复效果20%% · 拒绝冰水" % [clock.completed, clock.total]
+	progress_layer.countdown.text = "%ds\n%d/%d" % [ceili(float(clock.remaining)), clock.completed, clock.total]
+	progress_layer.countdown.add_theme_font_size_override("font_size", 15)
+	progress_layer.countdown.position.y = 294
+	progress_layer.countdown.size.y = 44
+	if bool(clock.get("rage", false)):
+		progress_layer.tooltip_text += " · 狂暴：流失速度+25%"

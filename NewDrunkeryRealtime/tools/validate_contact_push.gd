@@ -75,27 +75,34 @@ func _run() -> void:
 	await physics_frame
 	boss.state = boss.AttackState.ACTIVE
 	boss.attack_remaining = 100.0
+	boss.move_speed = 0.0
 	boss.contact_cooldown_remaining = 0.0
 	player.combat_controller.reset_temporary_state()
 	var sort_offset: Vector2 = player.get_sort_origin() - player.global_position
-	player.global_position = boss.get_hit_position() + Vector2(150, 0) - sort_offset
-	boss._physics_process(0.01)
-	_check(player.combat_controller.current_health == 100, "Space between 140px contact and 160px hit radius must be safe.")
-	player.global_position = boss.get_hit_position() + Vector2(139, 0) - sort_offset
+	# Current Boss geometry is a continuous chain, not the legacy 140px circle.
+	var edge: Dictionary = boss.geometry.regions(&"contact")[0]
+	for circle: Dictionary in boss.geometry.regions(&"contact"):
+		if float(circle.position.x) + float(circle.radius) > float(edge.position.x) + float(edge.radius): edge = circle
+	var touch_point: Vector2 = edge.position + Vector2(float(edge.radius) + player_shape.shape.radius - 0.5, 0)
+	player.global_position = touch_point + Vector2(3, 0) - sort_offset
+	boss._try_contact_damage()
+	_check(player.combat_controller.current_health == 100, "Outside actual contact silhouette stays safe.")
+	player.global_position = touch_point - sort_offset
 	var contact_start := player.global_position
-	boss._physics_process(0.01)
+	boss._try_contact_damage()
 	_check(player.combat_controller.current_health == 90, "Touching the worm must deal 10 damage.")
-	_check(player.global_position.x > contact_start.x + 30.0, "Contact damage must push the player away safely.")
-	player.global_position = boss.get_hit_position() + Vector2(130, 0) - sort_offset
+	_check(player.global_position.distance_to(contact_start) > 30.0 and (player.global_position - contact_start).dot(touch_point - boss.get_hit_position()) > 0, "Contact damage pushes away from the actual silhouette.")
+	player.global_position = touch_point - sort_offset
 	player.combat_controller.tick_cooldowns(0.4)
 	boss._physics_process(0.4)
 	_check(player.combat_controller.current_health == 90, "Continuous contact must respect the boss damage interval.")
 	player.combat_controller.tick_cooldowns(0.41)
+	player.global_position = touch_point - sort_offset
 	boss._physics_process(0.41)
 	_check(player.combat_controller.current_health == 80, "Continuous contact must damage again after the interval.")
 	player.combat_controller.reset_temporary_state()
 	boss.contact_cooldown_remaining = 0.0
-	player.global_position = boss.get_hit_position() + Vector2(100, 0) - sort_offset
+	player.global_position = touch_point - sort_offset
 	boss._damage_player(30, Vector2.RIGHT)
 	boss._try_contact_damage()
 	_check(player.combat_controller.current_health == 70, "Skill hits must not stack with body damage on the same tick.")

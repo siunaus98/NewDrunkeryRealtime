@@ -23,6 +23,16 @@ func run() -> void:
 	await process_frame
 	check(title.current_mode == title.ScreenMode.TITLE, "Normal launch opens the title")
 	title._show_prepare()
+	var profile: Dictionary = title.starting_profile
+	check(profile.max_health == 100 and profile.move_speed == 336 and profile.attack_damage == 100 and profile.dash_cooldown == 0.5 and profile.magic_max == 10, "Character select HUD uses current player attributes")
+	for field: String in ["max_health", "move_speed", "attack_damage", "magic_max"]:
+		check(title.stat_value_labels[field].text == str(int(profile[field])), "Character stat label displays " + field)
+	check(title.prepare_root.find_child("LuckyDicePassive", true, false) != null, "Character select advertises the implemented lucky dice passive")
+	var abilities: Node = title.prepare_root.find_child("StartingAbilities", true, false)
+	check(abilities != null, "Character select has starting abilities")
+	if abilities != null:
+		for action: String in ["dash", "skill_small", "skill_big"]:
+			check(abilities.has_node(action + "Card"), "Character select includes ability: " + action)
 	title._start_run()
 	for frame in range(5):
 		await process_frame
@@ -31,11 +41,16 @@ func run() -> void:
 	paused = false
 	var flow: Node = main.get_node("LevelFlowController")
 	var actor: Node = main.get_node("Player")
+	for field: String in ["max_health", "move_speed", "attack_damage", "dash_cooldown", "dash_magic_cost", "small_skill_magic_cost", "small_skill_cooldown", "small_skill_speed_multiplier", "small_skill_speed_duration", "big_skill_buff_duration"]:
+		check(profile[field] == actor.get(field), "Character select matches spawned player: " + field)
+	check(profile.magic_max == flow.magic_max, "Character select matches run mana capacity")
 	var state: RefCounted = flow.progression_state
-	check(state.day_index == 0 and state.gold == 12 and state.level == 1 and state.xp == 0, "Fresh day one uses original gold and no bonus XP")
+	check(state.day_index == 0 and state.gold == 100 and state.level == 1 and state.xp == 0, "Fresh day one starts with normal 100 gold and no bonus XP")
 	check(state.get_owned_blessing_ids().is_empty() and state.blessing_points == 0, "Fresh run has no test blessings or free blessing points")
 	check(actor.skill_controller.ultimate_energy == 0, "Title entry does not fill ultimate energy")
 	check(not bool(main.run_setup.get("start_ultimate_full", true)), "Run setup has no full-ultimate override")
+	check(not main.run_setup.has("innate_passive_id"), "Fresh run does not select an unimplemented innate passive")
+	check(actor.lucky_dice.is_enabled(), "Chi Baobao automatically owns lucky dice without choosing a passive")
 	check(state.events.PLAYTEST_BATCH == 0 and flow.night_event_controller._night_event_ids().is_empty(), "First night does not spawn all test NPCs")
 	check(not flow.overlay_controller.debug_label.visible and not actor.show_item_push_debug and not actor.show_interaction_range, "Normal UI hides debug overlays")
 	check(flow.get_patience_speed_playtest_multiplier() == 1.0, "Patience uses normal speed")
@@ -47,8 +62,8 @@ func run() -> void:
 		if flow.order_groups.is_empty():
 			continue
 		var group: Dictionary = flow._build_order_group_for_current_menu(flow.order_groups[0])
-		var expected_service: float = 260 if StringName(group.get("boss_enhanced_map_mechanism_id", &"")) != &"" else 180
-		check(float(group.get("prepare_duration", flow.prepare_phase_duration)) == 60 and float(group.get("service_duration", flow.service_phase_duration)) == expected_service, "Day %d uses shorter normal service and unchanged boss service" % (day + 1))
+		var expected_service: float = 180
+		check(float(group.get("prepare_duration", flow.prepare_phase_duration)) == 60 and float(group.get("service_duration", flow.service_phase_duration)) == expected_service, "Day %d uses the agreed sixty-second preparation and three-minute normal service" % (day + 1))
 		if day == 0:
 			check(group.boss_enhanced_map_mechanism_id == &"", "Normal day one does not force a boss")
 		if day == 3:

@@ -6,9 +6,14 @@ const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
 const OrderGroupDefs = preload("res://Scripts/Orders/OrderGroupDefs.gd")
 const SERVED_DRINK_PATIENCE_FRACTION: float = 0.10
 const SERVED_DISH_PATIENCE_FRACTION: float = 0.20
+const WRONG_MATURITY_REWARD_MULTIPLIER: float = 0.75
+const BOSS_RECOVERY_MULTIPLIER := 0.20
 
 signal orders_changed(order_list: Array)
 signal waiting_orders_changed(order_list: Array)
+# Timer updates are shared by every dish of one customer; listeners fan out by
+# customer_id instead of receiving the same clock once per dish.
+signal customer_progress_changed(customer_id: String, time_remaining: float, patience_duration: float, is_waiting: bool)
 signal order_progress_changed(order_id: String, time_remaining: float, patience_duration: float)
 signal waiting_order_progress_changed(order_id: String, time_remaining: float, patience_duration: float)
 signal order_completed(order_data: Dictionary)
@@ -16,6 +21,7 @@ signal dessert_served(dish_data: Dictionary)
 signal order_expired(order_data: Dictionary)
 signal special_guest_penalty_tick(amount: int)
 signal special_guest_completed
+signal dirty_plates_changed
 
 @export var default_order_take_patience_duration: float = 75.0
 @export var default_order_take_action_duration: float = 0.8
@@ -24,7 +30,29 @@ signal special_guest_completed
 # the customer occupying a window; public dish snapshots mirror that state.
 var waiting_orders: Array[Dictionary] = []
 var active_orders: Array[Dictionary] = []
+var day_completed_customers := 0
 var customers: Dictionary = {}
+var table_dirty_plates: Dictionary = {}
+
+func is_slot_available(slot: int) -> bool:
+	return not customers.has("slot:%d" % slot) and get_table_dirty_plates(slot) == 0
+
+func get_table_dirty_plates(slot: int) -> int:
+	return int(table_dirty_plates.get(slot, 0))
+
+func add_table_dirty_plate(slot: int) -> void:
+	table_dirty_plates[slot] = get_table_dirty_plates(slot) + 1
+	dirty_plates_changed.emit()
+
+func collect_table_dirty_plates(slot: int, actor: Node) -> bool:
+	var amount := get_table_dirty_plates(slot)
+	if amount <= 0 or not actor.can_pick_up_item(TestItemDefs.DIRTY_PLATE_ID):
+		return false
+	if not actor.pick_up_item(TestItemDefs.DIRTY_PLATE_ID, TestItemDefs.get_item_texture(TestItemDefs.DIRTY_PLATE_ID), &"", "", {"dirty_plate_count": amount}):
+		return false
+	table_dirty_plates.erase(slot)
+	dirty_plates_changed.emit()
+	return true
 var day_customer_counter: int = 0
 var special_guest_active: bool = false
 var special_guest_time_remaining: float = 0.0
@@ -33,9 +61,44 @@ var special_guest_pressure_active: bool = false
 var special_guest_penalty_cooldown: float = 0.0
 var special_guest_penalty_interval: float = 5.0
 var special_guest_overdue: bool = false
+var special_guest_rage_triggered: bool = false
+var banquet_active := false
+var banquet_total := 0
+var banquet_completed := 0
+var banquet_reward_source: Dictionary = {}
 var flame_chain_bonus := 0.0
+const CLOSING_ACCELERATION_SECONDS := 20.0
+var closing_active := false
+var closing_elapsed := 0.0
+
+func begin_closing() -> void:
+	if closing_active:
+		return
+	closing_active = true
+	closing_elapsed = 0.0
+	# Leaving at closing without accepting an order is not a service failure.
+	var departing: Array[String] = []
+	for id: String in customers:
+		if not bool(customers[id].get("accepted", false)) and not bool(customers[id].get("special_guest", false)):
+			departing.append(id)
+	for id: String in departing:
+		customers.erase(id)
+		waiting_orders = waiting_orders.filter(func(order: Dictionary) -> bool: return String(order.get("customer_id", "")) != id)
+		active_orders = active_orders.filter(func(order: Dictionary) -> bool: return String(order.get("customer_id", "")) != id)
+	if not departing.is_empty():
+		_emit_waiting_orders_changed()
+		_emit_orders_changed()
 
 func _process(delta: float) -> void:
+	if is_inside_tree() and get_tree().paused:
+		return
+	var elapsed := maxf(delta, 0.0)
+	var regular_elapsed := elapsed
+	if closing_active:
+		# Integrate the rising rate over the frame: one extra normal-speed
+		# multiplier per twenty seconds, without a forced closing deadline.
+		regular_elapsed *= minf(1.0 + (closing_elapsed + elapsed * 0.5) / CLOSING_ACCELERATION_SECONDS, 1.5)
+		closing_elapsed += elapsed
 	_process_special_guest(delta)
 	var expired_customers: Array[String] = []
 	var flow: Node = null
@@ -55,7 +118,7 @@ func _process(delta: float) -> void:
 				decay_multiplier *= float(flow.get_run_modifier_multiplier(&"patience_decay"))
 			if flow != null and flow.has_method("get_patience_speed_playtest_multiplier"):
 				decay_multiplier *= float(flow.get_patience_speed_playtest_multiplier())
-			customer[remaining_key] = maxf(float(customer[remaining_key]) - maxf(delta, 0.0) * decay_multiplier, 0.0)
+			customer[remaining_key] = maxf(float(customer[remaining_key]) - regular_elapsed * decay_multiplier, 0.0)
 			if float(customer[remaining_key]) <= 0.0:
 				expired_customers.append(customer_id)
 		var action_frame := int(customer.get("order_take_action_frame", -2))
@@ -63,19 +126,43 @@ func _process(delta: float) -> void:
 			customer["order_take_action_progress"] = 0.0
 		_publish_customer_progress(customer_id)
 	for customer_id: String in expired_customers:
+		if bool(customers.get(customer_id, {}).get("special_guest", false)):
+			# BOSS guests remain available after zero; their penalty clock is
+			# handled by _process_special_guest instead of leaving the venue.
+			continue
 		_expire_customer(customer_id)
 
 func clear_orders() -> void:
+	banquet_active = false
+	banquet_total = 0
+	banquet_completed = 0
+	banquet_reward_source.clear()
+	table_dirty_plates.clear()
+	dirty_plates_changed.emit()
+	closing_active = false
+	closing_elapsed = 0.0
 	waiting_orders.clear()
 	active_orders.clear()
 	customers.clear()
+	day_completed_customers = 0
 	special_guest_active = false
 	special_guest_pressure_active = false
 	special_guest_time_remaining = 0.0
 	special_guest_patience_duration = 0.0
 	special_guest_overdue = false
+	special_guest_rage_triggered = false
 	special_guest_penalty_cooldown = special_guest_penalty_interval
 	_emit_waiting_orders_changed()
+	_emit_orders_changed()
+
+func begin_banquet(order_list: Array) -> void:
+	clear_orders()
+	if order_list.is_empty(): return
+	banquet_active = true
+	banquet_total = order_list.size()
+	add_orders(order_list)
+	for customer_id: String in customers.keys():
+		take_order_at_slot(int(customers[customer_id].target_slot))
 	_emit_orders_changed()
 
 func set_orders(order_list: Array) -> void:
@@ -96,6 +183,8 @@ func add_orders(order_list: Array) -> void:
 		if occupied_customers.has(customer_id):
 			push_error("Cannot add a customer to an occupied window: %s" % customer_id)
 			continue
+		if not customers.has(customer_id) and get_table_dirty_plates(slot) > 0:
+			continue
 		var cook_patience: float = maxf(float(order.get("patience_duration", TestItemDefs.get_dish_patience_duration(StringName(order.get("dish_item_id", &""))))), 0.001)
 		if not bool(order.get("special_guest", false)):
 			cook_patience *= run_patience
@@ -109,15 +198,16 @@ func add_orders(order_list: Array) -> void:
 			if not bool(customer.get("special_guest", false)):
 				take_patience *= run_patience
 			customer["accepted"] = false
-			customer["rewards_disabled"] = special_guest_overdue and not bool(customer.get("special_guest", false))
+			customer["rewards_disabled"] = bool(order.get("rewards_disabled", false)) or (special_guest_overdue and not bool(customer.get("special_guest", false)))
 			customer["patience_duration"] = cook_patience
 			customer["time_remaining"] = cook_patience
 			customer["order_take_patience_duration"] = take_patience
 			customer["order_take_time_remaining"] = take_patience
 			if bool(customer.get("special_guest", false)):
+				var initialize_clock := not special_guest_active
 				special_guest_active = true
 				special_guest_patience_duration = maxf(float(customer.get("special_guest_patience_duration", OrderGroupDefs.SPECIAL_GUEST_PATIENCE_DURATION)), 1.0)
-				special_guest_time_remaining = special_guest_patience_duration
+				if initialize_clock: special_guest_time_remaining = special_guest_patience_duration
 				customer["patience_duration"] = special_guest_patience_duration
 				customer["time_remaining"] = special_guest_time_remaining
 			customers[customer_id] = customer
@@ -131,6 +221,9 @@ func add_orders(order_list: Array) -> void:
 		order["day_customer_index"] = customers[customer_id]["day_customer_index"]
 		order["customer_name"] = customers[customer_id].get("customer_name", "客人")
 		if bool(customers[customer_id].get("rewards_disabled", false)):
+			order["gold_reward"] = 0
+			order["xp_reward"] = 0
+		if bool(order.get("rewards_disabled", false)):
 			order["gold_reward"] = 0
 			order["xp_reward"] = 0
 		if not order.has("recipe_items"):
@@ -168,7 +261,13 @@ func get_active_order_for_delivery(slot_number: int, dish_id: StringName, signat
 		if int(order.get("target_slot", -1)) != slot_number or StringName(order.get("dish_item_id", &"")) != dish_id:
 			continue
 		if TestItemDefs.is_barrel_drink(dish_id) or TestItemDefs.signature_matches_recipe(signature, order.get("recipe_items", [])):
-			return _order_snapshot(order)
+			var exact := _order_snapshot(order)
+			exact["quality_mismatch"] = false
+			return exact
+		if TestItemDefs.signature_matches_recipe_process_family(signature, order.get("recipe_items", [])):
+			var flexible := _order_snapshot(order)
+			flexible["quality_mismatch"] = true
+			return flexible
 	return {}
 
 func get_first_unresolved_order() -> Dictionary:
@@ -184,10 +283,12 @@ func take_order_at_slot(slot_number: int, player: Node = null) -> bool:
 	var customer: Dictionary = customers[customer_id]
 	if bool(customer.get("accepted", false)):
 		return false
+	if player != null and player.has_method("get_blessing_controller"):
+		player.get_blessing_controller().on_order_taken(customer, bool(customer.get("quick_service_started", float(customer.order_take_patience_duration) - float(customer.order_take_time_remaining) <= 5.0)))
 	if not bool(customer.get("special_guest", false)):
-		var was_quick := float(customer.order_take_patience_duration) - float(customer.order_take_time_remaining) <= 3.0
-		var blessing_runtime := _get_blessing_runtime()
-		if blessing_runtime != null:
+		var was_quick := bool(customer.get("quick_service_started", float(customer.order_take_patience_duration) - float(customer.order_take_time_remaining) <= 5.0))
+		var blessing_runtime: RefCounted = player.get_blessing_controller() if player != null and player.has_method("get_blessing_controller") else _get_blessing_runtime()
+		if blessing_runtime != null and player == null:
 			customer = blessing_runtime.on_order_taken(customer, was_quick)
 		customer["time_remaining"] = customer["patience_duration"]
 	else:
@@ -225,6 +326,13 @@ func process_take_order_at_slot(slot_number: int, delta: float, player: Node = n
 	if bool(customer.get("accepted", false)):
 		return false
 	var required := _get_take_action_duration(customer)
+	if not customer.has("quick_service_started"):
+		customer["quick_service_started"] = float(customer.order_take_patience_duration) - float(customer.order_take_time_remaining) <= 5.0
+		var runtime: RefCounted = player.get_blessing_controller() if player != null and player.has_method("get_blessing_controller") else null
+		if runtime != null and runtime.has_title("热情好客") and runtime.roll(0.5):
+			runtime.notify_effect("热情好客", "接单瞬间完成！")
+			customer["order_take_action_progress"] = required
+			return take_order_at_slot(slot_number, player)
 	if float(customer.get("order_take_action_progress", 0.0)) <= 0.001 and player != null and player.has_method("consume_instant_work") and player.consume_instant_work(&"order"):
 		customer["order_take_action_progress"] = required
 		customer["order_take_action_frame"] = Engine.get_process_frames()
@@ -259,30 +367,69 @@ func complete_current_order(slot_number: int = -1, exact_recipe: bool = true, or
 	if target.is_empty():
 		return
 	var completed := _order_snapshot(target)
+	if dish_payload.has("reward_world_position"):
+		completed["reward_world_position"] = dish_payload.reward_world_position
+	if dish_payload.has("serving_player_id"):
+		completed["serving_player_id"] = dish_payload.serving_player_id
 	_apply_served_dish_facility_rewards(completed, dish_payload)
 	active_orders.erase(target)
 	var customer_id: String = completed.customer_id
+	var banquet_order := bool(completed.get("banquet_member", false))
+	if banquet_order:
+		banquet_completed += 1
+		var fraction: float = SERVED_DRINK_PATIENCE_FRACTION if TestItemDefs.is_drink(StringName(completed.dish_item_id)) else SERVED_DISH_PATIENCE_FRACTION
+		_restore_customer_patience(customers[customer_id], fraction * _serving_patience_multiplier(customers[customer_id], dish_payload))
 	var sequential_customer := _is_sequential_order(completed)
 	if sequential_customer:
 		_promote_next_sequential_order(customer_id)
 	var customer_finished := not active_orders.any(func(order: Dictionary) -> bool: return String(order.customer_id) == customer_id) and not waiting_orders.any(func(order: Dictionary) -> bool: return String(order.customer_id) == customer_id)
 	completed["customer_completed"] = customer_finished
+	completed["day_completed_customer_index"] = day_completed_customers
+	if customer_finished: day_completed_customers += 1
+	completed["automated_delivery"] = bool(dish_payload.get("automated_delivery", false))
 	completed["exact_recipe"] = true
+	var quality_mismatch := bool(completed.get("quality_mismatch", false)) or bool(dish_payload.get("quality_mismatch", false))
+	if quality_mismatch:
+		for reward: String in ["gold_reward", "xp_reward"]:
+			completed[reward] = roundi(float(completed.get(reward, 0)) * WRONG_MATURITY_REWARD_MULTIPLIER)
+		completed["quality_multiplier"] = WRONG_MATURITY_REWARD_MULTIPLIER
+	if banquet_order and bool(completed.get("banquet_finale", false)):
+		# The signature can finish before the other tables. Keep its fixed
+		# completion reward until the entire banquet has been served.
+		banquet_reward_source = {"gold_reward": int(completed.get("gold_reward", 0)),
+			"boss_fixed_xp_reward": int(completed.get("boss_fixed_xp_reward", 0))}
+		completed.erase("boss_fixed_xp_reward")
+	var banquet_finished := banquet_order and banquet_completed >= banquet_total
+	if (banquet_finished if banquet_order else customer_finished) and bool(completed.get("special_guest", false)):
+		# BOSS patience adds at most half of the course's normal gold value.
+		# Fixed guest XP is paid once on the final course and scales identically.
+		var remaining_ratio := clampf(special_guest_time_remaining / maxf(special_guest_patience_duration, 0.001), 0.0, 1.0)
+		var bonus_ratio := minf(remaining_ratio / OrderGroupDefs.BOSS_PATIENCE_BONUS_CAP_RATIO, 1.0) * OrderGroupDefs.BOSS_PATIENCE_BONUS_MAX
+		var reward_source: Dictionary = banquet_reward_source if banquet_order else completed
+		var gold_bonus := roundi(float(reward_source.get("gold_reward", 0)) * bonus_ratio)
+		completed["patience_bonus_gold"] = gold_bonus
+		completed["gold_reward"] = int(completed.get("gold_reward", 0)) + gold_bonus
+		var fixed_xp := int(reward_source.get("boss_fixed_xp_reward", 0))
+		if banquet_order: completed["boss_fixed_xp_reward"] = fixed_xp
+		var xp_bonus := roundi(float(fixed_xp) * bonus_ratio)
+		completed["patience_bonus_xp"] = xp_bonus
+		completed["xp_reward"] = fixed_xp + xp_bonus
+		completed["boss_patience_bonus_ratio"] = bonus_ratio
 	if customer_finished:
 		customers.erase(customer_id)
-	elif not bool(customers[customer_id].get("special_guest", false)):
+	elif not banquet_order:
 		var customer: Dictionary = customers[customer_id]
 		var fraction: float = SERVED_DRINK_PATIENCE_FRACTION if TestItemDefs.is_drink(StringName(completed.dish_item_id)) else SERVED_DISH_PATIENCE_FRACTION
-		var duration: float = float(customer.patience_duration)
-		customer["time_remaining"] = minf(float(customer.time_remaining) + duration * fraction, duration)
+		_restore_customer_patience(customer, fraction * _serving_patience_multiplier(customer, dish_payload))
 	if is_inside_tree():
-		preload("res://Scripts/Player/UltimateEnergyRules.gd").award_team(get_tree(), &"serve")
+		preload("res://Scripts/Player/UltimateEnergyRules.gd").award_team(get_tree(), &"serve", completed)
 	order_completed.emit(completed)
 	_emit_waiting_orders_changed()
 	_emit_orders_changed()
-	if bool(completed.get("special_guest", false)) and customer_finished:
+	if bool(completed.get("special_guest", false)) and (banquet_finished if banquet_order else customer_finished):
 		special_guest_active = false
 		special_guest_pressure_active = false
+		banquet_active = false
 		special_guest_completed.emit()
 
 func get_active_orders() -> Array[Dictionary]:
@@ -305,6 +452,9 @@ func _order_snapshot(order: Dictionary) -> Dictionary:
 			result[key] = customer[key]
 	if bool(order.get("special_guest", false)):
 		result["special_guest_time_remaining"] = special_guest_time_remaining
+		if bool(order.get("banquet_member", false)):
+			result["time_remaining"] = special_guest_time_remaining
+			result["banquet_completed"] = banquet_completed
 	if not customer.is_empty():
 		result["elite_customer"] = bool(customer.get("elite_customer", result.get("elite_customer", false)))
 		result["special_guest"] = bool(customer.get("special_guest", result.get("special_guest", false)))
@@ -358,14 +508,9 @@ func _promote_next_sequential_order(customer_id: String) -> void:
 func _publish_customer_progress(customer_id: String) -> void:
 	var customer: Dictionary = customers[customer_id]
 	var accepted: bool = bool(customer.get("accepted", false))
-	var orders: Array[Dictionary] = active_orders if accepted else waiting_orders
-	for order: Dictionary in orders:
-		if String(order.customer_id) != customer_id:
-			continue
-		if accepted:
-			order_progress_changed.emit(String(order.order_id), float(customer.time_remaining), float(customer.patience_duration))
-		else:
-			waiting_order_progress_changed.emit(String(order.order_id), float(customer.order_take_time_remaining), float(customer.order_take_patience_duration))
+	var remaining: float = float(customer.time_remaining if accepted else customer.order_take_time_remaining)
+	var duration: float = float(customer.patience_duration if accepted else customer.order_take_patience_duration)
+	customer_progress_changed.emit(customer_id, remaining, duration, not accepted)
 
 func adjust_order_time(order_id: String, seconds: float, is_waiting: bool = false) -> bool:
 	var orders: Array[Dictionary] = waiting_orders if is_waiting else active_orders
@@ -393,7 +538,9 @@ func restore_all_active_order_patience_fraction(fraction: float) -> void:
 
 func can_offer_dessert(slot: int, dish_id: StringName, signature: String) -> bool:
 	var customer: Dictionary = customers.get("slot:%d" % slot, {})
-	return not customer.is_empty() and bool(customer.get("accepted", false)) and not bool(customer.get("dessert_received", false)) and TestItemDefs.is_dessert(dish_id) and TestItemDefs.signature_matches_recipe(signature, TestItemDefs.get_recipe_for_dish(dish_id))
+	var recipe: Array = TestItemDefs.get_recipe_for_dish(dish_id)
+	var valid_recipe := TestItemDefs.signature_matches_recipe(signature, recipe) or TestItemDefs.signature_matches_recipe_process_family(signature, recipe)
+	return not customer.is_empty() and bool(customer.get("accepted", false)) and not bool(customer.get("dessert_received", false)) and TestItemDefs.is_dessert(dish_id) and valid_recipe
 
 func offer_dessert(slot: int, dish_id: StringName, signature: String, dish_payload: Dictionary = {}) -> bool:
 	if not can_offer_dessert(slot, dish_id, signature):
@@ -411,21 +558,50 @@ func offer_dessert(slot: int, dish_id: StringName, signature: String, dish_paylo
 		"facility_reward_multiplier": customer.get("facility_reward_multiplier", 1.0),
 		"exact_recipe": true,
 		"customer_completed": false,
+		"rewards_disabled": bool(customer.get("rewards_disabled", false)),
+		"automated_delivery": bool(dish_payload.get("automated_delivery", false)),
 	}
+	var dessert_quality_mismatch := not TestItemDefs.signature_matches_recipe(signature, TestItemDefs.get_recipe_for_dish(dish_id))
+	if dessert_quality_mismatch and TestItemDefs.signature_matches_recipe_process_family(signature, TestItemDefs.get_recipe_for_dish(dish_id)):
+		reward_data["quality_mismatch"] = true
+		reward_data["quality_multiplier"] = WRONG_MATURITY_REWARD_MULTIPLIER
+		reward_data["gold_reward"] = roundi(float(reward_data.gold_reward) * WRONG_MATURITY_REWARD_MULTIPLIER)
+		reward_data["xp_reward"] = roundi(float(reward_data.xp_reward) * WRONG_MATURITY_REWARD_MULTIPLIER)
 	_apply_served_dish_facility_rewards(reward_data, dish_payload)
-	if not bool(customer.get("special_guest", false)):
-		var duration: float = float(customer.patience_duration)
-		customer["time_remaining"] = minf(float(customer.time_remaining) + duration * SERVED_DISH_PATIENCE_FRACTION, duration)
+	if dish_payload.has("reward_world_position"):
+		reward_data["reward_world_position"] = dish_payload.reward_world_position
+	if dish_payload.has("serving_player_id"):
+		reward_data["serving_player_id"] = dish_payload.serving_player_id
+	_restore_customer_patience(customer, SERVED_DISH_PATIENCE_FRACTION * _serving_patience_multiplier(customer, dish_payload))
 	if is_inside_tree():
-		preload("res://Scripts/Player/UltimateEnergyRules.gd").award_team(get_tree(), &"serve")
+		preload("res://Scripts/Player/UltimateEnergyRules.gd").award_team(get_tree(), &"serve", reward_data)
 	dessert_served.emit(reward_data)
 	_publish_customer_progress(id)
 	_emit_orders_changed()
 	return true
 
+func _restore_customer_patience(customer: Dictionary, fraction: float) -> void:
+	var special: bool = bool(customer.get("special_guest", false))
+	if special: fraction *= BOSS_RECOVERY_MULTIPLIER
+	var duration: float = special_guest_patience_duration if special else float(customer.patience_duration)
+	# Boss cooking time advances independently; the customer mirror can still
+	# contain the previous frame's time when a dish or dessert is delivered.
+	var remaining: float = special_guest_time_remaining if special else float(customer.time_remaining)
+	customer["time_remaining"] = minf(remaining + duration * fraction, duration)
+	if special:
+		special_guest_time_remaining = customer["time_remaining"]
+		for member: Dictionary in customers.values():
+			if bool(member.get("special_guest", false)): member["time_remaining"] = special_guest_time_remaining
+		# Restoration pauses zero-patience penalties but never clears rage.
+		if special_guest_time_remaining > 0.0:
+			special_guest_penalty_cooldown = special_guest_penalty_interval
+
 func _apply_served_dish_facility_rewards(dish_data: Dictionary, dish_payload: Dictionary) -> void:
 	if bool(dish_payload.get("flame_blessed", false)):
-		flame_chain_bonus = minf(flame_chain_bonus + 0.05, 0.5) if flame_chain_bonus > 0.0 else 0.1
+		var upgrades = preload("res://Scripts/Progression/FacilityUpgradeDefs.gd")
+		var step := 0.10 if upgrades.has(self, &"furnace_stack") else 0.05
+		var cap := 0.50 if upgrades.has(self, &"furnace_cap") else 0.30
+		flame_chain_bonus = minf(flame_chain_bonus + step, cap) if flame_chain_bonus > 0.0 else 0.10
 	else:
 		flame_chain_bonus = 0.0
 	var multiplier := float(dish_data.get("facility_reward_multiplier", 1.0)) * (1.0 + flame_chain_bonus)
@@ -436,13 +612,14 @@ func can_offer_water(slot: int) -> bool:
 	var customer: Dictionary = customers.get("slot:%d" % slot, {})
 	return not customer.is_empty() and bool(customer.get("accepted", false)) and not bool(customer.get("special_guest", false)) and not bool(customer.get("water_received", false))
 
-func offer_water(slot: int) -> bool:
+func offer_water(slot: int, payload: Dictionary = {}) -> bool:
 	if not can_offer_water(slot):
 		return false
 	var id := "slot:%d" % slot
 	var customer: Dictionary = customers[id]
 	var lost := maxf(float(customer.patience_duration) - float(customer.time_remaining), 0)
-	customer["time_remaining"] = float(customer.time_remaining) + lost * 0.3
+	var restored := float(customer.patience_duration) * 0.5 if bool(payload.get("max_patience_water", false)) else lost * 0.5
+	customer["time_remaining"] = minf(float(customer.time_remaining) + restored, float(customer.patience_duration))
 	customer["water_received"] = true
 	_publish_customer_progress(id)
 	_emit_orders_changed()
@@ -470,6 +647,9 @@ func _expire_customer(customer_id: String) -> void:
 func _process_special_guest(delta: float) -> void:
 	if not special_guest_active:
 		return
+	if banquet_active:
+		_process_banquet_clock(delta)
+		return
 	var elapsed := maxf(delta, 0.0)
 	var previous_remaining := 0.0
 	var special_guest_accepted := false
@@ -487,15 +667,43 @@ func _process_special_guest(delta: float) -> void:
 	var overdue_elapsed := elapsed if special_guest_overdue else maxf(elapsed - previous_remaining, 0.0)
 	if previous_remaining <= elapsed:
 		special_guest_overdue = true
-	special_guest_pressure_active = special_guest_accepted and (special_guest_overdue or special_guest_time_remaining <= special_guest_patience_duration * 0.5)
-	if not special_guest_overdue:
+	special_guest_rage_triggered = special_guest_rage_triggered or (special_guest_accepted and special_guest_time_remaining <= special_guest_patience_duration * 0.5)
+	special_guest_pressure_active = special_guest_accepted and special_guest_rage_triggered
+	if not special_guest_overdue or special_guest_time_remaining > 0.0:
 		return
 	special_guest_penalty_cooldown -= overdue_elapsed
 	while special_guest_penalty_cooldown <= 0.0 and special_guest_active:
 		special_guest_penalty_cooldown += special_guest_penalty_interval
 		special_guest_penalty_tick.emit(1)
 
+func _process_banquet_clock(delta: float) -> void:
+	var elapsed := maxf(delta, 0.0)
+	var previous := special_guest_time_remaining
+	var threshold := special_guest_patience_duration * 0.5
+	var real_seconds_to_zero := previous / 1.25 if special_guest_rage_triggered else maxf(previous - threshold, 0.0) + minf(previous, threshold) / 1.25
+	# The old rage accelerated other customers. In a private group there are
+	# no unrelated guests, so that same 25% pressure accelerates the shared clock.
+	if special_guest_rage_triggered:
+		elapsed *= 1.25
+	elif previous - elapsed < threshold:
+		var calm_seconds := maxf(previous - threshold, 0.0)
+		elapsed = calm_seconds + maxf(elapsed - calm_seconds, 0.0) * 1.25
+	special_guest_time_remaining = maxf(previous - elapsed, 0.0)
+	special_guest_rage_triggered = special_guest_rage_triggered or special_guest_time_remaining <= special_guest_patience_duration * 0.5
+	special_guest_pressure_active = special_guest_rage_triggered
+	if special_guest_time_remaining > 0.0: return
+	special_guest_overdue = true
+	var overdue_elapsed := maxf(delta - real_seconds_to_zero, 0.0)
+	special_guest_penalty_cooldown -= overdue_elapsed
+	while special_guest_penalty_cooldown <= 0.0 and special_guest_active:
+		special_guest_penalty_cooldown += special_guest_penalty_interval
+		special_guest_penalty_tick.emit(1)
+
 func get_special_guest_clock() -> Dictionary:
+	if banquet_active:
+		return {"accepted": true, "banquet": true, "remaining": special_guest_time_remaining,
+			"duration": special_guest_patience_duration, "overdue": special_guest_overdue,
+			"completed": banquet_completed, "total": banquet_total, "rage": special_guest_rage_triggered}
 	if special_guest_active:
 		for customer: Dictionary in customers.values():
 			if bool(customer.get("special_guest", false)):
@@ -530,3 +738,27 @@ func _emit_orders_changed() -> void:
 
 func _emit_waiting_orders_changed() -> void:
 	waiting_orders_changed.emit(get_waiting_orders())
+
+func _serving_patience_multiplier(customer: Dictionary, payload: Dictionary) -> float:
+	var actor: Node = null
+	var id := int(payload.get("serving_player_id", 0))
+	if id > 0 and is_instance_id_valid(id): actor = instance_from_id(id)
+	var runtime: RefCounted = actor.get_blessing_controller() if actor != null and actor.has_method("get_blessing_controller") else null
+	return runtime.patience_recovery_multiplier(customer) if runtime != null else 1.0
+
+func restore_all_lost_patience_fraction(fraction: float) -> void:
+	var restored_special := false
+	for id in customers:
+		var customer: Dictionary = customers[id]
+		var accepted := bool(customer.get("accepted", false))
+		if bool(customer.get("special_guest", false)):
+			if not restored_special:
+				_restore_customer_patience(customer, maxf(special_guest_patience_duration - special_guest_time_remaining, 0) / maxf(special_guest_patience_duration, 0.001) * fraction)
+				restored_special = true
+		else:
+			var duration := "patience_duration" if accepted else "order_take_patience_duration"
+			var remaining := "time_remaining" if accepted else "order_take_time_remaining"
+			customer[remaining] = float(customer[remaining]) + maxf(float(customer[duration]) - float(customer[remaining]), 0) * fraction
+		_publish_customer_progress(String(id))
+	_emit_orders_changed()
+	_emit_waiting_orders_changed()

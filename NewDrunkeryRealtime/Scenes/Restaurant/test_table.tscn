@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://dnm03u54ij7eg"]
 
-[ext_resource type="Texture2D" path="res://ArtResource/Restaurant/prep_table.svg" id="1_table"]
+[ext_resource type="Texture2D" uid="uid://deqxdl0raq4od" path="res://ArtResource/Restaurant/prep_table.svg" id="1_table"]
 [ext_resource type="Script" uid="uid://bwpkcsjvi4v62" path="res://Scripts/Kitchen/TestTable.gd" id="2_table_script"]
-[ext_resource type="Texture2D" path="res://ArtResource/Generated/Ingredient/meat_red.svg" id="3_meat"]
+[ext_resource type="Texture2D" uid="uid://8e3ql32dqdnr" path="res://ArtResource/Generated/Ingredient/meat_red.svg" id="3_meat"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_table"]
 size = Vector2(606, 471)
@@ -35,6 +35,7 @@ position = Vector2(0, -110)
 [node name="ItemAnchor" type="Marker2D" parent="ItemLayer" unique_id=1491442906]
 
 [node name="MeatSprite" type="Sprite2D" parent="ItemLayer" unique_id=1961162312]
+visible = false
 position = Vector2(0, -65)
 scale = Vector2(2.666667, 2.666667)
 texture = ExtResource("3_meat")
@@ -46,10 +47,10 @@ position = Vector2(0, 144)
 position = Vector2(1, 58.5)
 shape = SubResource("RectangleShape2D_table")
 
-[node name="ItemBlocker" type="StaticBody2D" parent="."]
+[node name="ItemBlocker" type="StaticBody2D" parent="." unique_id=1441779954]
 collision_layer = 16
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="ItemBlocker"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ItemBlocker" unique_id=578704703]
 position = Vector2(1, 16.5)
 shape = SubResource("RectangleShape2D_table_item_blocker")

@@ -94,7 +94,7 @@ func _physics_process(delta: float) -> void:
 	_try_hit_player()
 
 func _update_homing_direction(delta: float) -> void:
-	var player_node: Node = get_tree().get_first_node_in_group("player")
+	var player_node: Node = preload("res://Scripts/Enemies/PlayerTargetQuery.gd").find_player(self)
 	if not (player_node is Node2D):
 		return
 	if not player_node.has_method("get_sort_origin"):
@@ -121,7 +121,7 @@ func _update_homing_direction(delta: float) -> void:
 	rotation = direction.angle()
 
 func _try_hit_player() -> void:
-	var player_node: Node = get_tree().get_first_node_in_group("player")
+	var player_node: Node = preload("res://Scripts/Enemies/PlayerTargetQuery.gd").find_player(self)
 	if not (player_node is Node2D):
 		return
 	if not player_node.has_method("take_damage"):

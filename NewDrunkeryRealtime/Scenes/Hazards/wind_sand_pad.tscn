@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://ceefbw5ughc77"]
 
-[ext_resource type="Script" path="res://Scripts/Hazards/WindSandPad.gd" id="1_wind_pad"]
+[ext_resource type="Script" uid="uid://w6mc6vo261sk" path="res://Scripts/Hazards/WindSandPad.gd" id="1_wind_pad"]
 
-[node name="WindSandPad" type="Node2D"]
+[node name="WindSandPad" type="Node2D" unique_id=1740716780]
 script = ExtResource("1_wind_pad")

@@ -8,6 +8,7 @@ var panel: Panel
 var tail: Polygon2D
 var slots: Array[Control] = []
 var dish_icon: TextureRect
+var count_label: Label
 
 func setup(host: Node2D) -> void:
 	panel = Panel.new()
@@ -24,6 +25,18 @@ func setup(host: Node2D) -> void:
 	dish_icon = _icon(Vector2(7, 8), Vector2(44, 44))
 	dish_icon.name = "Dish"
 	panel.add_child(dish_icon)
+	count_label = Label.new()
+	count_label.name = "Count"
+	count_label.position = Vector2(53, 7)
+	count_label.size = Vector2(104, 48)
+	count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	count_label.add_theme_font_size_override("font_size", 20)
+	count_label.add_theme_color_override("font_color", Color.WHITE)
+	count_label.add_theme_color_override("font_outline_color", Color("302217"))
+	count_label.add_theme_constant_override("outline_size", 6)
+	count_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(count_label)
 	for index in range(Carry.PLATE_CAPACITY):
 		var slot := Control.new()
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -45,11 +58,14 @@ func setup(host: Node2D) -> void:
 
 func update(item_id: StringName, state: StringName, signature: String, payload: Dictionary) -> void:
 	var entries: Array[Dictionary] = contents(item_id, state, signature, payload)
+	var dirty_count: int = Carry.dirty_plate_count(payload) if item_id == Items.DIRTY_PLATE_ID else 0
+	count_label.visible = dirty_count > 0
+	count_label.text = "脏盘 ×%d" % dirty_count if dirty_count > 0 else ""
 	var is_dish: bool = Items.is_dish(item_id) or Items.is_drink(item_id)
-	dish_icon.texture = Items.get_item_texture(item_id) if is_dish else null
-	dish_icon.visible = is_dish
-	panel.visible = is_dish or not entries.is_empty()
-	var header_width: float = SLOT_WIDTH if is_dish else 0.0
+	dish_icon.texture = Items.get_item_texture(item_id) if is_dish else (Items.get_item_texture(Items.DIRTY_PLATE_ID) if dirty_count > 0 else null)
+	dish_icon.visible = is_dish or dirty_count > 0
+	panel.visible = is_dish or not entries.is_empty() or dirty_count > 0
+	var header_width: float = 168.0 if dirty_count > 0 else (SLOT_WIDTH if is_dish else 0.0)
 	var width: float = entries.size() * SLOT_WIDTH + header_width + 12.0
 	panel.size = Vector2(width, 62)
 	panel.position = Vector2(-width * 0.5, -188)

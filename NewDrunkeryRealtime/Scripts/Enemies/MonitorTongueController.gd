@@ -148,10 +148,7 @@ func _draw() -> void:
 		draw_line(start, start + Vector2(0, 25 + 12 * sin(remaining * 12)), Color("513420"), 19, true)
 		draw_line(start, start + Vector2(0, 25 + 12 * sin(remaining * 12)), tongue_color(), 11, true)
 		var bar := Rect2(to_local(boss.global_position) + Vector2(-80, -190), Vector2(160, 12))
-		draw_rect(bar.grow(3), Color("513420"))
-		draw_rect(bar, Color("9c536f"))
-		bar.size.x *= progress
-		draw_rect(bar, Color("f3c35a"))
+		preload("res://Scripts/UI/BarHudStyle.gd").draw_bar(self, bar, progress, Color("f3c35a"), Color("9c536f"))
 	for index in branches.size():
 		var branch: Dictionary = branches[index]
 		var target: Vector2 = to_local(branch.target.position)

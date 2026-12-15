@@ -8,6 +8,8 @@ class PickupProbe extends Node2D:
 	var allowed: bool = false
 	var accept: bool = true
 	var calls: int = 0
+	func is_holding_item() -> bool:
+		return false
 	func can_pick_up_item(_id: StringName, _state: StringName, _payload: Dictionary = {}) -> bool:
 		return allowed
 	func pick_up_item(_id: StringName, _texture: Texture2D, _state: StringName, _signature: String = "", _payload: Dictionary = {}) -> bool:
@@ -60,6 +62,8 @@ func _run() -> void:
 	var assembly: Node = load("res://Scenes/Restaurant/assembly_station.tscn").instantiate()
 	main.add_child(assembly)
 	_stop_ticks(assembly)
+	# This fixture tests ingredient pickup, without the newly preloaded plates.
+	assembly.clean_plates = 0
 	player.clear_held_item()
 	player.pick_up_item(Items.TEST_ITEM_ID, null, Items.PROCESS_STATE_CUT)
 	_check(assembly.receive_item_from_player(player), "Assembly setup must use the normal receive path.")

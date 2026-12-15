@@ -5,6 +5,8 @@ const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
 const SPECIAL_GUEST_TAKE_DURATION: float = 120.0
 const SPECIAL_GUEST_PATIENCE_DURATION: float = 600.0
 const ELITE_CUSTOMER_CHANCE: float = 0.30
+const BOSS_PATIENCE_BONUS_MAX: float = 0.50
+const BOSS_PATIENCE_BONUS_CAP_RATIO: float = 0.80
 
 const CUSTOMER_NAMES := [
 	"娜菲", "哈山", "梅伦", "阿姬", "赛特",
@@ -70,7 +72,7 @@ static func create_default_order_groups(day_index: int = -1) -> Array[Dictionary
 		]),
 		_group(&"d1_sunseed_oil", 0, "第一日 研磨与调味", "让玩家开始把碎金子、太阳籽和香草联想到研磨台。", [TestItemDefs.MEAT_RED_ID, TestItemDefs.MEAT_WHITE_ID], [TestItemDefs.SUN_SEED_ID, TestItemDefs.RICE_ID, TestItemDefs.VEG_LEAF_ID], [&"chaser", &"slammer"], 4.5, [
 			_wave(1, [_order("01", 2, TestItemDefs.DISH_SUNSEED_CRISP_ID, 46.0), _order("02", 4, TestItemDefs.DISH_GOLDEN_FOWL_CAKE_ID, 48.0)]),
-			_wave(2, [_order("03", 6, TestItemDefs.DISH_DRYFROST_MEAT_WRAP_ID, 48.0), _order("04", 7, TestItemDefs.DISH_SUNRISE_BANQUET_ID, 44.0)]),
+			_wave(2, [_order("03", 6, TestItemDefs.DISH_FOWL_POT_ID, 48.0), _order("04", 7, TestItemDefs.DISH_SUNRISE_BANQUET_ID, 44.0)]),
 			_wave(3, [_order("05", 1, TestItemDefs.DISH_SUNSEED_CRISP_ID, 46.0), _order("06", 8, TestItemDefs.DISH_GOLDEN_FOWL_CAKE_ID, 48.0)])
 		]),
 		_group(&"d1_market_mix", 0, "第一日 菜单确认", "一眼能看懂当前菜单需要哪些台、哪些食材、哪些成品。", [TestItemDefs.MEAT_RED_ID, TestItemDefs.SHRIMP_ID], [TestItemDefs.VEG_LEAF_ID, TestItemDefs.VEG_ROOT_ID, TestItemDefs.COCONUT_ID, TestItemDefs.SUN_SEED_ID, TestItemDefs.CABBAGE_ID], [&"chaser", &"sprinter", &"ranged"], 4.0, [
@@ -84,7 +86,7 @@ static func create_default_order_groups(day_index: int = -1) -> Array[Dictionary
 		]),
 		_group(&"d2_frost_leaf", 1, "第二日 旱霜菜席", "火候台和凉菜穿插，考验半成品识别。", [TestItemDefs.MEAT_WHITE_ID], [TestItemDefs.CABBAGE_ID, TestItemDefs.VEG_LEAF_ID, TestItemDefs.EGG_ID, TestItemDefs.TOFU_ID], [&"chaser", &"bruiser", &"sniper"], 5.0, [
 			_wave(1, [_order("01", 2, TestItemDefs.DISH_DRYFROST_ROLL_ID, 34.0), _order("02", 6, TestItemDefs.DISH_STONEFLOWER_COLD_PLATE_ID, 42.0)]),
-			_wave(2, [_order("03", 4, TestItemDefs.DISH_DRYFROST_MEAT_WRAP_ID, 36.0), _order("04", 8, TestItemDefs.DISH_OASIS_HOTPOT_ID, 46.0)])
+			_wave(2, [_order("03", 4, TestItemDefs.DISH_FOWL_POT_ID, 36.0), _order("04", 8, TestItemDefs.DISH_OASIS_HOTPOT_ID, 46.0)])
 		]),
 		_group(&"d2_sweet_oasis", 1, "第二日 甜味绿洲", "晴天梅和砂冠花负责甜品与高级组合。", [TestItemDefs.MEAT_WHITE_ID], [TestItemDefs.EGG_ID, TestItemDefs.TOFU_ID, TestItemDefs.RICE_ID, TestItemDefs.CABBAGE_ID], [&"ranged", &"sniper", &"bullet_fan"], 4.8, [
 			_wave(1, [_order("01", 1, TestItemDefs.DISH_QINGMEI_SWEET_BOWL_ID, 36.0), _order("02", 4, TestItemDefs.DISH_STONEFLOWER_BAKED_CUP_ID, 30.0), _order("03", 7, TestItemDefs.DISH_DILL_FOWL_POT_ID, 38.0)]),
@@ -176,6 +178,7 @@ static func build_group_for_menu(group_data: Dictionary, menu_dish_ids: Array[St
 						rewritten_order["customer_order_index"] = index
 						rewritten_order["customer_order_total"] = dishes.size()
 						rewritten_order["day_index"] = day_index
+						rewritten_order["patience_duration"] = get_customer_patience(dishes)
 						rewritten_orders.append(rewritten_order)
 					previous_dish_id = dishes.back()
 			rewritten_waves.append(_wave(int(wave_data.get("wave_number", rewritten_waves.size() + 1)), rewritten_orders))
@@ -187,15 +190,11 @@ static func build_group_for_menu(group_data: Dictionary, menu_dish_ids: Array[St
 	result["allowed_veggies"] = _collect_recipe_items_by_kind(clean_menu, false)
 	return result
 
-static func create_arriving_customer(menu: Array[StringName], day_index: int, slot: int, visit: int, rng: RandomNumberGenerator, previous_dish: StringName = &"") -> Array[Dictionary]:
-	var dishes := _choose_customer_dishes(menu, day_index, rng, previous_dish)
+static func create_arriving_customer(menu: Array[StringName], day_index: int, slot: int, visit: int, rng: RandomNumberGenerator, previous_dish: StringName = &"", allow_elite: bool = true, popular: Array[StringName] = []) -> Array[Dictionary]:
+	var dishes := _choose_customer_dishes(menu, day_index, rng, previous_dish, allow_elite, popular)
 	var result: Array[Dictionary] = []
 	var customer_name: String = CUSTOMER_NAMES[rng.randi_range(0, CUSTOMER_NAMES.size() - 1)]
-	var patience := 0.0
-	for dish: StringName in dishes:
-		patience += TestItemDefs.get_dish_patience_duration(dish)
-	# Shared timer must allow preparation of every course, not only the longest.
-	patience = maxf(patience * 0.8, TestItemDefs.get_dish_patience_duration(dishes[0]))
+	var patience := get_customer_patience(dishes)
 	for index in dishes.size():
 		var order := _order("VISIT-%d-%d" % [visit, index], slot, dishes[index], 0)
 		order.merge({"customer_name": customer_name, "customer_batch_id": "visit_%d" % visit,
@@ -205,8 +204,20 @@ static func create_arriving_customer(menu: Array[StringName], day_index: int, sl
 		result.append(order)
 	return result
 
-static func _choose_customer_dishes(menu: Array[StringName], day_index: int, rng: RandomNumberGenerator, previous_dish_id: StringName) -> Array[StringName]:
-	if day_index >= 2 and rng.randf() < ELITE_CUSTOMER_CHANCE:
+static func get_customer_patience(dishes: Array[StringName]) -> float:
+	var total := 0.0
+	var longest := 0.0
+	for dish in dishes:
+		var duration := TestItemDefs.get_dish_patience_duration(dish)
+		total += duration
+		longest = maxf(longest, duration)
+	if dishes.size() <= 1: return total
+	# No discount for sequential preparation; reserve service and switching
+	# time too. A quick drink must not erase the main course's patience budget.
+	return maxf(total * 1.15, longest * (1.8 if dishes.size() == 2 else 2.5))
+
+static func _choose_customer_dishes(menu: Array[StringName], day_index: int, rng: RandomNumberGenerator, previous_dish_id: StringName, allow_elite: bool = true, popular: Array[StringName] = []) -> Array[StringName]:
+	if allow_elite and day_index >= 2 and rng.randf() < ELITE_CUSTOMER_CHANCE:
 		var by_category: Dictionary = {}
 		for dish_id in menu:
 			var category := TestItemDefs.get_item_category(dish_id)
@@ -226,16 +237,16 @@ static func _choose_customer_dishes(menu: Array[StringName], day_index: int, rng
 			for category: StringName in combinations[rng.randi_range(0, combinations.size() - 1)]:
 				var candidates: Array[StringName] = []
 				candidates.assign(by_category[category])
-				result.append(_choose_weighted_dish(candidates, rng))
+				result.append(_choose_weighted_dish(candidates, rng, &"", day_index, popular))
 			return result
-	return [_choose_weighted_dish(menu, rng, previous_dish_id)]
+	return [_choose_weighted_dish(menu, rng, previous_dish_id, day_index, popular)]
 
-static func append_boss_special_orders(group_data: Dictionary, mechanism_id: StringName) -> Dictionary:
+static func append_boss_special_orders(group_data: Dictionary, mechanism_id: StringName, selected_menu_dishes: Array = []) -> Dictionary:
 	var result := group_data.duplicate(true)
 	var waves: Variant = result.get("waves", [])
 	if not waves is Array or waves.is_empty():
 		return result
-	var special_orders := get_boss_special_orders(mechanism_id)
+	var special_orders := get_boss_special_orders(mechanism_id, selected_menu_dishes)
 	if special_orders.is_empty():
 		return result
 	# Keep the guest out of opening waves. The flow adds this separate batch
@@ -243,6 +254,7 @@ static func append_boss_special_orders(group_data: Dictionary, mechanism_id: Str
 	result["boss_special_orders"] = special_orders
 	result["boss_special_guest"] = true
 	result["boss_special_guest_id"] = StringName("%s_guest" % mechanism_id)
+	result["boss_selected_menu_dish_ids"] = selected_menu_dishes.duplicate()
 	# Special requests need ingredient supplies, but must not enter the ordinary
 	# customer's random dish pool or consume permanent menu slots.
 	var required_dishes: Array[StringName] = []
@@ -261,7 +273,42 @@ static func append_boss_special_orders(group_data: Dictionary, mechanism_id: Str
 		result[key] = ingredients
 	return result
 
-static func get_boss_special_orders(mechanism_id: StringName) -> Array[Dictionary]:
+static func get_boss_menu_dish_ids(mechanism_id: StringName, menu_ids: Array, random_seed: int = 0, unlocked_ids: Array = [], day_index: int = 0) -> Array[StringName]:
+	var templates := get_boss_special_orders(mechanism_id)
+	var result: Array[StringName] = []
+	if templates.is_empty(): return result
+	var categories: Array[StringName] = [&"small_plate", &"drink", &"main_dish"]
+	var target_tiers: Array[int] = []
+	target_tiers.assign([1, 2, 2] if day_index == 3 else [2, 2, 3])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("boss_menu:%d:%s:%d" % [random_seed, mechanism_id, day_index])
+	var shuffled_tiers: Array[int] = target_tiers.duplicate()
+	for index in range(shuffled_tiers.size() - 1, 0, -1):
+		var swap_index := rng.randi_range(0, index)
+		var temporary := shuffled_tiers[index]
+		shuffled_tiers[index] = shuffled_tiers[swap_index]
+		shuffled_tiers[swap_index] = temporary
+	var unlocked: Array = unlocked_ids if not unlocked_ids.is_empty() else TestItemDefs.get_all_dish_ids()
+	for index in categories.size():
+		var category: StringName = categories[index]
+		var tier := shuffled_tiers[index]
+		var candidates := _boss_menu_candidates(menu_ids, category, tier)
+		if candidates.is_empty(): candidates = _boss_menu_candidates(unlocked, category, tier)
+		if candidates.is_empty(): candidates = _boss_menu_candidates(TestItemDefs.get_all_dish_ids(), category, tier)
+		if candidates.is_empty(): continue
+		candidates.sort()
+		result.append(candidates[rng.randi_range(0, candidates.size() - 1)])
+	return result
+
+static func _boss_menu_candidates(source: Array, category: StringName, tier: int) -> Array[StringName]:
+	var result: Array[StringName] = []
+	for value in source:
+		var id := StringName(value)
+		if TestItemDefs.is_dish(id) and not TestItemDefs.is_boss_dish(id) and TestItemDefs.get_item_category(id) == category and TestItemDefs.get_dish_difficulty(id) == tier and id not in result:
+			result.append(id)
+	return result
+
+static func get_boss_special_orders(mechanism_id: StringName, selected_menu_dishes: Array = []) -> Array[Dictionary]:
 	var guest_id := StringName("%s_guest" % mechanism_id)
 	var guest_name := "特殊客人"
 	var dishes: Array[StringName] = []
@@ -281,30 +328,47 @@ static func get_boss_special_orders(mechanism_id: StringName) -> Array[Dictionar
 		_:
 			return []
 	var result: Array[Dictionary] = []
-	var ordered_dishes: Array[StringName] = dishes.duplicate()
-	ordered_dishes.sort_custom(func(a: StringName, b: StringName) -> bool:
-		return _customer_course_rank(a) < _customer_course_rank(b)
-	)
+	var ordered_dishes: Array[StringName] = []
+	if selected_menu_dishes.size() >= 3:
+		# Course categories have a stable flow; the grade assigned to each
+		# category is randomized when the menu is first planned.
+		for category: StringName in [&"small_plate", &"drink", &"main_dish"]:
+			for value in selected_menu_dishes:
+				var selected_id := StringName(value)
+				if TestItemDefs.get_item_category(selected_id) == category and selected_id not in ordered_dishes:
+					ordered_dishes.append(selected_id)
+		for signature: StringName in dishes:
+			if TestItemDefs.is_boss_dish(signature): ordered_dishes.append(signature)
+	else:
+		ordered_dishes = dishes.duplicate()
+		ordered_dishes.sort_custom(func(a: StringName, b: StringName) -> bool:
+			return _customer_course_rank(a) < _customer_course_rank(b)
+		)
 	for index in ordered_dishes.size():
-		var order := _order("BOSS-%02d" % (index + 1), 1, ordered_dishes[index], SPECIAL_GUEST_PATIENCE_DURATION)
+		var dish_id: StringName = ordered_dishes[index]
+		var is_selected_menu_dish := not TestItemDefs.is_boss_dish(dish_id) and dish_id in selected_menu_dishes
+		var order := _order("BOSS-%02d" % (index + 1), 1, dish_id, SPECIAL_GUEST_PATIENCE_DURATION)
 		order["customer_name"] = guest_name
 		order["special_guest"] = true
 		order["special_guest_id"] = guest_id
 		order["special_guest_index"] = index
-		order["special_guest_total"] = dishes.size()
+		order["special_guest_total"] = ordered_dishes.size()
 		order["order_take_patience_duration"] = SPECIAL_GUEST_TAKE_DURATION
 		order["special_guest_patience_duration"] = SPECIAL_GUEST_PATIENCE_DURATION
-		order["gold_reward"] = int(order["gold_reward"]) * 5
-		order["xp_reward"] = int(order["xp_reward"]) * 5
+		order["gold_reward"] = int(order["gold_reward"])
+		order["xp_reward"] = 0
+		if index == ordered_dishes.size() - 1:
+			order["boss_fixed_xp_reward"] = 100 if mechanism_id == &"monitor" else 60
 		order["reputation_penalty"] = 0
+		order["boss_selected_menu_dish"] = is_selected_menu_dish
 		result.append(order)
 	return result
 
 static func _customer_course_rank(dish_id: StringName) -> int:
 	match TestItemDefs.get_item_category(dish_id):
-		&"drink":
-			return 0
 		&"small_plate":
+			return 0
+		&"drink":
 			return 1
 		&"main_dish":
 			return 2
@@ -312,36 +376,58 @@ static func _customer_course_rank(dish_id: StringName) -> int:
 			return 3
 
 static func get_order_weight(dish_item_id: StringName) -> float:
-	# Simple, quick dishes should be common; high-level and multi-step dishes
-	# remain available but are naturally less likely to appear.
-	var profile := TestItemDefs.get_dish_balance_profile(dish_item_id)
-	var category := StringName(profile.get("category", &"drink"))
-	var level := float(profile.get("level", 1))
-	var ingredient_count := float(profile.get("ingredient_count", 1))
-	var method_complexity := float(profile.get("method_complexity", 0))
-	var maturation_complexity := float(profile.get("maturation_complexity", 0))
-	var category_factor: float = float({
+	# Progression chooses the level first. Complexity must not quietly suppress
+	# the medium/high dishes a player deliberately includes on today's menu.
+	return float({
 		&"drink": 1.35,
 		&"small_plate": 1.15,
 		&"main_dish": 0.95,
 		&"dessert": 0.82
-	}.get(category, 1.0))
-	var complexity_penalty := 1.0 \
-		+ (level - 1.0) * 0.55 \
-		+ maxf(ingredient_count - 1.0, 0.0) * 0.10 \
-		+ method_complexity * 0.08 \
-		+ maturation_complexity * 0.06
-	return maxf(category_factor / maxf(complexity_penalty, 0.1), 0.01)
+	}.get(TestItemDefs.get_item_category(dish_item_id), 1.0))
 
-static func _choose_weighted_dish(candidates: Array[StringName], rng: RandomNumberGenerator, previous_dish_id: StringName = &"") -> StringName:
+static func get_day_order_level_weights(day_index: int) -> Array:
+	return [
+		[1.0, 0.0, 0.0], [1.0, 0.0, 0.0],
+		[0.50, 0.50, 0.0], [0.40, 0.60, 0.0],
+		[0.25, 0.50, 0.25], [0.25, 0.50, 0.25], [0.25, 0.50, 0.25]
+	][clampi(day_index, 0, 6)].duplicate()
+
+static func _choose_menu_level(candidates: Array[StringName], day_index: int, rng: RandomNumberGenerator) -> Array[StringName]:
+	var weights := get_day_order_level_weights(day_index)
+	var by_level := {}
+	var total := 0.0
+	for dish in candidates:
+		var level := TestItemDefs.get_dish_difficulty(dish)
+		if not by_level.has(level): by_level[level] = []
+		by_level[level].append(dish)
+	for level: int in by_level:
+		total += float(weights[clampi(level - 1, 0, 2)])
+	# A category may contain only high dishes or have no recipe at a target
+	# level. Renormalize present levels; never invent an unavailable recipe.
+	if total <= 0.0: return candidates
+	var roll := rng.randf() * total
+	for level: int in by_level:
+		var weight := float(weights[clampi(level - 1, 0, 2)])
+		if weight <= 0.0: continue
+		roll -= weight
+		if roll <= 0.0:
+			var selected: Array[StringName] = []
+			selected.assign(by_level[level])
+			return selected
+	return candidates
+
+static func _choose_weighted_dish(candidates: Array[StringName], rng: RandomNumberGenerator, previous_dish_id: StringName = &"", day_index: int = -1, popular: Array[StringName] = []) -> StringName:
 	if candidates.is_empty():
 		return TestItemDefs.DISH_WHITE_PLATE_ID
+	if day_index >= 0:
+		candidates = _choose_menu_level(candidates, day_index, rng)
 	var total_weight := 0.0
 	for dish_id in candidates:
 		var weight := get_order_weight(dish_id)
-		# Avoid a visually monotonous run when another dish is available, while
-		# still allowing duplicates elsewhere in the wave.
-		if dish_id == previous_dish_id and candidates.size() > 1:
+		if dish_id in popular: weight *= 4.0
+		# Popular dishes are intentionally repeatable so players can batch prep.
+		# Retain the old repetition suppression only for callers without a daily list.
+		if popular.is_empty() and dish_id == previous_dish_id and candidates.size() > 1:
 			weight *= 0.18
 		total_weight += weight
 	if total_weight <= 0.0:
@@ -349,7 +435,8 @@ static func _choose_weighted_dish(candidates: Array[StringName], rng: RandomNumb
 	var roll := rng.randf() * total_weight
 	for dish_id in candidates:
 		var weight := get_order_weight(dish_id)
-		if dish_id == previous_dish_id and candidates.size() > 1:
+		if dish_id in popular: weight *= 4.0
+		if popular.is_empty() and dish_id == previous_dish_id and candidates.size() > 1:
 			weight *= 0.18
 		roll -= weight
 		if roll <= 0.0:

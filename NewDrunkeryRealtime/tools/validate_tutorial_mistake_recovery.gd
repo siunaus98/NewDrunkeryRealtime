@@ -1,0 +1,138 @@
+extends "res://tools/validate_tutorial_input_playthrough.gd"
+
+func update_guide() -> void:
+	tutorial._update_objectives()
+
+func cut_from_stock(cabinet: Node, cooker: Node) -> void:
+	face(cabinet)
+	await tap(&"pickup_drop")
+	face(cooker)
+	await tap(&"pickup_drop")
+	for press in range(25):
+		if not cooker.processing_active: break
+		await tap(&"interact")
+	await tap(&"pickup_drop")
+	check(actor.get_held_item_process_state() == Items.PROCESS_STATE_CUT, "Real J/K makes a cut sprout for recovery")
+
+func run() -> void:
+	AudioServer.set_bus_mute(0, true)
+	set_meta("run_setup", {"tutorial": true})
+	main = load("res://Scenes/Main/main.tscn").instantiate()
+	root.add_child(main)
+	current_scene = main
+	await frame()
+	await frame()
+	stop_ticks(main)
+	paused = false
+	actor = main.get_node("Player")
+	tutorial = main.get_node("TutorialController")
+	var cabinet: Node = main.get_node("StorageCabinetCrispSprout")
+	var cooker: Node = main.get_node("TestCooker")
+	var assembly: Node = main.get_node("AssemblyStation")
+	var bin: Node = main.get_node("TrashBin")
+	check(bin != null and bin.is_visible_in_tree(), "First lesson includes accessible trash bin")
+	# Mis-picking a plate must have a reachable return instruction.
+	face(assembly)
+	await tap(&"pickup_drop")
+	update_guide()
+	check(actor.get_held_item_id() == Items.PLATE_ID and tutorial.lesson_body.text.contains("存回"), "Early plate pickup explains return to assembly")
+	await tap(&"pickup_drop")
+	check(not actor.is_holding_item(), "J returns early plate to assembly")
+	# A loaded plate must not bypass the single-portion tutorial guard via K.
+	actor.pick_up_item(Items.PLATE_ID, Items.get_item_texture(Items.PLATE_ID), &"", "", {"items":[{"item_id":Items.RICE_ID, "process_state":Items.PROCESS_STATE_ROAST_WELL}]})
+	face(assembly)
+	await tap(&"interact")
+	update_guide()
+	check(assembly.stored_items.is_empty() and not actor.get_held_item_payload().items.is_empty(), "K cannot unload wrong plate contents into tutorial recipe")
+	check(tutorial.highlight_nodes.has(bin), "Wrong loaded plate is directed to trash bin")
+	face(bin)
+	await tap(&"pickup_drop")
+	check(actor.get_held_item_id() == Items.PLATE_ID and actor.get_held_item_payload().items.is_empty(), "Bin clears wrong portions while preserving clean plate")
+	face(assembly)
+	await tap(&"pickup_drop")
+	await cut_from_stock(cabinet, cooker)
+	face(assembly)
+	await tap(&"pickup_drop")
+	var before: Array = assembly.stored_items.duplicate(true)
+	await tap(&"interact")
+	update_guide()
+	check(assembly.stored_items == before and not tutorial.ready_to_advance, "One-portion K cannot consume ingredients or complete lesson")
+	check(tutorial.lesson_body.text.contains("两份") and tutorial.highlight_nodes.has(cabinet), "Premature K points to missing second portion")
+	face(cabinet)
+	await tap(&"pickup_drop")
+	face(assembly)
+	await tap(&"pickup_drop")
+	update_guide()
+	check(actor.get_held_item_id() == Items.VEG_LEAF_ID and assembly.stored_items == before, "Uncut second sprout is rejected intact by real J")
+	check(tutorial.lesson_body.text.contains("还没切") and tutorial.highlight_nodes.has(cooker), "Rejected raw ingredient gets specific cutting instruction")
+	# Use normal gameplay rules to create legacy trash, then return to the
+	# first lesson without resetting its contents. No fake trash data involved.
+	tutorial.step = 2
+	check(assembly.receive_item_from_player(actor), "Normal rules still accept raw component")
+	check(assembly.interact_with_player(actor), "Normal rules still produce trash from mixed raw/cut recipe")
+	tutorial.step = 0
+	update_guide()
+	check(assembly.stored_items[0].item_id == Items.TRASH_ID and tutorial.highlight_nodes.has(assembly) and tutorial.lesson_body.text.contains("垃圾"), "Existing trash interrupts cooking guide")
+	var saved_plates: int = assembly.clean_plates
+	actor.pick_up_item(Items.PLATE_ID, Items.get_item_texture(Items.PLATE_ID))
+	update_guide()
+	check(tutorial.lesson_body.text.contains("存回"), "Plate in hand before garbage pickup gets actionable return instruction")
+	face(assembly)
+	await tap(&"pickup_drop")
+	check(not actor.is_holding_item() and assembly.stored_items[0].item_id == Items.TRASH_ID, "J stores plate instead of using it to pick up garbage")
+	assembly.clean_plates = 0
+	face(assembly)
+	await tap(&"pickup_drop")
+	update_guide()
+	check(actor.get_held_item_id() == Items.TRASH_ID and assembly.stored_items.is_empty(), "Zero-plate first lesson can remove trash with real J")
+	check(not actor.get_held_item_payload().get("uses_plate", false) and assembly.clean_plates == 0, "Trash recovery neither consumes nor creates plates")
+	check(tutorial.highlight_nodes.has(bin), "Held trash points to bin")
+	face(bin)
+	await tap(&"pickup_drop")
+	update_guide()
+	check(not actor.is_holding_item() and tutorial.highlight_nodes.has(cabinet), "Discarding trash returns to actual ingredient pickup")
+	assembly.clean_plates = saved_plates
+	for portion in range(2):
+		await cut_from_stock(cabinet, cooker)
+		face(assembly)
+		await tap(&"pickup_drop")
+	await tap(&"interact")
+	update_guide()
+	check(tutorial._dish_ready() and tutorial.ready_to_advance, "Recovered first lesson completes with real two-cut recipe")
+	tutorial.advance()
+	await frame()
+	stop_ticks(main)
+	tutorial._next_info_page()
+	tutorial._next_info_page()
+	# Accidentally discard the prepared dish after accepting the guest.
+	var manager: Node = main.get_node("OrderManager")
+	check(manager.take_order_at_slot(1, actor), "Second lesson accepts real guest")
+	face(assembly)
+	await tap(&"pickup_drop")
+	face(bin)
+	await tap(&"pickup_drop")
+	update_guide()
+	check(actor.get_held_item_id() == Items.DIRTY_PLATE_ID and tutorial.highlight_nodes.has(main.get_node("PlateSink")), "Accidental food disposal directs dirty plate to sink")
+	var sink: Node = main.get_node("PlateSink")
+	actor.global_position = sink.to_global(sink.WASH_OFFSET) + Vector2(0, 90)
+	actor.aim_direction = Vector2.UP
+	await tap(&"pickup_drop")
+	update_guide()
+	check(not actor.is_holding_item() and tutorial.highlight_nodes.has(cabinet), "Missing second-lesson dish returns to preparation instead of empty assembly pickup")
+	check(not tutorial.ready_to_advance, "Discarding dish cannot complete service")
+	for portion in range(2):
+		await cut_from_stock(cabinet, cooker)
+		face(assembly)
+		await tap(&"pickup_drop")
+	await tap(&"interact")
+	face(assembly)
+	await tap(&"pickup_drop")
+	var counter: Node = main.get_node("TestServingCounter")
+	actor.global_position = Vector2(176, counter.global_position.y)
+	actor.aim_direction = Vector2.LEFT
+	await tap(&"pickup_drop")
+	check(tutorial.events.has(&"serve") and actor.get_held_item_id() == Items.DIRTY_PLATE_ID, "Remade cold dish is serveable after mistake recovery")
+	print("TUTORIAL MISTAKE RECOVERY: %d checks, %d failures" % [checks, failures.size()])
+	main.queue_free()
+	await process_frame
+	quit(0 if failures.is_empty() else 1)

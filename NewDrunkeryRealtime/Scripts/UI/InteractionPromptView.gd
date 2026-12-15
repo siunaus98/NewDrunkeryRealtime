@@ -17,10 +17,13 @@ func setup(parent: Node) -> void:
 	parent.add_child(root)
 	interaction_button_prompt = root
 
-func update_prompt(raw_text: String, bottom_row_y: float) -> void:
+func update_prompt(raw_text: String, bottom_row_y: float, magic_costs: Dictionary = {}) -> void:
 	if not is_instance_valid(interaction_button_prompt):
 		return
 	var actions: Array[Dictionary] = _parse_actions(raw_text)
+	for action: Dictionary in actions:
+		if magic_costs.has(action.key):
+			action["magic_cost"] = int(magic_costs[action.key])
 	interaction_button_prompt.visible = not actions.is_empty()
 	if actions != last_prompt_actions:
 		last_prompt_actions = actions.duplicate(true)
@@ -42,10 +45,17 @@ func _rebuild_interaction_keycaps(actions: Array[Dictionary], bottom_row_y: floa
 		return
 
 	var key_size := Vector2(42.0, 38.0)
+	for action: Dictionary in actions:
+		var display := preload("res://Scripts/Input/GameKeys.gd").text(String(action.key))
+		key_size.x = maxf(key_size.x, ThemeDB.fallback_font.get_string_size(display, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 16)
 	var spacing: float = 8.0
-	var label_width: float = 76.0
-	var label_gap: float = 8.0
-	var total_width: float = key_size.x + label_gap + label_width
+	var label_gap: float = 4.0
+	var total_width: float = key_size.x
+	for action: Dictionary in actions:
+		var content_width := maxf(76.0, ThemeDB.fallback_font.get_string_size(String(action.label), HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x)
+		if action.has("magic_cost"):
+			content_width += 24.0 + maxf(24.0, ThemeDB.fallback_font.get_string_size(str(int(action.magic_cost)), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x) + 4.0
+		total_width = maxf(total_width, key_size.x + label_gap + content_width)
 	var total_height: float = key_size.y * actions.size() + spacing * max(actions.size() - 1, 0)
 	interaction_button_prompt.size = Vector2(total_width, total_height)
 	var prompt_y: float = bottom_row_y
@@ -87,13 +97,38 @@ func _rebuild_interaction_keycaps(actions: Array[Dictionary], bottom_row_y: floa
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.add_theme_font_size_override("font_size", 22)
 		label.modulate = Color(0.95, 0.95, 0.95, 1.0)
-		label.text = key
+		label.text = preload("res://Scripts/Input/GameKeys.gd").text(key)
 		panel.add_child(label)
 
+		var text_x := key_size.x + label_gap
+		if actions[i].has("magic_cost"):
+			var icon := TextureRect.new()
+			icon.name = "ManaIcon_%s" % key
+			icon.texture = preload("res://ArtResource/UI/mana_cost.svg")
+			# Set expansion before size; otherwise TextureRect clamps the first
+			# size assignment to the texture's native 48 px minimum.
+			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon.position = Vector2(text_x, float(i) * (key_size.y + spacing) + 9)
+			icon.size = Vector2(20, 20)
+			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			interaction_button_prompt.add_child(icon)
+			var amount := Label.new()
+			amount.name = "ManaAmount_%s" % key
+			amount.position = Vector2(text_x + 24, float(i) * (key_size.y + spacing))
+			amount.size = Vector2(maxf(24, ThemeDB.fallback_font.get_string_size(str(int(actions[i].magic_cost)), HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x), key_size.y)
+			amount.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			amount.add_theme_font_size_override("font_size", 26)
+			amount.add_theme_color_override("font_color", Color("9edfff"))
+			amount.add_theme_color_override("font_outline_color", Color("201b17"))
+			amount.add_theme_constant_override("outline_size", 2)
+			amount.text = str(int(actions[i].magic_cost))
+			interaction_button_prompt.add_child(amount)
+			text_x = amount.position.x + amount.size.x + 4
 		var action_label := Label.new()
 		action_label.name = "ActionLabel_%s" % key
-		action_label.position = Vector2(key_size.x + label_gap, float(i) * (key_size.y + spacing))
-		action_label.size = Vector2(label_width, key_size.y)
+		action_label.position = Vector2(text_x, float(i) * (key_size.y + spacing))
+		action_label.size = Vector2(total_width - text_x, key_size.y)
 		action_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		action_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		action_label.add_theme_font_size_override("font_size", 22)

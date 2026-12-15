@@ -44,6 +44,7 @@ const SPECIAL_GUEST_PROMPT_COLOR := Color(1.0, 0.25, 0.28, 1.0)
 @onready var marker_layer: Node2D = $MarkerLayer
 
 var player: Node2D
+var kitchen_center_global: Vector2 = Vector2(2304.0, 1280.0)
 var is_highlighted: bool = false
 var focused_slot_index: int = -1
 var order_target_slot_index: int = -1
@@ -55,24 +56,41 @@ var screen_edge_prompt_layer: CanvasLayer
 var waiting_order_by_slot: Dictionary = {}
 var active_order_by_slot: Dictionary = {}
 var prompt_fill_by_slot: Dictionary = {}
+var prompt_root_by_slot: Dictionary = {}
+# Active waiting slots stay separate from the bounded per-slot node cache.
 var screen_edge_prompt_by_slot: Dictionary = {}
+var cached_screen_edge_prompt_by_slot: Dictionary = {}
+var last_counter_transform: Transform2D
+var has_counter_transform: bool = false
+var last_sort_front: bool = false
+var has_sort_state: bool = false
+var last_viewport_canvas_transform: Transform2D
+var last_viewport_size: Vector2 = Vector2.ZERO
+var has_viewport_state: bool = false
+var dirty_plate_layer: Node2D
 
 func _ready() -> void:
+	preload("res://Scripts/Facilities/FacilityItemInput.gd").attach(self)
 	add_to_group("serving_counters")
 	add_to_group("pickup_drop_targets")
 	add_to_group("facility_layout_blockers")
 	if movable_by_player:
 		add_to_group("movable_facilities")
+	level_refs = LevelRefs.find_from(self)
 	_update_player_reference()
+	_cache_kitchen_center()
 	_rebuild_slot_marker_positions()
 	_ensure_highlight_nodes()
 	_ensure_prompt_layer()
 	_ensure_screen_edge_prompt_layer()
 	_apply_readable_overlay_scale()
 	_connect_order_manager_signals()
+	_refresh_dirty_plates()
 	_apply_front_sorting()
 	_update_marker_layer()
 	_update_prompt_layer()
+	last_counter_transform = global_transform
+	has_counter_transform = true
 	queue_redraw()
 
 func _process(_delta: float) -> void:
@@ -86,20 +104,45 @@ func _process(_delta: float) -> void:
 		_update_player_reference()
 		if not is_instance_valid(player):
 			return
-	_connect_order_manager_signals()
 
-	var player_sort_origin: Vector2 = _get_player_sort_origin()
-	if player_sort_origin.y > sort_anchor.global_position.y:
-		_apply_front_sorting()
-	else:
-		_apply_back_sorting()
+	var current_transform: Transform2D = global_transform
+	var transform_changed := not has_counter_transform or current_transform != last_counter_transform
+	if transform_changed:
+		last_counter_transform = current_transform
+		has_counter_transform = true
+		_update_prompt_positions()
+		_apply_readable_overlay_scale()
+		_update_screen_edge_prompt_layer()
+		_refresh_dirty_plates()
 
-	_update_prompt_positions()
-	_update_screen_edge_prompt_positions()
-	queue_redraw()
+	var sort_front := _get_player_sort_origin().y > sort_anchor.global_position.y
+	if not has_sort_state or sort_front != last_sort_front:
+		last_sort_front = sort_front
+		has_sort_state = true
+		_apply_front_sorting() if sort_front else _apply_back_sorting()
+
+	if not screen_edge_prompt_by_slot.is_empty():
+		var viewport := get_viewport()
+		if viewport != null:
+			var canvas_transform: Transform2D = viewport.get_canvas_transform()
+			var viewport_size: Vector2 = viewport.get_visible_rect().size
+			var viewport_changed := not has_viewport_state or canvas_transform != last_viewport_canvas_transform or viewport_size != last_viewport_size
+			if viewport_changed:
+				last_viewport_canvas_transform = canvas_transform
+				last_viewport_size = viewport_size
+				has_viewport_state = true
+				_update_screen_edge_prompt_positions()
 
 func _update_player_reference() -> void:
 	player = get_tree().get_first_node_in_group("player") as Node2D
+
+func _cache_kitchen_center() -> void:
+	if Engine.is_editor_hint():
+		return
+	if level_refs != null:
+		var prototype_map: Node = level_refs.get_prototype_map()
+		if prototype_map != null and prototype_map.has_method("get_kitchen_zone_bounds"):
+			kitchen_center_global = prototype_map.get_kitchen_zone_bounds().get_center()
 
 func _get_player_sort_origin() -> Vector2:
 	if player != null and player.has_method("get_sort_origin"):
@@ -154,6 +197,11 @@ func get_interaction_progress_data(_other_player: Node) -> Dictionary:
 	return order_manager.get_take_order_action_progress(_get_global_slot_number(focused_slot_index))
 
 func can_receive_item(other_player: Node) -> bool:
+	return _can_receive_at_slot(other_player, focused_slot_index)
+
+func _can_receive_at_slot(other_player: Node, local_slot: int) -> bool:
+	if other_player == null or not is_instance_valid(other_player):
+		return false
 	if not other_player.has_method("is_holding_item") or not other_player.is_holding_item():
 		return false
 	if not other_player.has_method("get_held_item_id"):
@@ -161,19 +209,58 @@ func can_receive_item(other_player: Node) -> bool:
 	var held_item_id: StringName = other_player.get_held_item_id()
 	if held_item_id == &"ice_water":
 		var manager: Node = _get_order_manager()
-		return manager != null and focused_slot_index >= 0 and manager.can_offer_water(_get_global_slot_number(focused_slot_index))
+		return manager != null and local_slot >= 0 and manager.can_offer_water(_get_global_slot_number(local_slot))
 	if not TestItemDefs.is_dish(held_item_id):
 		return false
 	var order_manager: Node = _get_order_manager()
 	if order_manager == null or (order_manager.has_method("has_active_order") and not order_manager.has_active_order()):
 		return false
-	if focused_slot_index < 0 or not order_manager.has_method("get_active_order_for_delivery"):
+	if local_slot < 0 or not order_manager.has_method("get_active_order_for_delivery"):
+		return false
+	if not other_player.has_method("get_held_item_recipe_signature"):
 		return false
 	if TestItemDefs.is_dessert(held_item_id):
-		return order_manager.can_offer_dessert(_get_global_slot_number(focused_slot_index), held_item_id, other_player.get_held_item_recipe_signature())
-	return not _get_delivery_order(other_player).is_empty()
+		return order_manager.can_offer_dessert(_get_global_slot_number(local_slot), held_item_id, other_player.get_held_item_recipe_signature())
+	return not _get_delivery_order(other_player, local_slot).is_empty()
+
+func get_conveyor_input_rect_global() -> Rect2:
+	var size := Vector2(get_layout_footprint()) * 128.0
+	return Rect2(global_position - size * 0.5, size)
+
+func receive_conveyor_item(carrier: Node2D, input_point: Vector2) -> bool:
+	var manager := _get_order_manager()
+	var refs := LevelRefs.find_from(self)
+	var flow: Node = refs.get_level_flow_controller() if refs != null else null
+	if manager == null or flow == null or flow.get_current_level_state() != preload("res://Scripts/Core/LevelContext.gd").LevelState.WAVE_ACTIVE or not is_visible_in_tree() or get_tree().paused:
+		return false
+	var bounds := get_conveyor_input_rect_global()
+	if not bounds.has_point(input_point):
+		return false
+	# Each world-facing segment identifies its own table, independent of the
+	# player's selected interaction slot. No cross-table search or auto-order.
+	var along_table: Vector2 = global_transform.x.normalized()
+	var projection := (input_point - global_position).dot(along_table)
+	var span := slot_span_width * global_transform.x.length()
+	var best_slot := clampi(int(floor((projection / maxf(span, 0.001) + 0.5) * slot_count)), 0, slot_count - 1)
+	# A multi-slot legacy counter divides the long axis into table segments.
+	# There is never a fallback to the player's focus or another matching guest.
+	if best_slot < 0 or not _can_receive_at_slot(carrier, best_slot):
+		return false
+	var id: StringName = carrier.get_held_item_id()
+	if CarryItemRules.needs_plate(id) and not bool(carrier.get_held_item_payload().get("uses_plate", false)):
+		return false
+	return _deliver_item(carrier, best_slot, true)
+
+func can_take_item(actor: Node) -> bool:
+	var manager := _get_order_manager()
+	return is_instance_valid(actor) and actor.has_method("can_pick_up_item") and focused_slot_index >= 0 and manager != null and manager.get_table_dirty_plates(_get_global_slot_number(focused_slot_index)) > 0 and actor.can_pick_up_item(TestItemDefs.DIRTY_PLATE_ID)
+
+func take_item_to_player(actor: Node) -> bool:
+	return can_take_item(actor) and _get_order_manager().collect_table_dirty_plates(_get_global_slot_number(focused_slot_index), actor)
 
 func get_interaction_button_prompt(other_player: Node) -> String:
+	if other_player != null and can_take_item(other_player):
+		return "J 收盘"
 	if other_player != null and can_receive_item(other_player):
 		return "J SERVE"
 	if focused_slot_index >= 0 and waiting_order_by_slot.has(focused_slot_index):
@@ -181,31 +268,61 @@ func get_interaction_button_prompt(other_player: Node) -> String:
 	return ""
 
 func receive_item_from_player(other_player: Node) -> bool:
-	if not can_receive_item(other_player):
+	if other_player.get_held_item_id() == &"ice_water" and focused_slot_index >= 0:
+		var manager := _get_order_manager()
+		var customer: Dictionary = manager.customers.get("slot:%d" % _get_global_slot_number(focused_slot_index), {}) if manager != null else {}
+		if bool(customer.get("special_guest", false)):
+			if other_player.has_method("show_hint"): other_player.show_hint("BOSS客人拒绝冰水")
+			return false
+	return _deliver_item(other_player, focused_slot_index, false)
+
+func _deliver_item(other_player: Node, local_slot: int, automated: bool) -> bool:
+	if not _can_receive_at_slot(other_player, local_slot):
 		return false
 	if other_player.get_held_item_id() == &"ice_water":
-		if _get_order_manager().offer_water(_get_global_slot_number(focused_slot_index)):
+		if _get_order_manager().offer_water(_get_global_slot_number(local_slot), CarryItemRules.payload_from(other_player)):
 			other_player.clear_held_item()
 			return true
 		return false
-	var delivery_order: Dictionary = _get_delivery_order(other_player)
+	var delivery_order: Dictionary = _get_delivery_order(other_player, local_slot)
+	if delivery_order.is_empty() and not TestItemDefs.is_dessert(other_player.get_held_item_id()):
+		return false
 	var delivery_payload: Dictionary = CarryItemRules.payload_from(other_player)
+	delivery_payload["reward_world_position"] = other_player.global_position + Vector2(0, -48)
+	delivery_payload["quality_mismatch"] = bool(delivery_order.get("quality_mismatch", false))
+	delivery_payload["automated_delivery"] = automated
 	var returns_plate: bool = bool(CarryItemRules.payload_from(other_player).get("uses_plate", false))
 	var dessert := TestItemDefs.is_dessert(other_player.get_held_item_id())
 	var order_manager: Node = _get_order_manager()
-	if dessert and not order_manager.offer_dessert(_get_global_slot_number(focused_slot_index), other_player.get_held_item_id(), other_player.get_held_item_recipe_signature(), delivery_payload):
+	var serving_actor: Node = other_player
+	if not automated:
+		# The final server owns this delivery, even if someone else prepared it.
+		delivery_payload["serving_player_id"] = other_player.get_instance_id()
+	if automated:
+		var actor_id := int(delivery_payload.get("serving_player_id", 0))
+		serving_actor = instance_from_id(actor_id) if actor_id > 0 and is_instance_id_valid(actor_id) else null
+		# Even anonymous cargo must not inherit the primary player's effects.
+		delivery_payload["serving_player_id"] = actor_id
+	if automated and returns_plate:
+		# Reserve the dirty plate BEFORE completion signals can free the table
+		# and admit another guest in the same tick.
+		order_manager.add_table_dirty_plate(_get_global_slot_number(local_slot))
+	if dessert and not order_manager.offer_dessert(_get_global_slot_number(local_slot), other_player.get_held_item_id(), other_player.get_held_item_recipe_signature(), delivery_payload):
+		if automated and returns_plate:
+			order_manager.table_dirty_plates[_get_global_slot_number(local_slot)] -= 1
+			order_manager.dirty_plates_changed.emit()
 		return false
 
 	if other_player.has_method("clear_held_item"):
 		other_player.clear_held_item()
-	if returns_plate:
+	if returns_plate and not automated:
 		other_player.pick_up_item(TestItemDefs.DIRTY_PLATE_ID, TestItemDefs.get_item_texture(TestItemDefs.DIRTY_PLATE_ID))
 
 	if order_manager != null and order_manager.has_method("complete_current_order"):
-		preload("res://Scripts/Player/PlayerWorkEvents.gd").completed(other_player, &"serve")
+		preload("res://Scripts/Player/PlayerWorkEvents.gd").completed(serving_actor, &"serve")
 		if not dessert:
 			order_manager.complete_current_order(
-				_get_global_slot_number(focused_slot_index),
+				_get_global_slot_number(local_slot),
 				true,
 				String(delivery_order.get("order_id", "")),
 				delivery_payload
@@ -217,14 +334,16 @@ func receive_item_from_player(other_player: Node) -> bool:
 func _held_item_matches_order(other_player: Node) -> bool:
 	return not _get_delivery_order(other_player).is_empty()
 
-func _get_delivery_order(other_player: Node) -> Dictionary:
-	if other_player == null or focused_slot_index < 0 or not other_player.has_method("get_held_item_id"):
+func _get_delivery_order(other_player: Node, local_slot: int = -1) -> Dictionary:
+	if local_slot < 0:
+		local_slot = focused_slot_index
+	if other_player == null or local_slot < 0 or not other_player.has_method("get_held_item_id"):
 		return {}
 	var order_manager: Node = _get_order_manager()
 	if order_manager == null or not order_manager.has_method("get_active_order_for_delivery"):
 		return {}
 	var signature: String = String(other_player.get_held_item_recipe_signature()) if other_player.has_method("get_held_item_recipe_signature") else ""
-	return order_manager.get_active_order_for_delivery(_get_global_slot_number(focused_slot_index), other_player.get_held_item_id(), signature)
+	return order_manager.get_active_order_for_delivery(_get_global_slot_number(local_slot), other_player.get_held_item_id(), signature)
 
 func get_pickup_drop_radius() -> float:
 	return pickup_distance
@@ -252,6 +371,9 @@ func get_layout_footprint() -> Vector2i:
 		return layout_footprint_cells
 	return Vector2i(maxi(slot_count, 1), 1)
 
+func get_layout_block_margin_cells() -> int:
+	return 0
+
 func evaluate_pickup_drop_focus(_other_player: Node, interaction_origin: Vector2, aim_direction: Vector2, interaction_radius: float, half_interaction_angle: float) -> Dictionary:
 	var best_slot_index: int = -1
 	var best_angle: float = INF
@@ -278,9 +400,10 @@ func evaluate_pickup_drop_focus(_other_player: Node, interaction_origin: Vector2
 				"slot_index": i
 			}
 
-		var slot_angle: float = abs(safe_aim.angle_to(to_slot.normalized()))
-		if slot_angle > half_interaction_angle:
+		var surface: Dictionary = preload("res://Scripts/Player/InteractionFocusQuery.gd").evaluate_surface(slot_rect_global, interaction_origin, safe_aim, interaction_radius, half_interaction_angle)
+		if surface.is_empty():
 			continue
+		var slot_angle: float = float(surface.angle)
 
 		if slot_angle < best_angle - 0.001 or (is_equal_approx(slot_angle, best_angle) and slot_distance < best_distance):
 			best_angle = slot_angle
@@ -299,10 +422,10 @@ func evaluate_pickup_drop_focus(_other_player: Node, interaction_origin: Vector2
 
 func set_order_target_slot(slot_index: int) -> void:
 	var local_slot_index: int = slot_index - slot_number_offset
-	if local_slot_index < 0 or local_slot_index >= slot_count:
-		order_target_slot_index = -1
-	else:
-		order_target_slot_index = local_slot_index
+	var next_target := local_slot_index if local_slot_index >= 0 and local_slot_index < slot_count else -1
+	if next_target == order_target_slot_index:
+		return
+	order_target_slot_index = next_target
 	_update_marker_layer()
 	queue_redraw()
 
@@ -315,23 +438,64 @@ func _get_global_slot_number(local_slot_index: int) -> int:
 func _get_order_manager() -> Node:
 	if Engine.is_editor_hint():
 		return null
-	level_refs = LevelRefs.find_from(self)
+	if level_refs == null or not is_instance_valid(level_refs):
+		level_refs = LevelRefs.find_from(self)
 	if level_refs != null:
-		return level_refs.get_order_manager()
+		var manager: Node = level_refs.get_order_manager()
+		if manager != null:
+			return manager
 	return null
 
 func _connect_order_manager_signals() -> void:
 	var order_manager: Node = _get_order_manager()
 	if order_manager == null:
 		return
+	if not order_manager.dirty_plates_changed.is_connected(_refresh_dirty_plates):
+		order_manager.dirty_plates_changed.connect(_refresh_dirty_plates)
 	if order_manager.has_signal("waiting_orders_changed") and not order_manager.waiting_orders_changed.is_connected(_on_waiting_orders_changed):
 		order_manager.waiting_orders_changed.connect(_on_waiting_orders_changed)
 	if order_manager.has_signal("orders_changed") and not order_manager.orders_changed.is_connected(_on_active_orders_changed):
 		order_manager.orders_changed.connect(_on_active_orders_changed)
-	if order_manager.has_signal("waiting_order_progress_changed") and not order_manager.waiting_order_progress_changed.is_connected(_on_waiting_order_progress_changed):
-		order_manager.waiting_order_progress_changed.connect(_on_waiting_order_progress_changed)
-	if order_manager.has_signal("order_progress_changed") and not order_manager.order_progress_changed.is_connected(_on_order_progress_changed):
-		order_manager.order_progress_changed.connect(_on_order_progress_changed)
+	if order_manager.has_signal("customer_progress_changed") and not order_manager.customer_progress_changed.is_connected(_on_customer_progress_changed):
+		order_manager.customer_progress_changed.connect(_on_customer_progress_changed)
+
+func _refresh_dirty_plates() -> void:
+	if Engine.is_editor_hint():
+		return
+	if not is_instance_valid(dirty_plate_layer):
+		dirty_plate_layer = Node2D.new()
+		dirty_plate_layer.name = "DirtyPlateLayer"
+		dirty_plate_layer.z_index = 6
+		add_child(dirty_plate_layer)
+	for child: Node in dirty_plate_layer.get_children():
+		child.free()
+	var manager := _get_order_manager()
+	if manager == null:
+		return
+	for slot: int in range(slot_count):
+		var amount: int = manager.get_table_dirty_plates(_get_global_slot_number(slot))
+		if amount <= 0:
+			continue
+		var stack := Node2D.new()
+		stack.name = "DirtyPlates_%d" % _get_global_slot_number(slot)
+		dirty_plate_layer.add_child(stack)
+		# Reset world transform to keep stacks upright on rotated/scaled tables.
+		stack.global_transform = Transform2D(0.0, to_global(_get_slot_center_local(slot)))
+		for index: int in range(mini(amount, 3)):
+			var icon := Sprite2D.new()
+			icon.texture = TestItemDefs.get_item_texture(TestItemDefs.DIRTY_PLATE_ID)
+			icon.scale = Vector2.ONE * 0.48
+			icon.position.y = -index * 7.0
+			stack.add_child(icon)
+		var label := Label.new()
+		label.name = "Count"
+		label.text = str(amount)
+		label.position = Vector2(28, -26)
+		label.add_theme_font_size_override("font_size", 28)
+		label.add_theme_color_override("font_outline_color", Color("302217"))
+		label.add_theme_constant_override("outline_size", 7)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stack.add_child(label)
 
 func _get_order_hud() -> Node:
 	if Engine.is_editor_hint():
@@ -381,7 +545,8 @@ func _rebuild_slot_marker_positions() -> void:
 	slot_marker_positions.clear()
 	for i in range(slot_count):
 		var center: Vector2 = _get_slot_center_local(i)
-		slot_marker_positions.append(Vector2(center.x, marker_y))
+		var world_offset := to_global(Vector2(center.x, 0)) - global_position
+		slot_marker_positions.append(world_offset + global_transform.y.normalized() * marker_y)
 
 func _update_marker_layer() -> void:
 	if marker_layer == null or not marker_layer.has_method("configure"):
@@ -407,14 +572,13 @@ func _ensure_prompt_layer() -> void:
 	_apply_readable_overlay_scale()
 
 func _apply_readable_overlay_scale() -> void:
-	var readable_scale := Vector2(
-		1.0 / global_scale.x if absf(global_scale.x) > 0.001 else 1.0,
-		1.0 / global_scale.y if absf(global_scale.y) > 0.001 else 1.0
-	)
 	if marker_layer != null:
-		marker_layer.scale = readable_scale
+		marker_layer.global_transform = Transform2D(0.0, global_position)
+		_rebuild_slot_marker_positions()
+		_update_marker_layer()
 	if prompt_layer != null:
-		prompt_layer.scale = readable_scale
+		prompt_layer.global_transform = Transform2D(0.0, global_position)
+		_update_prompt_positions()
 
 func _ensure_screen_edge_prompt_layer() -> void:
 	if Engine.is_editor_hint() or is_instance_valid(screen_edge_prompt_layer):
@@ -454,9 +618,9 @@ func _on_active_orders_changed(order_list: Array) -> void:
 func _update_prompt_layer() -> void:
 	if prompt_layer == null:
 		return
-	for child in prompt_layer.get_children():
-		child.queue_free()
 	prompt_fill_by_slot.clear()
+	for prompt_root: Node2D in prompt_root_by_slot.values():
+		prompt_root.hide()
 
 	for i in range(slot_count):
 		var prompt_data: Dictionary = {}
@@ -468,7 +632,28 @@ func _update_prompt_layer() -> void:
 			prompt_data = waiting_order_by_slot[i]
 		else:
 			continue
-		_add_order_prompt(i, prompt_data, is_waiting)
+		if not prompt_root_by_slot.has(i):
+			_add_order_prompt(i, prompt_data, is_waiting)
+		var prompt_root: Node2D = prompt_root_by_slot[i]
+		prompt_root.show()
+		var halo: ColorRect = prompt_root.get_meta("halo")
+		var request_icon: Label = prompt_root.get_meta("request_icon")
+		var key_label: Label = prompt_root.get_meta("key_label")
+		var table_label: Label = prompt_root.get_meta("table_number")
+		var fill: ColorRect = prompt_root.get_meta("fill")
+		var frame: ColorRect = fill.get_parent()
+		halo.visible = is_waiting
+		request_icon.visible = is_waiting
+		key_label.visible = is_waiting
+		table_label.visible = is_waiting
+		table_label.text = str(_get_global_slot_number(i))
+		table_label.modulate = _get_order_prompt_color(prompt_data, is_waiting)
+		request_icon.modulate = SPECIAL_GUEST_PROMPT_COLOR if bool(prompt_data.get("special_guest", false)) else Color(1.0, 0.95, 0.18, 1.0)
+		key_label.modulate = _get_order_prompt_color(prompt_data, is_waiting)
+		frame.position = Vector2(-order_prompt_bar_size.x * 0.5, order_prompt_icon_size.y * 0.5 + 6.0) if is_waiting else Vector2(-order_prompt_bar_size.x * 0.5, -order_prompt_bar_size.y * 0.5)
+		fill.size.x = order_prompt_bar_size.x * _get_prompt_patience_ratio(prompt_data, is_waiting)
+		fill.color = _get_order_prompt_color(prompt_data, is_waiting)
+		prompt_fill_by_slot[i] = fill
 	_update_screen_edge_prompt_layer()
 
 func _add_order_prompt(slot_index: int, order_data: Dictionary, is_waiting: bool) -> void:
@@ -476,16 +661,14 @@ func _add_order_prompt(slot_index: int, order_data: Dictionary, is_waiting: bool
 	root.set_meta("slot_index", slot_index)
 	root.position = _get_order_prompt_local_position(slot_index)
 	prompt_layer.add_child(root)
-
-	if not is_waiting:
-		prompt_fill_by_slot[slot_index] = _add_order_patience_bar(root, order_data, false)
-		return
+	prompt_root_by_slot[slot_index] = root
 
 	var halo := ColorRect.new()
 	halo.position = Vector2(-order_prompt_icon_size.x * 0.5 - 12.0, -order_prompt_icon_size.y * 0.5 - 34.0)
 	halo.size = order_prompt_icon_size + Vector2(24.0, 56.0)
 	halo.color = Color(0.04, 0.035, 0.02, 0.88)
 	root.add_child(halo)
+	root.set_meta("halo", halo)
 
 	var request_icon := Label.new()
 	request_icon.position = Vector2(-order_prompt_icon_size.x * 0.5, -order_prompt_icon_size.y * 0.5 - 4.0)
@@ -496,17 +679,32 @@ func _add_order_prompt(slot_index: int, order_data: Dictionary, is_waiting: bool
 	request_icon.text = "!"
 	request_icon.modulate = SPECIAL_GUEST_PROMPT_COLOR if bool(order_data.get("special_guest", false)) else Color(1.0, 0.95, 0.18, 1.0)
 	root.add_child(request_icon)
+	root.set_meta("request_icon", request_icon)
 
 	var key_label := Label.new()
 	key_label.position = Vector2(-64.0, -order_prompt_icon_size.y * 0.5 - 34.0)
 	key_label.size = Vector2(128.0, 26.0)
 	key_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	key_label.add_theme_font_size_override("font_size", 24 if is_waiting else 17)
-	key_label.text = "K ORDER" if is_waiting else "ORDER"
+	key_label.add_theme_font_size_override("font_size", 24)
+	key_label.text = "K ORDER"
 	key_label.modulate = _get_order_prompt_color(order_data, is_waiting)
 	root.add_child(key_label)
+	root.set_meta("key_label", key_label)
 
-	prompt_fill_by_slot[slot_index] = _add_order_patience_bar(root, order_data, true)
+	var table_number := Label.new()
+	table_number.name = "WaitingTableNumber"
+	table_number.position = Vector2(-order_prompt_icon_size.x * 0.5 - 48.0, -20.0)
+	table_number.size = Vector2(36, 40)
+	table_number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	table_number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	table_number.add_theme_font_size_override("font_size", 30)
+	table_number.add_theme_color_override("font_outline_color", Color("19151a"))
+	table_number.add_theme_constant_override("outline_size", 6)
+	table_number.text = str(_get_global_slot_number(slot_index))
+	root.add_child(table_number)
+	root.set_meta("table_number", table_number)
+
+	root.set_meta("fill", _add_order_patience_bar(root, order_data, is_waiting))
 
 func _add_order_patience_bar(root: Node, order_data: Dictionary, is_waiting: bool) -> ColorRect:
 	var frame := ColorRect.new()
@@ -520,6 +718,7 @@ func _add_order_patience_bar(root: Node, order_data: Dictionary, is_waiting: boo
 	fill.size = Vector2(order_prompt_bar_size.x * _get_prompt_patience_ratio(order_data, is_waiting), order_prompt_bar_size.y)
 	fill.color = _get_order_prompt_color(order_data, is_waiting)
 	frame.add_child(fill)
+	preload("res://Scripts/UI/BarHudStyle.gd").add_outline(frame)
 	return fill
 
 func _get_order_prompt_color(order_data: Dictionary, is_waiting: bool) -> Color:
@@ -527,17 +726,13 @@ func _get_order_prompt_color(order_data: Dictionary, is_waiting: bool) -> Color:
 		return SPECIAL_GUEST_PROMPT_COLOR
 	return order_prompt_ready_color if is_waiting else order_prompt_active_color
 
-func _on_waiting_order_progress_changed(order_id: String, time_remaining: float, patience_duration: float) -> void:
-	_update_order_progress(order_id, time_remaining, patience_duration, true)
-
-func _on_order_progress_changed(order_id: String, time_remaining: float, patience_duration: float) -> void:
-	_update_order_progress(order_id, time_remaining, patience_duration, false)
-
-func _update_order_progress(order_id: String, time_remaining: float, patience_duration: float, is_waiting: bool) -> void:
+func _on_customer_progress_changed(customer_id: String, time_remaining: float, patience_duration: float, is_waiting: bool) -> void:
 	var orders_by_slot: Dictionary = waiting_order_by_slot if is_waiting else active_order_by_slot
 	for slot_index in orders_by_slot.keys():
+		if is_waiting and active_order_by_slot.has(slot_index):
+			continue
 		var order_data: Dictionary = orders_by_slot[slot_index]
-		if String(order_data.get("order_id", "")) != order_id:
+		if String(order_data.get("customer_id", "")) != customer_id:
 			continue
 		var remaining_key := "order_take_time_remaining" if is_waiting else "time_remaining"
 		order_data[remaining_key] = time_remaining
@@ -559,7 +754,12 @@ func _update_prompt_positions() -> void:
 func _get_order_prompt_local_position(slot_index: int) -> Vector2:
 	var slot_global_position: Vector2 = to_global(_get_slot_center_local(slot_index))
 	var outward_direction: Vector2 = _get_counter_outward_direction(slot_global_position)
-	var desired_global_position: Vector2 = slot_global_position + outward_direction * maxf(order_prompt_icon_size.y * 0.74, 76.0)
+	var distance := maxf(order_prompt_icon_size.y * 0.74, 76.0)
+	if absf(outward_direction.x) > 0.5:
+		# Upright side-table bars are wide. Keep them clear of the table-number
+		# badge rather than rotating the bar or drawing it through the number.
+		distance = maxf(distance, order_prompt_bar_size.x * 0.5 + marker_radius + 28.0)
+	var desired_global_position: Vector2 = slot_global_position + outward_direction * distance
 	return prompt_layer.to_local(desired_global_position) if prompt_layer != null else to_local(desired_global_position)
 
 func _get_counter_outward_direction(slot_global_position: Vector2) -> Vector2:
@@ -574,13 +774,7 @@ func _get_counter_outward_direction(slot_global_position: Vector2) -> Vector2:
 	return Vector2.DOWN if direction.y > 0.0 else Vector2.UP
 
 func _get_kitchen_center_global() -> Vector2:
-	level_refs = LevelRefs.find_from(self)
-	if level_refs != null:
-		var prototype_map: Node = level_refs.get_prototype_map()
-		if prototype_map != null and prototype_map.has_method("get_kitchen_zone_bounds"):
-			var kitchen_bounds: Rect2 = prototype_map.get_kitchen_zone_bounds()
-			return kitchen_bounds.get_center()
-	return Vector2(2304.0, 1280.0)
+	return kitchen_center_global
 
 func _update_screen_edge_prompt_layer() -> void:
 	if Engine.is_editor_hint():
@@ -589,11 +783,9 @@ func _update_screen_edge_prompt_layer() -> void:
 	if not is_instance_valid(screen_edge_prompt_layer):
 		return
 
-	for child in screen_edge_prompt_layer.get_children():
-		child.queue_free()
+	for prompt_root: Control in cached_screen_edge_prompt_by_slot.values():
+		prompt_root.hide()
 	screen_edge_prompt_by_slot.clear()
-	if waiting_order_by_slot.is_empty():
-		return
 
 	var viewport := get_viewport()
 	if viewport == null:
@@ -604,13 +796,25 @@ func _update_screen_edge_prompt_layer() -> void:
 
 	for slot_index in waiting_order_by_slot.keys():
 		var local_slot_index := int(slot_index)
+		if active_order_by_slot.has(local_slot_index):
+			continue
 		var order_data: Dictionary = waiting_order_by_slot[local_slot_index]
 		var slot_world_position: Vector2 = to_global(_get_slot_center_local(local_slot_index))
 		var slot_screen_position: Vector2 = _world_to_screen_position(slot_world_position, viewport, camera)
-		var prompt_root: Control = _add_screen_edge_prompt(slot_screen_position, viewport_center, visible_rect, order_data, _get_global_slot_number(local_slot_index))
-		prompt_root.visible = not _is_screen_position_visible(slot_screen_position, visible_rect)
+		if not cached_screen_edge_prompt_by_slot.has(local_slot_index):
+			cached_screen_edge_prompt_by_slot[local_slot_index] = _add_screen_edge_prompt(slot_screen_position, viewport_center, visible_rect, order_data, _get_global_slot_number(local_slot_index))
+		var prompt_root: Control = cached_screen_edge_prompt_by_slot[local_slot_index]
+		var tint: Color = _get_order_prompt_color(order_data, true)
+		var style: StyleBoxFlat = prompt_root.get_meta("panel_style")
+		style.border_color = tint
+		for label: Label in [prompt_root.get_meta("arrow"), prompt_root.get_meta("request_icon"), prompt_root.get_meta("gate_number")]:
+			label.modulate = tint
+		var number: Label = prompt_root.get_meta("gate_number")
+		number.text = str(_get_global_slot_number(local_slot_index))
 		screen_edge_prompt_by_slot[local_slot_index] = prompt_root
-	_layout_all_screen_edge_prompts(visible_rect)
+	_update_screen_edge_prompt_positions()
+	if screen_edge_prompt_by_slot.is_empty():
+		_layout_all_screen_edge_prompts(visible_rect)
 
 func _world_to_screen_position(world_position: Vector2, viewport: Viewport, _camera: Camera2D) -> Vector2:
 	return viewport.get_canvas_transform() * world_position
@@ -658,6 +862,7 @@ func _add_screen_edge_prompt(
 	style.corner_radius_bottom_left = 22
 	style.corner_radius_bottom_right = 22
 	panel.add_theme_stylebox_override("panel", style)
+	root.set_meta("panel_style", style)
 	root.add_child(panel)
 
 	var arrow := Label.new()
@@ -669,6 +874,7 @@ func _add_screen_edge_prompt(
 	arrow.text = _get_edge_arrow_text(direction)
 	arrow.modulate = _get_order_prompt_color(order_data, true)
 	root.add_child(arrow)
+	root.set_meta("arrow", arrow)
 
 	var request_icon := Label.new()
 	request_icon.position = Vector2(48.0, 5.0)
@@ -679,6 +885,7 @@ func _add_screen_edge_prompt(
 	request_icon.text = "!"
 	request_icon.modulate = _get_order_prompt_color(order_data, true)
 	root.add_child(request_icon)
+	root.set_meta("request_icon", request_icon)
 
 	var label := Label.new()
 	label.position = Vector2(108.0, 10.0)
@@ -697,6 +904,7 @@ func _add_screen_edge_prompt(
 	number.text = str(gate_number)
 	number.modulate = _get_order_prompt_color(order_data, true)
 	root.add_child(number)
+	root.set_meta("gate_number", number)
 
 	var tail := Polygon2D.new()
 	tail.name = "BubbleTail"
@@ -732,7 +940,7 @@ func _update_screen_edge_prompt_positions() -> void:
 		direction = direction.normalized()
 		prompt_root.set_meta("desired_center", clamped_position)
 		prompt_root.set_meta("screen_edge", _get_screen_edge(direction))
-		var arrow: Label = prompt_root.get_child(1) as Label if prompt_root.get_child_count() > 1 else null
+		var arrow: Label = prompt_root.get_meta("arrow")
 		if arrow != null:
 			arrow.text = _get_edge_arrow_text(direction)
 		var tail: Polygon2D = prompt_root.get_node_or_null("BubbleTail") as Polygon2D

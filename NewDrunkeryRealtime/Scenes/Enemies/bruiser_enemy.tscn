@@ -1,13 +1,13 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://5kws5pxc1d44"]
 
-[ext_resource type="Script" path="res://Scripts/Enemies/SlamEnemy.gd" id="1_enemy"]
-[ext_resource type="Texture2D" path="res://ArtResource/Generated/Enemy/camel_enemy.svg" id="2_texture"]
-[ext_resource type="Script" path="res://Scripts/Enemies/GroundWarningCircle.gd" id="3_warning"]
+[ext_resource type="Script" uid="uid://bkv7eyp5ge0bq" path="res://Scripts/Enemies/SlamEnemy.gd" id="1_enemy"]
+[ext_resource type="Texture2D" uid="uid://dl6napskgwymo" path="res://ArtResource/Generated/Enemy/camel_enemy.svg" id="2_texture"]
+[ext_resource type="Script" uid="uid://bxl1nogw1b7n7" path="res://Scripts/Enemies/GroundWarningCircle.gd" id="3_warning"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_enemy"]
 radius = 48.0
 
-[node name="BruiserEnemy" type="CharacterBody2D"]
+[node name="BruiserEnemy" type="CharacterBody2D" unique_id=1101297895]
 collision_layer = 2
 collision_mask = 4
 script = ExtResource("1_enemy")
@@ -22,18 +22,18 @@ slam_windup_duration = 1.12
 lingering_hazard_radius = 104.0
 lingering_hazard_duration = 4.8
 
-[node name="GroundWarningCircle" type="Node2D" parent="."]
+[node name="GroundWarningCircle" type="Node2D" parent="." unique_id=32641693]
 visible = false
 script = ExtResource("3_warning")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1245631473]
 scale = Vector2(1.45, 1.45)
 texture = ExtResource("2_texture")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1891069890]
 shape = SubResource("CircleShape2D_enemy")
 
-[node name="HealthLabel" type="Label" parent="."]
+[node name="HealthLabel" type="Label" parent="." unique_id=629938755]
 offset_left = -42.0
 offset_top = -76.0
 offset_right = 42.0

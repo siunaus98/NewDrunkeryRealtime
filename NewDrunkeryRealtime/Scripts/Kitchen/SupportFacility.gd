@@ -1,6 +1,8 @@
 @tool
 extends StaticBody2D
 
+const Upgrades = preload("res://Scripts/Progression/FacilityUpgradeDefs.gd")
+
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
 
 const TYPE_CONVEYOR: StringName = &"conveyor"
@@ -14,7 +16,7 @@ const TYPE_LAMP: StringName = &"lamp"
 @export var aura_radius: float = 280.0
 @export var movement_speed_multiplier: float = 1.18
 @export var conveyor_speed: float = 230.0
-@export var cook_speed_multiplier: float = 1.2
+@export var cook_speed_multiplier: float = 1.25
 @export var base_color: Color = Color(0.42, 0.36, 0.28, 1.0)
 @export var accent_color: Color = Color(0.95, 0.72, 0.28, 1.0)
 @export var aura_color: Color = Color(0.8, 0.9, 1.0, 0.16)
@@ -31,6 +33,7 @@ var is_carried: bool = false
 var aura_multiplier: float = 1.0
 var art_sprite: Sprite2D
 var art_type: StringName = &""
+var direction_quarter_turn := 0
 
 func _ready() -> void:
 	add_to_group("support_facilities")
@@ -55,14 +58,13 @@ func _refresh_art() -> void:
 		art_sprite.texture = load(art_path)
 		art_type = facility_type
 		art_sprite.position.y = -14
-	art_sprite.flip_h = facility_type == TYPE_CONVEYOR and conveyor_direction < 0
+	if facility_type == TYPE_CONVEYOR:
+		art_sprite.rotation = direction_quarter_turn * PI / 2
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	_refresh_art()
 	if Engine.is_editor_hint():
 		_apply_shape()
-	elif facility_type == TYPE_CONVEYOR and not is_carried:
-		_apply_conveyor_motion(delta)
 	_apply_visual_state()
 	queue_redraw()
 
@@ -75,10 +77,35 @@ func is_pickup_drop_focusable(_other_player: Node) -> bool:
 func can_take_item(_other_player: Node) -> bool:
 	return false
 
-func can_receive_item(_other_player: Node) -> bool:
-	return false
+func can_receive_item(other_player: Node) -> bool:
+	return facility_type == TYPE_CONVEYOR and not is_carried and is_visible_in_tree() and other_player.is_holding_item() and _cargo_position(other_player).has("position")
 
-func get_interaction_button_prompt(_other_player: Node) -> String:
+func _cargo_position(other_player: Node) -> Dictionary:
+	if not other_player is Node2D:
+		return {}
+	return preload("res://Scripts/Facilities/ConveyorTransport.gd").find_drop_position(self, other_player)
+
+func receive_item_from_player(other_player: Node) -> bool:
+	if facility_type != TYPE_CONVEYOR or not preload("res://Scripts/Facilities/ConveyorTransport.gd").active(self) or not other_player.is_holding_item():
+		return false
+	var placement := _cargo_position(other_player)
+	if not placement.has("position"):
+		return false
+	var refs := LevelRefs.find_from(self)
+	var parent_node: Node = refs.get_runtime_root() if refs != null else get_tree().current_scene
+	if parent_node == null:
+		return false
+	var cargo: Node2D = preload("res://Scenes/Restaurant/loose_item.tscn").instantiate()
+	cargo.position = parent_node.to_local(placement.position) if parent_node is Node2D else placement.position
+	parent_node.add_child(cargo)
+	cargo.setup_item(other_player.get_held_item_id(), other_player.get_held_item_texture(), other_player.get_held_item_process_state(), other_player.get_held_item_recipe_signature(), preload("res://Scripts/Kitchen/CarryItemRules.gd").payload_from(other_player))
+	cargo.conveyor_transport_state["belt"] = weakref(self)
+	other_player.clear_held_item()
+	return true
+
+func get_interaction_button_prompt(other_player: Node) -> String:
+	if other_player.is_holding_item():
+		return "J 放下" if can_receive_item(other_player) else ""
 	return "K 搬起"
 
 func set_facility_carried(active: bool) -> void:
@@ -89,7 +116,9 @@ func set_facility_carried(active: bool) -> void:
 func rotate_carried_facility() -> void:
 	if facility_type != TYPE_CONVEYOR:
 		return
-	conveyor_direction *= -1
+	direction_quarter_turn = (direction_quarter_turn + 1) % 4
+	conveyor_direction = -1 if direction_quarter_turn == 2 else 1
+	_apply_shape()
 	_refresh_art()
 	queue_redraw()
 
@@ -114,7 +143,7 @@ func get_support_facility_type() -> StringName:
 	return facility_type
 
 func get_support_aura_radius() -> float:
-	return aura_radius * aura_multiplier
+	return (aura_radius + (256.0 if facility_type == TYPE_LAMP and not Engine.is_editor_hint() and Upgrades.has(self, &"lamp_range") else 0.0)) * aura_multiplier
 
 func set_aura_multiplier(multiplier: float) -> void:
 	aura_multiplier = maxf(multiplier, 0.01)
@@ -124,10 +153,10 @@ func get_movement_speed_multiplier() -> float:
 	return 1.0
 
 func get_cook_speed_multiplier() -> float:
-	return cook_speed_multiplier if facility_type == TYPE_LAMP else 1.0
+	return (1.5 if not Engine.is_editor_hint() and Upgrades.has(self, &"lamp_power") else 1.25) if facility_type == TYPE_LAMP else 1.0
 
 func get_barrel_fill_speed_multiplier() -> float:
-	return cook_speed_multiplier if facility_type == TYPE_LAMP else 1.0
+	return get_cook_speed_multiplier()
 
 func reset_state() -> void:
 	is_highlighted = false
@@ -137,8 +166,8 @@ func reset_state() -> void:
 
 func _apply_shape() -> void:
 	if facility_type == TYPE_CONVEYOR:
-		footprint = Vector2i(2, 1)
-		body_size = Vector2(244.0, 104.0)
+		footprint = Vector2i(1, 2) if direction_quarter_turn % 2 == 1 else Vector2i(2, 1)
+		body_size = Vector2(104.0, 244.0) if direction_quarter_turn % 2 == 1 else Vector2(244.0, 104.0)
 	else:
 		footprint = Vector2i.ONE
 		body_size = Vector2(104.0, 104.0)
@@ -193,23 +222,8 @@ func _draw_conveyor(rect: Rect2) -> void:
 		Vector2(68.0 * direction_sign, -8.0)
 	], accent_color)
 
-func _apply_conveyor_motion(delta: float) -> void:
-	var direction_sign: float = -1.0 if conveyor_direction < 0 else 1.0
-	var motion: Vector2 = Vector2(direction_sign * conveyor_speed * maxf(delta, 0.0), 0.0)
-	if motion.length_squared() <= 0.000001:
-		return
-	var belt_rect: Rect2 = get_conveyor_rect_global()
-	for player_node in get_tree().get_nodes_in_group("player"):
-		if player_node is Node2D and belt_rect.has_point((player_node as Node2D).global_position):
-			if player_node.has_method("apply_conveyor_motion"):
-				player_node.apply_conveyor_motion(motion * preload("res://Scripts/Core/SupportFacilityAuraQuery.gd").get_cook_multiplier(get_tree(), player_node.global_position))
-	for item in get_tree().get_nodes_in_group("pushable_items"):
-		if item is Node2D and belt_rect.has_point((item as Node2D).global_position):
-			if item.has_method("apply_conveyor_motion"):
-				item.apply_conveyor_motion(motion * preload("res://Scripts/Core/SupportFacilityAuraQuery.gd").get_cook_multiplier(get_tree(), item.global_position))
-
 func get_conveyor_rect_global() -> Rect2:
-	return Rect2(global_position - body_size * 0.5, body_size)
+	return preload("res://Scripts/Facilities/ConveyorTransport.gd").rect(self)
 
 func get_facility_preview_data() -> Dictionary:
 	return {

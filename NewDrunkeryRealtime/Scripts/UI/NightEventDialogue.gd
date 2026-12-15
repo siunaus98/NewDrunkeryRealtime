@@ -70,7 +70,7 @@ func _ready() -> void:
 	choice_list.add_theme_constant_override("separation", 12)
 	scroll.add_child(choice_list)
 	hint_label = _label(20)
-	hint_label.text = "W/S：选择    J/空格：确认    K：关闭对话（不拒绝交易）"
+	hint_label.text = preload("res://Scripts/Input/GameKeys.gd").text("J/Space 确认 · K 关闭")
 	hint_label.modulate = Color("d5c5a9")
 	column.add_child(hint_label)
 	visible = false

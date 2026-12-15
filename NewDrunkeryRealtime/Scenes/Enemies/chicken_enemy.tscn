@@ -1,29 +1,29 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://b1l1k7xg0pjij"]
 
-[ext_resource type="Script" path="res://Scripts/Enemies/BasicEnemy.gd" id="1_enemy"]
-[ext_resource type="Texture2D" path="res://ArtResource/Generated/Enemy/desert_bird_enemy.svg" id="2_texture"]
-[ext_resource type="Script" path="res://Scripts/Enemies/EnemyAttackRangeVisual.gd" id="3_range"]
+[ext_resource type="Script" uid="uid://c1vbx1of7sum7" path="res://Scripts/Enemies/BasicEnemy.gd" id="1_enemy"]
+[ext_resource type="Texture2D" uid="uid://4dmv8shqo5bm" path="res://ArtResource/Generated/Enemy/desert_bird_enemy.svg" id="2_texture"]
+[ext_resource type="Script" uid="uid://w6jbja0sdkgo" path="res://Scripts/Enemies/EnemyAttackRangeVisual.gd" id="3_range"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_enemy"]
 radius = 22.0
 
-[node name="ChickenEnemy" type="CharacterBody2D"]
+[node name="ChickenEnemy" type="CharacterBody2D" unique_id=836493412]
 collision_layer = 2
 collision_mask = 4
 script = ExtResource("1_enemy")
 
-[node name="AttackRangeVisual" type="Node2D" parent="."]
+[node name="AttackRangeVisual" type="Node2D" parent="." unique_id=1075293385]
 visible = false
 script = ExtResource("3_range")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=562586832]
 scale = Vector2(0.65, 0.65)
 texture = ExtResource("2_texture")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1679815353]
 shape = SubResource("CircleShape2D_enemy")
 
-[node name="HealthLabel" type="Label" parent="."]
+[node name="HealthLabel" type="Label" parent="." unique_id=201396397]
 offset_left = -42.0
 offset_top = -72.0
 offset_right = 42.0

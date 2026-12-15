@@ -51,6 +51,22 @@ func draw_placement() -> void:
 		_draw_fallback_visual(carry_controller.get_placement_position(), fill_color, outline_color)
 	else:
 		_draw_sprite_preview(carry_controller.get_placement_position(), 1.0, fill_color)
+	# The portal is hidden while carried, so its child arrow cannot rely on the
+	# source node's canvas draw order. Draw a small world-space arrow in the
+	# preview itself and rotate it with the current output direction.
+	var carried := carry_controller.get_carried_facility()
+	if is_instance_valid(carried) and carried.get("facility_type") == &"portal":
+		var direction: Vector2 = carried.get("direction") if carried.get("direction") is Vector2 else Vector2.RIGHT
+		var center := player.to_local(carry_controller.get_placement_position() + direction.normalized() * 58.0)
+		var forward := direction.normalized() * 22.0
+		var side := forward.orthogonal() * 0.55
+		player.draw_line(center - forward, center + forward, outline_color.lightened(0.2), 5.0, true)
+		player.draw_colored_polygon(PackedVector2Array([center + forward, center - forward + side, center - forward - side]), outline_color.lightened(0.15))
+	var target_rect := carry_controller.get_placement_rect()
+	var target_corners := PackedVector2Array()
+	for corner: Vector2 in [target_rect.position, target_rect.position + Vector2(target_rect.size.x, 0), target_rect.end, target_rect.position + Vector2(0, target_rect.size.y), target_rect.position]:
+		target_corners.append(player.to_local(corner))
+	player.draw_polyline(target_corners, outline_color, 3.0, true)
 
 func _on_preview_changed() -> void:
 	player.queue_redraw()
@@ -131,18 +147,18 @@ func _add_fallback_hand_preview(parent: Node2D) -> void:
 			parent.add_child(crack)
 
 func _draw_origin_preview() -> void:
-	var preview_data_list: Array[Dictionary] = carry_controller.get_sprite_previews()
+	var preview_data_list: Array[Dictionary] = carry_controller.get_original_sprite_previews()
 	var original_position: Vector2 = carry_controller.get_original_position()
-	var placement_size: Vector2 = carry_controller.get_placement_rect().size
+	var placement_size: Vector2 = Vector2(carry_controller.get_original_footprint()) * 128.0
 	var origin_rect := Rect2(player.to_local(original_position) - placement_size * 0.5, placement_size)
 	if preview_data_list.is_empty():
-		_draw_fallback_visual(original_position, place_origin_color, place_origin_outline_color)
+		_draw_fallback_visual(original_position, place_origin_color, place_origin_outline_color, carry_controller.get_original_fallback_data())
 		return
-	_draw_sprite_preview(original_position, 1.0, place_origin_color)
+	_draw_sprite_preview(original_position, 1.0, place_origin_color, preview_data_list)
 	player.draw_rect(origin_rect, place_origin_outline_color, false, 3.0)
 
-func _draw_sprite_preview(anchor_position: Vector2, preview_scale_multiplier: float, tint_color: Color) -> void:
-	var preview_data_list: Array[Dictionary] = carry_controller.get_sprite_previews()
+func _draw_sprite_preview(anchor_position: Vector2, preview_scale_multiplier: float, tint_color: Color, data: Array[Dictionary] = []) -> void:
+	var preview_data_list: Array[Dictionary] = data if not data.is_empty() else carry_controller.get_sprite_previews()
 	for preview_data in preview_data_list:
 		var texture: Texture2D = preview_data.get("texture", null)
 		if texture == null:
@@ -150,13 +166,11 @@ func _draw_sprite_preview(anchor_position: Vector2, preview_scale_multiplier: fl
 		var source_size: Vector2 = preview_data.get("source_size", Vector2.ZERO)
 		if source_size.x <= 0.0 or source_size.y <= 0.0:
 			continue
-		var preview_scale: Vector2 = preview_data.get("scale", Vector2.ONE)
-		preview_scale *= preview_scale_multiplier
-		var draw_size := Vector2(source_size.x * absf(preview_scale.x), source_size.y * absf(preview_scale.y))
-		var relative_position: Vector2 = preview_data.get("relative_position", Vector2.ZERO) * preview_scale_multiplier
-		var sprite_offset: Vector2 = preview_data.get("offset", Vector2.ZERO)
-		var draw_center: Vector2 = anchor_position + relative_position + sprite_offset * preview_scale
-		var draw_rect := Rect2(player.to_local(draw_center) - draw_size * 0.5, draw_size)
+		# Sprite offsets are texture-local: rotate/scale them with the sprite,
+		# exactly as the original split artwork does. Applying them in world
+		# space separates a tabletop from its lower half after a quarter turn.
+		player.draw_set_transform_matrix(get_preview_draw_transform(preview_data, anchor_position, preview_scale_multiplier))
+		var draw_rect: Rect2 = preview_data.draw_rect
 		if bool(preview_data.get("flip_h", false)):
 			draw_rect.size.x *= -1.0
 			draw_rect.position.x += absf(draw_rect.size.x)
@@ -189,8 +203,15 @@ func _draw_sprite_preview(anchor_position: Vector2, preview_scale_multiplier: fl
 				preview_data.get("region_rect", Rect2()),
 				overlay_color
 			)
+		player.draw_set_transform_matrix(Transform2D.IDENTITY)
 
-func _draw_fallback_visual(anchor_position: Vector2, fill_color: Color, outline_color: Color) -> void:
+func get_preview_draw_transform(data: Dictionary, anchor: Vector2, multiplier: float = 1.0) -> Transform2D:
+	var transform: Transform2D = data.transform
+	transform = transform.scaled(Vector2.ONE * multiplier)
+	transform.origin += anchor
+	return player.global_transform.affine_inverse() * transform
+
+func _draw_fallback_visual(anchor_position: Vector2, fill_color: Color, outline_color: Color, frozen_data: Dictionary = {}) -> void:
 	var carried_facility := carry_controller.get_carried_facility()
 	if not is_instance_valid(carried_facility):
 		return
@@ -198,8 +219,8 @@ func _draw_fallback_visual(anchor_position: Vector2, fill_color: Color, outline_
 	var base_color: Color = Color(0.42, 0.36, 0.28, 1.0)
 	var accent_color: Color = Color(0.95, 0.72, 0.28, 1.0)
 	var facility_outline: Color = outline_color
-	var preview_data: Dictionary = {}
-	if carried_facility.has_method("get_facility_preview_data"):
+	var preview_data: Dictionary = frozen_data
+	if frozen_data.is_empty() and carried_facility.has_method("get_facility_preview_data"):
 		preview_data = carried_facility.get_facility_preview_data()
 	if preview_data.has("body_size"):
 		body_size = preview_data.get("body_size", body_size)
@@ -219,7 +240,7 @@ func _draw_fallback_visual(anchor_position: Vector2, fill_color: Color, outline_
 	var facility_type: StringName = StringName(preview_data.get("facility_type", &""))
 	var center := player.to_local(anchor_position)
 	if facility_type == &"conveyor":
-		var direction_sign: float = -1.0 if int(carried_facility.get("conveyor_direction")) < 0 else 1.0
+		var direction_sign: float = -1.0 if int(preview_data.get("conveyor_direction", carried_facility.get("conveyor_direction"))) < 0 else 1.0
 		player.draw_line(center - Vector2(42.0 * direction_sign, 0.0) * preview_scale, center + Vector2(42.0 * direction_sign, 0.0) * preview_scale, fill_color.lightened(0.25), maxf(6.0 * preview_scale, 2.0))
 		player.draw_colored_polygon(PackedVector2Array([
 			center + Vector2(30.0 * direction_sign, -14.0) * preview_scale,
@@ -252,17 +273,17 @@ func _add_hand_sprites(parent: Node2D, preview_scale_multiplier: float) -> void:
 		var texture: Texture2D = preview_data.get("texture", null)
 		if texture == null:
 			continue
-		var relative_position: Vector2 = preview_data.get("relative_position", Vector2.ZERO) * preview_scale_multiplier
 		var sprite_offset: Vector2 = preview_data.get("offset", Vector2.ZERO)
-		var preview_scale: Vector2 = preview_data.get("scale", Vector2.ONE) * preview_scale_multiplier
 
 		var base_sprite := Sprite2D.new()
 		base_sprite.texture = texture
 		base_sprite.region_enabled = bool(preview_data.get("region_enabled", false))
 		base_sprite.region_rect = preview_data.get("region_rect", Rect2())
 		base_sprite.offset = sprite_offset
-		base_sprite.position = relative_position
-		base_sprite.scale = preview_scale
+		base_sprite.centered = bool(preview_data.get("centered", true))
+		var player_basis := player.global_transform
+		player_basis.origin = Vector2.ZERO
+		base_sprite.transform = player_basis.affine_inverse() * (preview_data.transform as Transform2D).scaled(Vector2.ONE * preview_scale_multiplier)
 		base_sprite.flip_h = bool(preview_data.get("flip_h", false))
 		base_sprite.flip_v = bool(preview_data.get("flip_v", false))
 		base_sprite.modulate = Color.WHITE
@@ -279,12 +300,8 @@ func _get_preview_bounds() -> Rect2:
 		var source_size: Vector2 = preview_data.get("source_size", Vector2.ZERO)
 		if source_size.x <= 0.0 or source_size.y <= 0.0:
 			continue
-		var preview_scale: Vector2 = preview_data.get("scale", Vector2.ONE)
-		var draw_size := Vector2(source_size.x * absf(preview_scale.x), source_size.y * absf(preview_scale.y))
-		var relative_position: Vector2 = preview_data.get("relative_position", Vector2.ZERO)
-		var sprite_offset: Vector2 = preview_data.get("offset", Vector2.ZERO)
-		var draw_center: Vector2 = relative_position + sprite_offset * preview_scale
-		var sprite_rect := Rect2(draw_center - draw_size * 0.5, draw_size)
+		var transform: Transform2D = preview_data.transform
+		var sprite_rect: Rect2 = transform * (preview_data.draw_rect as Rect2)
 		if not has_bounds:
 			bounds = sprite_rect
 			has_bounds = true

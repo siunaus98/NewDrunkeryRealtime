@@ -3,7 +3,7 @@ extends Node2D
 const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 
 const Effects = preload("res://Scripts/Facilities/FacilityControlEffect.gd")
-const TRAP_DAMAGE := 300
+const TRAP_DAMAGE := 200
 const PLAYER_TRAP_DAMAGE := 60
 var kind: StringName = &"magic_net"
 var direction := Vector2.RIGHT
@@ -12,6 +12,7 @@ var life := 1.0
 var travel := 0.0
 var sprite: Sprite2D
 var owner_clear := false
+var duration_multiplier := 1.0
 
 static func use(player: Node2D) -> bool:
 	var id: StringName = player.get_held_item_id()
@@ -21,6 +22,7 @@ static func use(player: Node2D) -> bool:
 		return true
 	var effect: Node2D = load("res://Scripts/Facilities/FacilityToolEffect.gd").new()
 	effect.kind = id
+	effect.duration_multiplier = float(player.get_held_item_payload().get("net_duration_multiplier", 1.0))
 	effect.direction = player.get_aim_direction_world().normalized()
 	effect.source = weakref(player)
 	effect.life = 1.0 if id == &"magic_net" else 999999.0
@@ -73,15 +75,13 @@ func _physics_process(delta: float) -> void:
 				continue
 			if kind == &"magic_net":
 				if target.is_in_group("bosses"):
-					continue
-				Effects.attach(target, 5.0, 5.0)
+					Effects.attach(target, 0.0, 6.0 * duration_multiplier, 0.7, 6.0 * duration_multiplier, false, 1.25, true)
+				else:
+					Effects.attach(target, 5.0 * duration_multiplier, 5.0 * duration_multiplier, 1.0, 0.0, false, 1.5 if target.is_in_group("player") else 2.0)
 			else:
 				var temporary := target.is_in_group("bosses") or target.is_in_group("player")
 				Effects.attach(target, 0.0 if temporary else 2.0, 0.0, 0.25 if temporary else 0.6, 6.0 if temporary else 0.0, not temporary)
-				if target.is_in_group("player") and target.has_method("take_damage"):
-					target.take_damage(PLAYER_TRAP_DAMAGE, direction, &"trap")
-				elif target.has_method("receive_hit"):
-					target.receive_hit(TRAP_DAMAGE, direction)
+				preload("res://Scripts/Facilities/FacilityDamage.gd").hit(target, PLAYER_TRAP_DAMAGE if target.is_in_group("player") else TRAP_DAMAGE * (2 if preload("res://Scripts/Progression/FacilityUpgradeDefs.gd").has(self, &"trap_damage") else 1), direction, &"trap")
 			AudioCue.at(self, &"impact", -5.0)
 			queue_free()
 			return

@@ -5,10 +5,10 @@ const PlateRack = preload("res://Scripts/Kitchen/PlateRack.gd")
 const UltimateBoost = preload("res://Scripts/Player/UltimateFacilityBoost.gd")
 const STATION_TEXTURE = preload("res://ArtResource/Kitchen/plate_wash_station.svg")
 const WASH_DURATION: float = 5.0
-const STARTING_PLATES: int = 3
+const STARTING_PLATES: int = 0
 const WASH_OFFSET: Vector2 = Vector2(64, 0)
 
-var clean_plates: int = STARTING_PLATES
+var clean_plates: int = 0
 var event_plate_bonus: int = 0
 var dirty_plates: int = 0
 var wash_progress: float = 0.0
@@ -38,6 +38,7 @@ func _draw() -> void:
 		draw_circle(at, 2.2, Color(0.77, 0.94, 0.91, sin(t * PI) * 0.85))
 
 func _ready() -> void:
+	preload("res://Scripts/Facilities/FacilityItemInput.gd").attach(self)
 	add_to_group("pickup_drop_targets")
 	add_to_group("kitchen_resettable")
 	add_to_group("facility_layout_blockers")
@@ -65,6 +66,8 @@ func _ready() -> void:
 	shape.position = WASH_OFFSET
 	add_child(shape)
 	status_label = Label.new()
+	status_label.z_as_relative = false
+	status_label.z_index = 40
 	status_label.position = WASH_OFFSET + Vector2(-62, 54)
 	status_label.size = Vector2(124, 54)
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -88,8 +91,9 @@ func can_receive_item(player: Node) -> bool:
 func receive_item_from_player(player: Node) -> bool:
 	if not can_receive_item(player):
 		return false
+	var amount := preload("res://Scripts/Kitchen/CarryItemRules.gd").dirty_plate_count(player.get_held_item_payload())
 	player.clear_held_item()
-	dirty_plates += 1
+	dirty_plates += amount
 	_refresh()
 	return true
 
@@ -110,10 +114,8 @@ func process_hold_interaction(player: Node, delta: float) -> bool:
 	if last_wash_frame == frame:
 		return false
 	last_wash_frame = frame
-	var speed: float = float(player.get_work_progress_multiplier()) if player.has_method("get_work_progress_multiplier") else 1.0
-	speed *= preload("res://Scripts/Core/SupportFacilityAuraQuery.gd").get_cook_multiplier(get_tree(), global_position)
-	speed *= UltimateBoost.get_multiplier(self)
-	speed *= preload("res://Scripts/Progression/NightEventEffects.gd").multiplier(self, &"wash")
+	var facility_multipliers: Array = [preload("res://Scripts/Core/SupportFacilityAuraQuery.gd").get_cook_multiplier(get_tree(), global_position), UltimateBoost.get_multiplier(self), preload("res://Scripts/Progression/NightEventEffects.gd").multiplier(self, &"wash")]
+	var speed: float = float(player.get_work_progress_multiplier(&"wash", facility_multipliers)) if player.has_method("get_work_progress_multiplier") else maxf(preload("res://Scripts/Core/AttributeMath.gd").add(facility_multipliers), 0.01)
 	if wash_progress <= 0.001 and player.has_method("consume_instant_work") and player.consume_instant_work(&"wash"):
 		wash_progress = WASH_DURATION
 	else:
@@ -146,19 +148,25 @@ func get_interaction_button_prompt(player: Node) -> String:
 	if preload("res://Scripts/Facilities/FacilityWorkPause.gd").is_paused(self):
 		return ""
 	if can_receive_item(player):
-		return "J 放入脏盘"
+		return "J 放入"
 	if not player.is_holding_item() and dirty_plates > 0:
-		return "J 按住净化 / K 搬起整套设施"
-	return "K 搬起整套设施" if not player.is_holding_item() else ""
+		return "J 净化 / K 搬起"
+	return "K 搬起" if not player.is_holding_item() else ""
 
 func get_pickup_drop_radius() -> float:
 	return 150.0
 
 func get_interaction_rect_global() -> Rect2:
-	return Rect2(to_global(WASH_OFFSET - Vector2(60, 56)), Vector2(120, 112))
+	return preload("res://Scripts/Core/InteractionGeometry.gd").world_rect(global_transform, WASH_OFFSET, Vector2(120, 112))
 
 func get_layout_footprint() -> Vector2i:
 	return Vector2i(2, 1)
+
+func get_conveyor_input_rect_global() -> Rect2:
+	return preload("res://Scripts/Core/InteractionGeometry.gd").world_rect(global_transform, WASH_OFFSET, Vector2.ONE * 128)
+
+func get_interaction_focus_rect_global() -> Rect2:
+	return preload("res://Scripts/Facilities/FacilityGeometry.gd").section_interaction_rect(self, WASH_OFFSET)
 
 func get_facility_carry_rect_global() -> Rect2:
 	return Rect2(global_position - Vector2(124, 56), Vector2(248, 112))
@@ -184,7 +192,7 @@ func refresh_highlight() -> void:
 		body_sprite.modulate = Color(1.18, 1.14, 1.04) if active else Color.WHITE
 
 func reset_state() -> void:
-	clean_plates = STARTING_PLATES + event_plate_bonus
+	clean_plates = maxi(event_plate_bonus, 0)
 	dirty_plates = 0
 	wash_progress = 0.0
 	last_wash_frame = -1
@@ -192,9 +200,28 @@ func reset_state() -> void:
 
 func set_event_plate_bonus(value: int) -> void:
 	# Change only the actual plate delta. Moving or reopening cannot mint plates.
-	clean_plates += value - event_plate_bonus
+	var delta := value - event_plate_bonus
+	if delta >= 0:
+		clean_plates += delta
+	else:
+		var from_rack := mini(clean_plates, -delta)
+		clean_plates -= from_rack
+		var remaining := -delta - from_rack
+		for assembly: Node in get_tree().get_nodes_in_group("assembly_stations"):
+			var taken := mini(assembly.clean_plates, remaining)
+			assembly.clean_plates -= taken
+			remaining -= taken
+			assembly._update_item_visual()
 	event_plate_bonus = value
 	_refresh()
+
+func has_available_clean_plate() -> bool:
+	if clean_plates > 0:
+		return true
+	for assembly: Node in get_tree().get_nodes_in_group("assembly_stations"):
+		if assembly.clean_plates > 0:
+			return true
+	return false
 
 func _refresh() -> void:
 	if status_label != null:

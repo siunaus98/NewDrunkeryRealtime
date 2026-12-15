@@ -61,10 +61,16 @@ func get_bonus_at(point: Vector2) -> float:
 	return 0.0
 
 static func get_movement_bonus(player: Node2D) -> float:
-	var bonus: float = 0.0
+	# Repeated copies of the same field still do not stack. A trail and a
+	# stationary field are different ordinary bonuses and therefore add.
+	var area_bonus := 0.0
+	var trail_bonus := 0.0
 	for field: Node in player.get_tree().get_nodes_in_group("small_skill_fields"):
-		bonus = maxf(bonus, float(field.get_bonus_at(player.global_position)))
-	return bonus
+		if field.is_trail:
+			trail_bonus = maxf(trail_bonus, float(field.get_bonus_at(player.global_position)))
+		else:
+			area_bonus = maxf(area_bonus, float(field.get_bonus_at(player.global_position)))
+	return area_bonus + trail_bonus
 
 func _draw() -> void:
 	var alpha: float = minf(remaining, 1.0) if active else 0.45

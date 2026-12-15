@@ -36,13 +36,24 @@ var serving_count: int = 0
 var is_highlighted: bool = false
 var extra_servings_per_fill: int = 0
 var queued_fill_count: int = 0
+var queued_yield_multipliers: Array[int] = []
 var current_drink_item_id: StringName = &""
+var is_carried := false
+var drink_sprite: Sprite2D
 
 func _ready() -> void:
+	preload("res://Scripts/Facilities/FacilityItemInput.gd").attach(self)
 	add_to_group("facility_layout_blockers")
 	add_to_group("pickup_drop_targets")
 	add_to_group("drink_barrels")
+	add_to_group("movable_facilities")
+	add_to_group("table_facilities")
 	_apply_shape()
+	drink_sprite = Sprite2D.new()
+	drink_sprite.name = "FinishedDrink"
+	drink_sprite.position = Vector2(-4, -6)
+	drink_sprite.scale = Vector2.ONE * 0.56
+	add_child(drink_sprite)
 	queue_redraw()
 
 func _process(_delta: float) -> void:
@@ -51,6 +62,10 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 	else:
 		_advance_fill(_delta)
+	if drink_sprite != null:
+		drink_sprite.texture = TestItemDefs.get_item_texture(current_drink_item_id)
+		drink_sprite.visible = serving_count > 0
+		preload("res://Scripts/Kitchen/DishPresentation.gd").apply(drink_sprite, current_drink_item_id)
 
 func get_layout_footprint() -> Vector2i:
 	return footprint
@@ -61,7 +76,13 @@ func get_layout_block_margin_cells() -> int:
 func is_pickup_drop_focusable(other_player: Node) -> bool:
 	if preload("res://Scripts/Facilities/FacilityWorkPause.gd").is_paused(self):
 		return true
-	return can_take_item(other_player) or can_receive_item(other_player)
+	return not is_carried and visible and (can_take_item(other_player) or can_receive_item(other_player) or not other_player.is_holding_item())
+
+func can_be_moved_by_player(_player: Node) -> bool:
+	return not is_carried and is_visible_in_tree()
+
+func set_facility_carried(carried: bool) -> void:
+	is_carried = carried
 
 func can_take_item(other_player: Node) -> bool:
 	if preload("res://Scripts/Facilities/FacilityWorkPause.gd").is_paused(self):
@@ -102,6 +123,13 @@ func receive_item_from_player(other_player: Node) -> bool:
 		return false
 	if current_drink_item_id == &"":
 		current_drink_item_id = target_drink_id
+	var payload := CarryItemRules.payload_from(other_player)
+	var owner_id := int(payload.get("serving_player_id", 0))
+	var actor: Node = other_player if other_player.has_method("get_blessing_controller") else (instance_from_id(owner_id) if owner_id > 0 and is_instance_id_valid(owner_id) else null)
+	var runtime: RefCounted = actor.get_blessing_controller() if actor != null else null
+	var double_yield: bool = runtime != null and runtime.has_title("节约用水") and runtime.roll(0.25)
+	queued_yield_multipliers.append(2 if double_yield else 1)
+	if double_yield: runtime.notify_effect("节约用水", "本批酒水产量 ×2")
 	queued_fill_count += 1
 	preload("res://Scripts/Player/UltimateEnergyRules.gd").award(other_player, &"barrel")
 	if plate_index >= 0:
@@ -121,12 +149,8 @@ func process_hold_interaction(other_player: Node, delta: float) -> bool:
 		return false
 	return true
 
-func get_interaction_progress_data(other_player: Node) -> Dictionary:
-	if fill_progress > 0.0 and _can_fill(other_player):
-		return {
-			"visible": true,
-			"progress": fill_progress / maxf(fill_duration, 0.01)
-		}
+func get_interaction_progress_data(_other_player: Node) -> Dictionary:
+	# Brewing runs independently; its progress stays on the barrel itself.
 	return {}
 
 func get_interaction_button_prompt(other_player: Node) -> String:
@@ -137,8 +161,8 @@ func get_interaction_button_prompt(other_player: Node) -> String:
 	if _can_insert_input(other_player):
 		return "J PLACE"
 	if can_take_item(other_player):
-		return "J TAKE"
-	return ""
+		return "J TAKE / K 搬起"
+	return "K 搬起" if not other_player.is_holding_item() else ""
 
 func get_pickup_drop_positions() -> Array[Vector2]:
 	return InteractionGeometry.grid_points(global_transform, interaction_area_center, interaction_area_size, interaction_area_columns, interaction_area_rows)
@@ -161,6 +185,7 @@ func reset_state() -> void:
 	fill_progress = 0.0
 	serving_count = 0
 	queued_fill_count = 0
+	queued_yield_multipliers.clear()
 	current_drink_item_id = &""
 	is_highlighted = false
 	modulate = normal_modulate
@@ -190,14 +215,22 @@ func _advance_fill(delta: float) -> void:
 	# the completion frame. AudioCue.work applies a cadence so this remains a
 	# small number of pooled voices even during long brews.
 	AudioCue.work(self, &"brew")
-	fill_progress = minf(fill_progress + maxf(delta, 0.0) * _get_nearby_support_fill_multiplier() * UltimateBoost.get_multiplier(self), maxf(fill_duration, 0.01))
+	var speed := maxf(preload("res://Scripts/Core/AttributeMath.gd").add([_get_nearby_support_fill_multiplier(), UltimateBoost.get_multiplier(self)]), 0.01)
+	fill_progress = minf(fill_progress + maxf(delta, 0.0) * speed, maxf(fill_duration, 0.01))
 	queue_redraw()
 	if fill_progress < fill_duration:
 		return
 	fill_progress = 0.0
 	AudioCue.at(self, &"complete", -2.0)
 	var total_servings_per_fill: int = maxi(servings_per_fill + extra_servings_per_fill, 1)
-	serving_count = mini(serving_count + total_servings_per_fill, maxi(max_servings + extra_servings_per_fill, 1))
+	var factor: int = queued_yield_multipliers.pop_front() if not queued_yield_multipliers.is_empty() else 1
+	# Enhanced yields belong to this batch and must not be truncated by the ordinary capacity.
+	serving_count += total_servings_per_fill * factor
+	if drink_sprite != null:
+		drink_sprite.texture = TestItemDefs.get_item_texture(current_drink_item_id)
+		drink_sprite.visible = true
+		preload("res://Scripts/Kitchen/DishPresentation.gd").apply(drink_sprite, current_drink_item_id)
+		preload("res://Scripts/Kitchen/DishPresentation.gd").celebrate(drink_sprite, current_drink_item_id)
 	queued_fill_count = maxi(queued_fill_count - 1, 0)
 	_clear_batch_if_empty()
 	queue_redraw()
@@ -249,9 +282,6 @@ func _apply_shape() -> void:
 
 func _draw() -> void:
 	draw_texture_rect(BARREL_TEXTURE, Rect2(Vector2(-body_size.x * 0.5, -72), Vector2(body_size.x, 144)), false)
-	var icon: Texture2D = TestItemDefs.get_item_texture(current_drink_item_id)
-	if icon != null:
-		draw_texture_rect(icon, Rect2(Vector2(-36.0, -38.0), Vector2(64.0, 64.0)), false)
 	if serving_count > 0:
 		draw_circle(Vector2(40.0, 25.0), 18.0, outline_color)
 		draw_circle(Vector2(40.0, 25.0), 15.0, Color("f3dfb0"))
@@ -262,5 +292,4 @@ func _draw() -> void:
 	if queued_fill_count > 0 and _can_fill(null):
 		var brew_ratio: float = clampf(fill_progress / maxf(fill_duration, 0.01), 0.0, 1.0)
 		var brew_rect := Rect2(Vector2(-body_size.x * 0.38, body_size.y * 0.5 + 10.0), Vector2(body_size.x * 0.76, 10.0))
-		draw_rect(brew_rect, outline_color, true)
-		draw_rect(Rect2(brew_rect.position + Vector2(2.0, 2.0), Vector2((brew_rect.size.x - 4.0) * brew_ratio, brew_rect.size.y - 4.0)), Color("edc97e"), true)
+		preload("res://Scripts/UI/BarHudStyle.gd").draw_bar(self, brew_rect, brew_ratio, Color("edc97e"), outline_color)

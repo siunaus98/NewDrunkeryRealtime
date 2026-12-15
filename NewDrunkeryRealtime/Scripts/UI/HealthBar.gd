@@ -40,15 +40,9 @@ func set_health(current: int, maximum: int) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var frame := StyleBoxFlat.new()
-	frame.bg_color = Color("243632")
-	frame.border_color = Color("d6c397")
-	frame.set_border_width_all(1)
-	frame.set_corner_radius_all(3)
-	frame.shadow_color = Color(0.12, 0.09, 0.06, 0.25)
-	frame.shadow_size = 2
-	draw_style_box(frame, Rect2(Vector2.ZERO, size))
+	draw_rect(Rect2(Vector2.ZERO, size), Color("243632"))
 	var inner := Rect2(Vector2(2, 2), Vector2(maxf(size.x - 4.0, 0.0) * health_ratio, maxf(size.y - 4.0, 0.0)))
 	if inner.size.x > 0.0:
 		draw_rect(inner, color_for_ratio(health_ratio))
 		draw_line(inner.position + Vector2(0, 1), Vector2(inner.end.x, inner.position.y + 1), color_for_ratio(health_ratio).lightened(0.3), 1, true)
+	preload("res://Scripts/UI/BarHudStyle.gd").draw_outline(self, Rect2(Vector2.ZERO, size))

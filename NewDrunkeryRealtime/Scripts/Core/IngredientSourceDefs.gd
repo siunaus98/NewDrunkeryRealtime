@@ -21,8 +21,8 @@ const REGION_DISPLAY_NAMES := {
 
 const FORAGE_ITEMS := {
 	&"near": [TestItemDefs.VEG_LEAF_ID, TestItemDefs.RICE_ID, TestItemDefs.EGG_ID],
-	&"left": [TestItemDefs.CABBAGE_ID, TestItemDefs.TOFU_ID, TestItemDefs.EGG_ID],
-	&"right": [TestItemDefs.VEG_ROOT_ID, TestItemDefs.MUSHROOM_ID, TestItemDefs.SUN_SEED_ID],
+	&"left": [TestItemDefs.CABBAGE_ID, TestItemDefs.TOFU_ID, TestItemDefs.MUSHROOM_ID],
+	&"right": [TestItemDefs.VEG_ROOT_ID, TestItemDefs.SUN_SEED_ID],
 	&"top": []
 }
 
@@ -33,17 +33,16 @@ const ENEMY_DROPS := {
 	},
 	&"left": {
 		&"ranged": TestItemDefs.VEG_LEAF_ID,
-		&"sniper": TestItemDefs.MUSHROOM_ID
+		&"sniper": TestItemDefs.MUSHROOM_ID,
+		&"orbiter": TestItemDefs.TOFU_ID
 	},
 	&"right": {
 		&"slammer": TestItemDefs.MEAT_RED_ID,
-		&"bruiser": TestItemDefs.CAMEL_MEAT_ID
-	},
-	&"top": {
+		&"bruiser": TestItemDefs.CAMEL_MEAT_ID,
 		&"bullet_fan": TestItemDefs.SUN_SEED_ID,
-		&"orbiter": TestItemDefs.TOFU_ID,
 		&"splitter": TestItemDefs.VEG_ROOT_ID
-	}
+	},
+	&"top": {}
 }
 
 static func get_region_label(region_id: StringName) -> String:

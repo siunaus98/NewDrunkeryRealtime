@@ -36,7 +36,7 @@ func run() -> void:
 		if child.get_script() == load("res://Scripts/Kitchen/TestTable.gd"): initial_tables += 1
 	check(initial_tables == 3, "Initial kitchen contains exactly three prep tables")
 	var shop: Node = flow.night_shop_controller
-	check(shop._facility_shop_limit(&"prep_table") == 3 and shop._facility_shop_limit(&"conveyor") == 10 and shop._facility_shop_limit(&"lamp") == 2, "Requested manual purchase caps")
+	check(shop._facility_shop_limit(&"prep_table") == 3 and shop._facility_shop_limit(&"conveyor") == 20 and shop._facility_shop_limit(&"lamp") == 2, "Requested manual purchase caps")
 	check(Catalog.definition(&"stack_table").limit == 3 and Catalog.definition(&"ballista").limit == 10, "Requested catalog purchase caps")
 
 	# Work gain sums the bonuses, not the multipliers: 1 + .22 + .22 = 1.44.
@@ -83,7 +83,7 @@ func run() -> void:
 		purchased_cells += cells
 		purchased_detail.append({"id": id, "cells": cells})
 	for entry: Dictionary in Catalog.ENTRIES:
-		check(int(entry.limit) > 0, "Every facility has finite cap: " + String(entry.id))
+		check(int(entry.limit) > 0 or StringName(entry.id) == &"trap_rack", "Every facility has finite cap except repeatable traps: " + String(entry.id))
 		if entry.id in [&"forklift", &"ballista", &"trap_rack"]: continue
 		var facility: Node2D = Catalog.create(entry.id)
 		var footprint: Vector2i = facility.get_layout_footprint()
@@ -113,6 +113,9 @@ func run() -> void:
 		if item.type == &"facility": ids.append(item.id)
 	for shop_id: StringName in ids:
 		var id := StringName(String(shop_id).trim_prefix("facility_"))
+		if id == &"trap_rack":
+			check(shop._facility_shop_limit(id) == 0 and find_item(shop, shop_id) >= 0, "Repeatable trap remains available")
+			continue
 		var limit: int = shop._facility_shop_limit(id)
 		var stale: Dictionary = {}
 		for count in range(limit):

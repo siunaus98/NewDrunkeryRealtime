@@ -3,8 +3,8 @@ extends Node2D
 @export var size: Vector2 = Vector2(96.0, 12.0)
 @export var background_color: Color = Color(0.12, 0.08, 0.06, 0.78)
 @export var fill_color: Color = Color(1.0, 0.74, 0.28, 0.95)
-@export var border_color: Color = Color(0.34, 0.18, 0.08, 0.95)
-@export var border_width: float = 2.0
+@export var border_color: Color = Color(0.02, 0.02, 0.02, 0.96)
+@export var border_width: float = 4.0
 @export var stage_separator_color: Color = Color(0.08, 0.06, 0.05, 0.96)
 @export var stage_separator_width: float = 4.0
 

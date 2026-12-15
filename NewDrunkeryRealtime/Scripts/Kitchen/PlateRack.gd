@@ -8,6 +8,7 @@ var status_label: Label
 var plate_sprites: Array[Sprite2D] = []
 
 func _ready() -> void:
+	preload("res://Scripts/Facilities/FacilityItemInput.gd").attach(self)
 	sink = get_parent()
 	add_to_group("pickup_drop_targets")
 	collision_layer = 4 | 16
@@ -26,6 +27,8 @@ func _ready() -> void:
 		add_child(plate)
 		plate_sprites.append(plate)
 	status_label = Label.new()
+	status_label.z_as_relative = false
+	status_label.z_index = 40
 	status_label.position = Vector2(-62, 54)
 	status_label.size = Vector2(124, 54)
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -75,14 +78,20 @@ func get_interaction_button_prompt(player: Node) -> String:
 	if can_take_item(player):
 		prompts.append("J 取净盘")
 	if not player.is_holding_item():
-		prompts.append("K 搬起整套设施")
+		prompts.append("K 搬起")
 	return " / ".join(prompts)
 
 func get_pickup_drop_radius() -> float:
 	return 150.0
 
+func get_conveyor_input_rect_global() -> Rect2:
+	return preload("res://Scripts/Core/InteractionGeometry.gd").world_rect(global_transform, Vector2.ZERO, Vector2.ONE * 128)
+
 func get_interaction_rect_global() -> Rect2:
-	return Rect2(global_position - Vector2(60, 56), Vector2(120, 112))
+	return preload("res://Scripts/Core/InteractionGeometry.gd").world_rect(global_transform, Vector2.ZERO, Vector2(120, 112))
+
+func get_interaction_focus_rect_global() -> Rect2:
+	return preload("res://Scripts/Facilities/FacilityGeometry.gd").section_interaction_rect(self)
 
 func set_pickup_drop_highlight(active: bool) -> void:
 	highlighted = active

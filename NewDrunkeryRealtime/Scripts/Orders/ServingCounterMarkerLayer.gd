@@ -55,7 +55,7 @@ func _draw() -> void:
 		draw_circle(marker_center, radius, fill_color)
 		draw_arc(marker_center, radius, 0.0, TAU, 40, outline_color, 4.0, true)
 
-		var marker_text: String = "#%d" % (i + slot_number_offset + 1)
+		var marker_text: String = "桌%d" % (i + slot_number_offset + 1)
 		var text_size: Vector2 = marker_font.get_string_size(marker_text, HORIZONTAL_ALIGNMENT_CENTER, -1, marker_font_size)
 		var text_position := marker_center + Vector2(-text_size.x * 0.5, text_size.y * 0.36)
 		draw_string(marker_font, text_position, marker_text, HORIZONTAL_ALIGNMENT_LEFT, -1, marker_font_size, marker_text_color)

@@ -63,7 +63,7 @@ func touch(body: Object) -> bool:
 	# enemy has one shared cooldown for this pair, never a global vehicle gate.
 	cooldowns[id] = CONTACT_INTERVAL
 	vehicle.take_damage(damage, -direction, &"contact")
-	body.receive_hit(RAM_DAMAGE, direction)
+	body.receive_hit(RAM_DAMAGE * (3 if preload("res://Scripts/Progression/FacilityUpgradeDefs.gd").has(vehicle, &"forklift_armor") else 1), direction)
 	if body.get("is_dead") != true:
 		pushes[id] = {"target": weakref(body), "direction": direction, "elapsed": 0.0}
 	return true

@@ -10,6 +10,7 @@ const OrderGroupSelectController = preload("res://Scripts/UI/OrderGroupSelectCon
 const BlessingSelectController = preload("res://Scripts/UI/BlessingSelectController.gd")
 const SkillUpgradeSelectController = preload("res://Scripts/UI/SkillUpgradeSelectController.gd")
 const RunOverlayController = preload("res://Scripts/UI/RunOverlayController.gd")
+const RunHudSync = preload("res://Scripts/UI/RunHudSync.gd")
 const RunSetupController = preload("res://Scripts/Core/RunSetupController.gd")
 const MenuDishSelectController = preload("res://Scripts/UI/MenuDishSelectController.gd")
 const NightPlanningController = preload("res://Scripts/UI/NightPlanningController.gd")
@@ -21,7 +22,12 @@ const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
 const MenuRequirementsQuery = preload("res://Scripts/Core/MenuRequirementsQuery.gd")
 const MapMechanismDefs = preload("res://Scripts/Core/MapMechanismDefs.gd")
 const SandSpiritAid = preload("res://Scripts/Enemies/SandSpiritAid.gd")
-const SUPPORT_FACILITY_SCENE := preload("res://Scenes/Restaurant/support_facility.tscn")
+const FacilityPurchase = preload("res://Scripts/Facilities/FacilityPurchase.gd")
+const CustomerArrivalController = preload("res://Scripts/Orders/CustomerArrivalController.gd")
+const CustomerArrivalSchedule = preload("res://Scripts/Orders/CustomerArrivalSchedule.gd")
+const CustomerArrivalTraffic = preload("res://Scripts/Orders/CustomerArrivalTraffic.gd")
+const PostResultMenuFlow = preload("res://Scripts/Progression/PostResultMenuFlow.gd")
+const BlessingSelectionFlow = preload("res://Scripts/Progression/BlessingSelectionFlow.gd")
 const TEST_DAY_ARGUMENT_PREFIX: String = "--test-day="
 const MONITOR_PLAYTEST_ARGUMENT: String = "--test-monitor"
 
@@ -43,22 +49,23 @@ const SKILL_UPGRADE_PLAYTEST_XP: int = 1000
 const SKILL_UPGRADE_PLAYTEST_TAKE_DURATION: float = 30.0
 
 ## Give the player a short planning window before the first customers arrive.
-## Preparation is 60s; regular service is 180s and boss service is 260s.
+## Preparation is 60s; service is 180s, followed by the independent Boss guest.
 @export var prepare_phase_duration: float = 60.0
-@export var service_phase_duration: float = 260.0
+@export var service_phase_duration: float = 180.0
 @export var regular_service_duration: float = 180.0
 @export var danger_threshold: int = 30
 @export var danger_duration: float = 18.0
 @export var wave_break_duration_default: float = 4.0
 @export var blessing_select_duration: float = 30.0
-@export var starting_gold: int = 12
+# Normal new-run starting funds.
+@export var starting_gold: int = 100
 @export var night_starting_stock_per_item: int = 5
-@export var customers_per_minute: float = 3.0
-@export var magic_max: int = 8
-@export var magic_regen_interval: float = 10.8
+@export var customers_per_minute: float = 2.5
+@export var magic_max: int = 10
+@export var magic_regen_interval: float = 10.0
 @export var support_facility_spawn_origin: Vector2 = Vector2(3136, 1664)
 @export var support_facility_spawn_search_cells: int = 8
-@export var menu_max_size: int = 5
+@export var menu_max_size: int = 8
 @export var menu_offer_count: int = 3
 @export var base_serving_counter_count: int = 3
 @export var day_transition_min_duration: float = 0.3
@@ -70,16 +77,10 @@ var day_time_remaining: float = 0.0
 var wave_break_time_remaining: float = 0.0
 var magic_current: int = 0
 var magic_regen_remaining: float = 0.0
+var night_magic_supply_remaining: float = 0.0
 var barrel_serving_bonus: int = 0
 var support_facility_aura_multiplier: float = 1.0
-var kitchen_processing_speed_multiplier: float = 1.0
-
-const EQUIPMENT_SCENES := {
-	&"cut_station": preload("res://Scenes/Restaurant/test_cooker.tscn"),
-	&"roast_station": preload("res://Scenes/Restaurant/bake_cooker.tscn"),
-	&"grind_station": preload("res://Scenes/Restaurant/grind_cooker.tscn"),
-	&"prep_table": preload("res://Scenes/Restaurant/test_table.tscn")
-}
+var magic_regen_speed_multiplier: float = 1.0
 
 var level_refs: LevelRefs
 var progression_state: RunProgressionState
@@ -94,28 +95,65 @@ var quicksand_mechanism_controller: Node
 var wind_sand_mechanism_controller: Node
 var player: Node
 var overlay_controller: Node
+var hud_sync: RunHudSync = RunHudSync.new()
 var run_setup_controller: Node
 var night_shop_controller: Node
 var night_planning_controller: Node
 var order_group_select_controller: Node
 var menu_dish_select_controller: Node
+var daily_menu_planner: Control
 var blessing_select_controller: Node
 var skill_upgrade_select_controller: Node
 var global_modifier_select_controller: Node
 var night_event_controller: Node
 var sand_spirit_aid: Node
-var active_skill_upgrade_kind: StringName = &""
+var blessing_selection_flow: BlessingSelectionFlow = BlessingSelectionFlow.new()
+var active_skill_upgrade_kind: StringName:
+	get:
+		return blessing_selection_flow.active_skill_upgrade_kind
+	set(value):
+		blessing_selection_flow.active_skill_upgrade_kind = value
 var menu_return_state: int = LevelContext.LevelState.NIGHT_REST
 var menu_update_is_mandatory: bool = false
-var post_result_menu_update_step: int = -1
+var post_result_menu_flow: PostResultMenuFlow = PostResultMenuFlow.new()
+var post_result_menu_update_step: int:
+	get:
+		return post_result_menu_flow.step
+	set(value):
+		post_result_menu_flow.step = value
+var menu_previous_committed_drink: StringName:
+	get:
+		return post_result_menu_flow.committed_drink
+	set(value):
+		post_result_menu_flow.committed_drink = value
 var day_transition_active: bool = false
+var banquet_transition_active := false
 var day_transition_time_remaining: float = 0.0
 var input_release_guard_active: bool = false
 var test_start_day_index: int = -1
-var customer_arrivals := preload("res://Scripts/Orders/CustomerArrivalSchedule.gd").new()
+var customer_arrival_controller: CustomerArrivalController = CustomerArrivalController.new()
+var customer_arrivals: CustomerArrivalSchedule:
+	get:
+		return customer_arrival_controller.schedule
+	set(value):
+		customer_arrival_controller.schedule = value
+var customer_traffic: CustomerArrivalTraffic:
+	get:
+		return customer_arrival_controller.traffic
+	set(value):
+		customer_arrival_controller.traffic = value
+var customer_queue_hud: CanvasLayer
 var service_started: bool = false
-var customer_visit: int = 0
-var previous_customer_dish: StringName = &""
+var customer_visit: int:
+	get:
+		return customer_arrival_controller.visits
+	set(value):
+		customer_arrival_controller.visits = value
+var previous_customer_dish: StringName:
+	get:
+		return customer_arrival_controller.previous_dish
+	set(value):
+		customer_arrival_controller.previous_dish = value
 var tutorial_mode: bool = false
 var day_briefing: CanvasLayer
 
@@ -125,6 +163,8 @@ func _ready() -> void:
 	_resolve_scene_nodes()
 	_cache_initial_loot_slots()
 	_build_overlay()
+	customer_queue_hud = preload("res://Scripts/UI/CustomerQueueHud.gd").new()
+	add_child(customer_queue_hud)
 	_connect_existing_signals()
 	_initialize_persistent_progression()
 	night_event_controller = NightEventController.new()
@@ -136,12 +176,16 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if is_instance_valid(day_briefing) and day_briefing.visible:
 		return
-	if input_release_guard_active or day_transition_active:
+	if input_release_guard_active or day_transition_active or banquet_transition_active:
 		get_viewport().set_input_as_handled()
 		return
 	var state: int = _get_state()
+	if state == LevelContext.LevelState.MENU_DISH_SELECT and event.is_action_released("ui_confirm"):
+		menu_dish_select_controller.note_confirm_release()
+		if is_instance_valid(daily_menu_planner): daily_menu_planner.release_confirm()
 	var forge_pending: bool = state == LevelContext.LevelState.NIGHT_SHOP and night_shop_controller != null and night_shop_controller.has_method("has_pending_forge") and bool(night_shop_controller.has_pending_forge())
-	var action: LevelFlowInputAdapter.Action = LevelFlowInputAdapter.decode(event, state, forge_pending)
+	var menu_read_only: bool = state == LevelContext.LevelState.MENU_DISH_SELECT and not menu_update_is_mandatory and progression_state.pending_menu_offer_ids.is_empty()
+	var action: LevelFlowInputAdapter.Action = LevelFlowInputAdapter.decode(event, state, forge_pending, menu_read_only)
 	if action == LevelFlowInputAdapter.Action.NONE:
 		return
 	match action:
@@ -153,7 +197,7 @@ func _input(event: InputEvent) -> void:
 			AudioCue.play_ui(&"ui_move")
 		LevelFlowInputAdapter.Action.REFRESH:
 			AudioCue.play_ui(&"ui_refresh")
-		LevelFlowInputAdapter.Action.PREVIOUS_CATEGORY, LevelFlowInputAdapter.Action.NEXT_CATEGORY, LevelFlowInputAdapter.Action.TOGGLE_MENU:
+		LevelFlowInputAdapter.Action.PREVIOUS_CATEGORY, LevelFlowInputAdapter.Action.NEXT_CATEGORY, LevelFlowInputAdapter.Action.TOGGLE_MENU, LevelFlowInputAdapter.Action.TOGGLE_DETAILS:
 			AudioCue.play_ui(&"ui_tab")
 		_:
 			pass
@@ -164,6 +208,9 @@ func _input(event: InputEvent) -> void:
 	_handle_flow_input_action(action)
 
 func _handle_flow_input_action(action: LevelFlowInputAdapter.Action) -> void:
+	if _get_state() == LevelContext.LevelState.RECIPE_REWARDS:
+		if action == LevelFlowInputAdapter.Action.CONFIRM: overlay_controller.recipe_reward_panel.advance()
+		return
 	if _get_state() == LevelContext.LevelState.NIGHT_EVENT:
 		night_event_controller.handle_action(action)
 		return
@@ -264,6 +311,16 @@ func _handle_flow_input_action(action: LevelFlowInputAdapter.Action) -> void:
 			return
 
 	if _get_state() == LevelContext.LevelState.MENU_DISH_SELECT:
+		if is_instance_valid(daily_menu_planner) and daily_menu_planner.visible:
+			if action == LevelFlowInputAdapter.Action.TOGGLE_MENU:
+				daily_menu_planner.request_save(true)
+				return
+			daily_menu_planner.handle_action(action)
+			return
+		if action == LevelFlowInputAdapter.Action.PRESELECT:
+			if menu_dish_select_controller != null and menu_dish_select_controller.has_method("handle_primary_action"):
+				menu_dish_select_controller.handle_primary_action()
+			return
 		if action == LevelFlowInputAdapter.Action.REFRESH:
 			if progression_state.refresh_menu_offer(menu_offer_count):
 				_open_menu_dish_overlay(menu_update_is_mandatory, menu_dish_select_controller.overlay_title_text, menu_dish_select_controller.offer_header_text)
@@ -273,6 +330,9 @@ func _handle_flow_input_action(action: LevelFlowInputAdapter.Action) -> void:
 				menu_dish_select_controller.cancel_pending_selection()
 				return
 			if menu_update_is_mandatory:
+				if post_result_menu_flow.return_to_drink(progression_state, menu_offer_count):
+					_open_menu_dish_overlay(true, _get_pending_menu_update_title(), _get_pending_menu_offer_header())
+					return
 				return
 			_skip_menu_dish_offer()
 			return
@@ -305,6 +365,12 @@ func _handle_flow_input_action(action: LevelFlowInputAdapter.Action) -> void:
 			return
 
 	if _get_state() == LevelContext.LevelState.BLESSING_SELECT:
+		if action == LevelFlowInputAdapter.Action.TOGGLE_DETAILS:
+			if active_skill_upgrade_kind == &"":
+				blessing_select_controller.toggle_description_mode()
+			elif skill_upgrade_select_controller != null:
+				skill_upgrade_select_controller.toggle_description_mode()
+			return
 		if action == LevelFlowInputAdapter.Action.CANCEL:
 			_close_blessing_select()
 			return
@@ -334,6 +400,8 @@ func _handle_flow_input_action(action: LevelFlowInputAdapter.Action) -> void:
 			return
 
 	if _get_state() in [LevelContext.LevelState.LEVEL_SUCCESS, LevelContext.LevelState.LEVEL_FAILED]:
+		if overlay_controller != null and overlay_controller.has_method("is_result_ready") and not overlay_controller.is_result_ready():
+			return
 		if action == LevelFlowInputAdapter.Action.CONFIRM:
 			if run_context != null and run_context.state == LevelContext.LevelState.LEVEL_SUCCESS:
 				if bool(run_context.selected_order_group.get("final_boss", false)):
@@ -349,6 +417,9 @@ func _process(delta: float) -> void:
 	if night_event_controller != null and not tutorial_mode:
 		night_event_controller.sync_presence()
 	if input_release_guard_active:
+		var runtime: Node = level_refs.get_runtime_root() if level_refs != null else null
+		if runtime != null and (runtime.get("pause_menu_visible") == true or (is_instance_valid(runtime.get("help_settings_panel")) and runtime.help_settings_panel.visible) or (is_instance_valid(runtime.get("run_effects_panel")) and runtime.run_effects_panel.visible)):
+			return
 		input_release_guard_active = false
 		get_tree().paused = false
 		if overlay_controller != null and overlay_controller.has_method("set_transition_visible"):
@@ -367,25 +438,26 @@ func _process(delta: float) -> void:
 		_update_run_status_hud()
 		_update_debug_label()
 		return
+	# This controller also drives paused menus. Service clocks, including
+	# arrivals and queue penalties, must still pause with gameplay.
+	if get_tree().paused and run_context.state in [LevelContext.LevelState.PREPARE_PHASE, LevelContext.LevelState.WAVE_ACTIVE, LevelContext.LevelState.WAVE_BREAK]:
+		return
 	_update_magic(delta)
 
 	match run_context.state:
 		LevelContext.LevelState.PREPARE_PHASE:
 			prepare_time_remaining = maxf(prepare_time_remaining - delta, 0.0)
 			day_time_remaining = maxf(day_time_remaining - delta, 0.0)
-			if prepare_time_remaining <= _get_prepare_duration() * 0.5 and battle_manager != null:
-				battle_manager.spawn_scheduled_boss()
 			if prepare_time_remaining <= 0.0:
 				_start_wave_phase()
 		LevelContext.LevelState.WAVE_ACTIVE:
 			day_time_remaining = maxf(day_time_remaining - delta, 0.0)
 			if day_time_remaining <= 0.0:
-				if bool(run_context.selected_order_group.get("boss_special_guest", false)):
-					_arrive_special_guest()
-				else:
-					_enter_result(true, "营业时间结束。")
+				_begin_service_closing()
+				_handle_wave_order_resolution()
+				if _get_state() != LevelContext.LevelState.WAVE_ACTIVE:
 					return
-			if day_time_remaining > 0.0:
+			if customer_arrival_controller.is_accepting_customers(order_manager, run_context, day_time_remaining):
 				_tick_customer_arrivals(delta)
 			# Low reputation is a warning, not a second hidden failure timer.
 			# Reputation reaching zero still fails through the expiry handler.
@@ -393,11 +465,9 @@ func _process(delta: float) -> void:
 			wave_break_time_remaining = maxf(wave_break_time_remaining - delta, 0.0)
 			day_time_remaining = maxf(day_time_remaining - delta, 0.0)
 			if day_time_remaining <= 0.0:
-				if bool(run_context.selected_order_group.get("boss_special_guest", false)):
-					_start_wave_phase()
-					_arrive_special_guest()
-				else:
-					_enter_result(true, "营业时间结束。")
+				run_context.state = LevelContext.LevelState.WAVE_ACTIVE
+				_begin_service_closing()
+				_handle_wave_order_resolution()
 				return
 			if wave_break_time_remaining <= 0.0:
 				_start_wave_phase()
@@ -485,6 +555,7 @@ func _build_overlay() -> void:
 		overlay_controller.get_blessing_cards_root(), overlay_controller.get_blessing_card_panels(), overlay_controller.cards_scroll)
 
 	menu_dish_select_controller = MenuDishSelectController.new()
+	menu_dish_select_controller.confirmation_requested.connect(_confirm_selected_menu_dish)
 	add_child(menu_dish_select_controller)
 	menu_dish_select_controller.configure_ui(
 		overlay_controller.get_title_label(),
@@ -568,6 +639,7 @@ func _initialize_persistent_progression() -> void:
 		progression_state = RunProgressionState.new()
 	test_start_day_index = _read_test_start_day_index()
 	progression_state.reset(starting_gold, test_start_day_index if test_start_day_index >= 0 else 0)
+	if is_instance_valid(player) and player.get("blessing_controller") != null: player.blessing_controller.reset_run()
 	progression_state.set_menu_max_size(menu_max_size)
 	if progression_state.has_signal("level_up_reached") and not progression_state.level_up_reached.is_connected(_on_level_up_reached):
 		progression_state.level_up_reached.connect(_on_level_up_reached)
@@ -601,6 +673,10 @@ func _read_test_start_day_index() -> int:
 	return -1
 
 func _enter_night_rest() -> void:
+	if is_instance_valid(player) and player.get("blessing_controller") != null: player.blessing_controller.end_day()
+	customer_traffic.reset()
+	if is_instance_valid(customer_queue_hud):
+		customer_queue_hud.clear_notice()
 	if run_context == null:
 		run_context = LevelContext.new()
 	AudioCue.play_music(&"night")
@@ -621,7 +697,8 @@ func _enter_night_rest() -> void:
 		night_shop_controller.clear_runtime_selection()
 	menu_return_state = LevelContext.LevelState.NIGHT_REST
 	menu_update_is_mandatory = false
-	post_result_menu_update_step = -1
+	post_result_menu_flow.reset()
+	blessing_selection_flow.clear()
 	input_release_guard_active = true
 	_set_blessing_overlay_visible(false)
 	_set_overlay_layout_mode(false)
@@ -655,10 +732,13 @@ func _enter_night_rest() -> void:
 		run_status_hud.set_status_visible(true)
 	_update_debug_label()
 	if not tutorial_mode and progression_state != null and progression_state.day_index == 0 and overlay_controller != null:
-		overlay_controller.show_toast("第一晚可以先整理料理区：空手按 K 搬运设施，白天搬运不耗魔力但会变慢、不能冲刺；整理好后，到组合台按 K 开启营业。", 14.0)
+		overlay_controller.show_toast("小沙：第一晚先整理厨房吧！空手 K 搬起、L 转向、K 放下。准备好后面对组合台按 K 打开菜单，再按 L 开始营业。", 12.0)
 
 func _enter_order_group_select() -> void:
 	if tutorial_mode:
+		return
+	if _get_state() == LevelContext.LevelState.MENU_DISH_SELECT and is_instance_valid(daily_menu_planner) and daily_menu_planner.visible:
+		daily_menu_planner.request_save(true)
 		return
 	if night_event_controller != null and night_event_controller.blocks_next_day():
 		if progression_state.pending_menu_offer_kind == &"event":
@@ -674,6 +754,7 @@ func _enter_order_group_select() -> void:
 	if progression_state != null and progression_state.modifiers.needs_global_choice(progression_state.day_index):
 		_open_global_modifier_overlay()
 		return
+	if not _validate_menu_for_business(): return
 	if run_context == null:
 		run_context = LevelContext.new()
 	_refresh_order_groups_for_current_day()
@@ -706,6 +787,7 @@ func _enter_order_group_select() -> void:
 	_update_debug_label()
 
 func _confirm_selected_group() -> void:
+	if not _validate_menu_for_business(): return
 	if order_group_select_controller != null and order_group_select_controller.has_method("mark_confirmed_this_frame"):
 		if not bool(order_group_select_controller.mark_confirmed_this_frame()):
 			return
@@ -813,13 +895,31 @@ func _get_service_duration() -> float:
 func _enter_prepare_phase() -> void:
 	if run_context == null:
 		return
+	if not tutorial_mode and progression_state != null and progression_state.day_index == 6:
+		progression_state.record_final_menu(run_context.selected_order_group.get("regular_menu_dish_ids", progression_state.get_menu_dish_ids()))
+	for actor: Node in get_tree().get_nodes_in_group("player"):
+		actor.skill_controller.finish_night_practice()
 	AudioCue.play_music(&"boss" if bool(run_context.selected_order_group.get("final_boss", false)) or StringName(run_context.selected_order_group.get("boss_enhanced_map_mechanism_id", &"")) != &"" else &"day")
 	run_context.state = LevelContext.LevelState.PREPARE_PHASE
+	if not tutorial_mode:
+		var popular := progression_state.freeze_popular_dishes()
+		run_context.selected_order_group["popular_dish_ids"] = popular
+		if is_instance_valid(run_status_hud) and is_instance_valid(run_status_hud.popular_strip):
+			run_status_hud.popular_strip.present(popular)
+	var cabinet_reveal := get_node_or_null("CabinetRevealController")
+	if cabinet_reveal != null:
+		cabinet_reveal.clear_new_cabinet_highlights()
+	magic_current = maxi(int(floor(float(magic_max) * 0.5)), 0)
+	magic_regen_remaining = get_effective_magic_regen_interval()
+	for actor: Node in get_tree().get_nodes_in_group("player"):
+		if actor.skill_controller != null:
+			actor.skill_controller.ultimate_energy = 0.0
 	run_context.special_guest_arrived = false
+	run_context.service_closing = false
 	service_started = false
-	customer_visit = 0
-	previous_customer_dish = &""
-	customer_arrivals.reset(float(run_context.selected_order_group.get("customers_per_minute", customers_per_minute)))
+	customer_arrival_controller.reset_day(float(run_context.selected_order_group.get("customers_per_minute", customers_per_minute)))
+	if is_instance_valid(customer_queue_hud):
+		customer_queue_hud.clear_notice()
 	prepare_time_remaining = _get_prepare_duration()
 	day_time_remaining = prepare_time_remaining + _get_service_duration()
 	if player != null and player.has_method("begin_blessing_day"):
@@ -836,6 +936,7 @@ func _enter_prepare_phase() -> void:
 	if battle_manager != null and battle_manager.has_method("enter_prepare_phase"):
 		battle_manager.configure_for_order_group(run_context.selected_order_group)
 		battle_manager.enter_prepare_phase()
+		battle_manager.spawn_scheduled_boss()
 	_start_map_mechanisms(false)
 	if run_status_hud != null and run_status_hud.has_method("set_status_visible"):
 		run_status_hud.set_status_visible(true)
@@ -855,30 +956,100 @@ func _start_wave_phase() -> void:
 	_tick_customer_arrivals(0.0)
 
 func _tick_customer_arrivals(delta: float) -> void:
-	if day_time_remaining <= 0 or run_context.special_guest_arrived or not customer_arrivals.tick(delta):
+	if not customer_arrival_controller.is_accepting_customers(order_manager, run_context, day_time_remaining):
+		customer_traffic.close()
 		return
-	var slot := _get_flyer_slot()
-	if slot <= 0:
-		return  # Wait for one free window; never accumulate an arrival backlog.
-	var menu: Array[StringName] = []
-	menu.assign(run_context.selected_order_group.get("regular_menu_dish_ids", progression_state.get_menu_dish_ids()))
-	menu = menu.filter(func(id: StringName) -> bool: return TestItemDefs.is_dish(id) and not TestItemDefs.is_dessert(id))
-	if menu.is_empty():
-		menu.append(TestItemDefs.DISH_RED_ID)
-	customer_visit += 1
-	var orders := OrderGroupDefs.create_arriving_customer(menu, progression_state.day_index, slot, customer_visit, customer_arrivals.rng, previous_customer_dish)
-	previous_customer_dish = StringName(orders.back().dish_item_id)
-	order_manager.add_orders(orders)
-	customer_arrivals.arrived()
+	var events: Array[Dictionary] = customer_arrival_controller.tick(delta, order_manager, run_context, progression_state, _get_unlocked_serving_counter_count(), day_time_remaining, get_run_modifier_multiplier(&"patience"), get_run_modifier_multiplier(&"patience_decay"))
+	for event: Dictionary in events:
+		if event.type == &"waiting":
+			AudioCue.play_sfx(&"event", -2.0)
+			if is_instance_valid(customer_queue_hud):
+				customer_queue_hud.announce_arrival()
+		else:
+			_on_customer_queue_lost(int(event.visit))
+			if _get_state() != LevelContext.LevelState.WAVE_ACTIVE:
+				return
+	_update_customer_queue_hud()
+
+func _can_seat_arriving_customer() -> bool:
+	return _get_flyer_slot() > 0
+
+func _seat_arriving_customer(guest: Dictionary) -> int:
+	return customer_arrival_controller.seat_customer(guest, order_manager, run_context, progression_state, _get_unlocked_serving_counter_count())
+
+func _on_customer_queue_lost(visit: int) -> void:
+	var penalty: int = ceili(preload("res://Scripts/Orders/CustomerArrivalTraffic.gd").LOST_REPUTATION * get_run_modifier_multiplier(&"reputation"))
+	var protected: bool = progression_state.events.on_customer_expired(progression_state.day_index, "queue:%d:%d" % [progression_state.day_index, visit])
+	if protected:
+		penalty = 0
+	run_context.record_order_failed({"reputation_penalty": penalty})
+	AudioCue.play_sfx(&"failure", -7.0)
+	if is_instance_valid(customer_queue_hud):
+		customer_queue_hud.announce_loss(penalty, protected)
+	if run_context.reputation <= danger_threshold:
+		run_context.danger_active = true
+		run_context.danger_time_remaining = danger_duration
+	if run_context.reputation <= 0:
+		_enter_result(false, "等位客人不断离开，声望已降到 0。")
+
+func _update_customer_queue_hud() -> void:
+	var accepting: bool = customer_arrival_controller.is_accepting_customers(order_manager, run_context, day_time_remaining)
+	hud_sync.update_queue(customer_queue_hud, customer_traffic, _get_state(), day_time_remaining, tutorial_mode, accepting)
+
+func _begin_service_closing() -> void:
+	if run_context.service_closing:
+		return
+	# On BOSS days the clock introduces the special guest; completing their
+	# entire order, rather than the clock, closes normal customer arrivals.
+	if bool(run_context.selected_order_group.get("boss_special_guest", false)):
+		_arrive_special_guest()
+		if banquet_transition_active: return
+		if order_manager != null and order_manager.special_guest_active:
+			return
+	run_context.service_closing = true
+	customer_traffic.close()
+	if is_instance_valid(customer_queue_hud):
+		customer_queue_hud.clear_notice()
+	if order_manager != null:
+		order_manager.begin_closing()
+	if overlay_controller != null:
+		overlay_controller.show_toast("停止迎客 · 请服务余下客人，耐心流失正在加快", 5.0)
 
 func _arrive_special_guest() -> void:
-	if run_context.special_guest_arrived or order_manager == null:
+	if run_context.special_guest_arrived or banquet_transition_active or order_manager == null:
 		return
 	var orders: Array = run_context.selected_order_group.get("boss_special_orders", [])
 	if orders.is_empty():
 		return
+	if bool(run_context.selected_order_group.get("boss_banquet", false)):
+		banquet_transition_active = true
+		run_context.special_guest_arrived = true
+		customer_traffic.close()
+		var transition := preload("res://Scripts/UI/BossBanquetArrival.gd").new()
+		add_child(transition)
+		transition.finished.connect(_finish_banquet_arrival, CONNECT_ONE_SHOT)
+		transition.present(int(orders[0].get("banquet_members", 3)), orders.size())
+		return
 	order_manager.add_orders(orders)
 	run_context.special_guest_arrived = true
+
+func _finish_banquet_arrival() -> void:
+	banquet_transition_active = false
+	# Every outstanding regular guest leaves peacefully for the private banquet.
+	# Return only plates left on tables, preserving the day's plate circulation.
+	var plates := 0
+	for count: Variant in order_manager.table_dirty_plates.values(): plates += int(count)
+	if plates > 0:
+		var sinks := get_tree().get_nodes_in_group("plate_sinks")
+		if not sinks.is_empty():
+			sinks[0].dirty_plates += plates
+			sinks[0]._refresh()
+	order_manager.begin_banquet(run_context.selected_order_group.get("boss_special_orders", []))
+	run_context.special_guest_arrived = true
+	for actor: Node in get_tree().get_nodes_in_group("player"):
+		if actor.has_method("suppress_action_inputs_until_release"): actor.suppress_action_inputs_until_release()
+	AudioCue.play_sfx(&"boss_alert", -5.0)
+	_update_day_clock()
 
 func _on_order_completed(order_data: Dictionary) -> void:
 	if run_context == null or _get_state() != LevelContext.LevelState.WAVE_ACTIVE:
@@ -894,12 +1065,21 @@ func _on_dessert_served(dish_data: Dictionary) -> void:
 
 func _apply_served_dish_rewards(order_data: Dictionary) -> void:
 	var rewarded_order := order_data.duplicate(true)
-	var blessing_runtime: RefCounted = player.get_blessing_controller() if player != null and player.has_method("get_blessing_controller") else null
+	var serving_player: Node = player
+	if order_data.has("serving_player_id"):
+		var actor_id := int(order_data.serving_player_id)
+		serving_player = instance_from_id(actor_id) if actor_id > 0 and is_instance_id_valid(actor_id) else null
+	var blessing_runtime: RefCounted = serving_player.get_blessing_controller() if is_instance_valid(serving_player) and serving_player.has_method("get_blessing_controller") else null
 	if blessing_runtime != null:
 		rewarded_order = blessing_runtime.on_order_completed(rewarded_order)
 		if bool(order_data.get("customer_completed", true)):
 			blessing_runtime.on_other_customer_completed()
+	if is_instance_valid(serving_player) and serving_player.get("lucky_dice") != null and bool(order_data.get("customer_completed", false)):
+		rewarded_order = serving_player.lucky_dice.on_customer_completed(rewarded_order)
 	if progression_state != null:
+		if bool(rewarded_order.get("flame_blessed", false)) or bool(order_data.get("flame_blessed", false)):
+			if overlay_controller != null:
+				overlay_controller.show_toast("火神炉 · 赐福收益生效", 1.5)
 		for reward_key: StringName in [&"gold", &"xp"]:
 			var reward_field := "%s_reward" % reward_key
 			rewarded_order[reward_field] = roundi(float(rewarded_order.get(reward_field, 0)) * get_run_modifier_multiplier(reward_key))
@@ -911,6 +1091,9 @@ func _apply_served_dish_rewards(order_data: Dictionary) -> void:
 				tutorial.events[&"reward_xp"] = int(rewarded_order.get("xp_reward", 0))
 		progression_state.events.record_income(progression_state.day_index, int(rewarded_order.get("gold_reward", 0)))
 		_update_run_status_hud()
+		if run_status_hud != null and run_status_hud.has_method("show_service_rewards"):
+			var origin: Vector2 = rewarded_order.get("reward_world_position", player.global_position + Vector2(0, -48) if is_instance_valid(player) else Vector2.ZERO)
+			run_status_hud.show_service_rewards(origin, int(rewarded_order.get("gold_reward", 0)), int(rewarded_order.get("xp_reward", 0)))
 
 func _on_orders_changed(order_list: Array) -> void:
 	_update_serving_counter_target_from_orders(order_list, "get_waiting_orders")
@@ -968,14 +1151,22 @@ func _on_special_guest_penalty_tick(amount: int) -> void:
 		_update_run_status_hud()
 
 func _on_special_guest_completed() -> void:
+	if tutorial_mode:
+		return
 	if run_context == null or _get_state() != LevelContext.LevelState.WAVE_ACTIVE:
 		return
-	_enter_result(true, "沙海宴会评审已满足，七日盛宴完成！" if bool(run_context.selected_order_group.get("final_boss", false)) else "特殊客人已满足，Boss 关完成。")
+	_begin_service_closing()
+	_handle_wave_order_resolution()
 
 func _handle_wave_order_resolution() -> void:
-	# Clearing the current tables never closes service or starts a paired wave.
-	# New visits are driven only by the arrival schedule until closing time.
-	return
+	if tutorial_mode or run_context == null or _get_state() != LevelContext.LevelState.WAVE_ACTIVE or not run_context.service_closing:
+		return
+	if order_manager == null or not order_manager.customers.is_empty() or order_manager.has_active_order():
+		return
+	var boss_day := bool(run_context.selected_order_group.get("boss_special_guest", false))
+	if boss_day and (not run_context.special_guest_arrived or order_manager.special_guest_active):
+		return
+	_enter_result(true, ("沙海宴会评审已满足，七日盛宴完成！" if bool(run_context.selected_order_group.get("final_boss", false)) else "特殊客人与其他客人均已离店，Boss 关完成。") if boss_day else "客人均已离店，营业结束。")
 
 func _enter_wave_break() -> void:
 	if run_context == null:
@@ -1002,11 +1193,19 @@ func _open_menu_dish_overlay(is_mandatory_update: bool = false, title_text: Stri
 	_set_blessing_overlay_visible(false)
 	_set_overlay_layout_mode(true)
 	_set_overlay_visible(true)
+	if not progression_state.has_pending_menu_offer():
+		_open_daily_menu_planner()
+		return
+	if is_instance_valid(daily_menu_planner): daily_menu_planner.hide()
+	overlay_controller.overlay_title_label.show()
+	overlay_controller.overlay_hint_label.show()
+	overlay_controller.cards_scroll.show()
 	if menu_dish_select_controller != null and menu_dish_select_controller.has_method("prepare_for_open"):
 		var current_menu_ids := progression_state.get_menu_dish_ids()
 		var is_event: bool = progression_state.pending_menu_offer_kind == &"event"
 		var old_index: int = current_menu_ids.find(progression_state.event_menu_target) if is_event else progression_state.pending_menu_replace_index
-		var needs_replacement := bool(progression_state.has_pending_non_drink_offer() and progression_state.is_non_drink_menu_full())
+		# Ordinary offers unlock a recipe; events already specify their target.
+		var needs_replacement := false
 		menu_dish_select_controller.prepare_for_open(
 			progression_state.pending_menu_offer_ids.duplicate(),
 			current_menu_ids,
@@ -1018,11 +1217,76 @@ func _open_menu_dish_overlay(is_mandatory_update: bool = false, title_text: Stri
 			offer_header_text
 		)
 		menu_dish_select_controller.set_refresh_status(progression_state.menu_refreshes, is_event, TestItemDefs.get_item_display_name(progression_state.event_menu_target) if is_event else "")
+		if not is_event:
+			menu_dish_select_controller.overlay_body_label.text = "解锁后可在组合台搭配菜单"
+		overlay_controller.set_menu_layout()
 		overlay_controller.debug_label.visible = not is_event and OS.get_cmdline_user_args().has("--debug-ui")
 		if is_event:
 			overlay_controller.hide_toast()
 	if overlay_controller != null and overlay_controller.has_method("set_debug_text"):
 		overlay_controller.set_debug_text("Menu book")
+
+func _open_daily_menu_planner() -> void:
+	menu_dish_select_controller.dismiss_confirmation()
+	menu_dish_select_controller.offer_dish_ids.clear()
+	menu_dish_select_controller.pending_offer_index = -1
+	menu_dish_select_controller.pending_replace_index = -2
+	menu_dish_select_controller.confirm_needs_release = false
+	menu_dish_select_controller.replacement_dish_ids.clear()
+	menu_update_is_mandatory = false
+	if not is_instance_valid(daily_menu_planner):
+		daily_menu_planner = preload("res://Scripts/UI/DailyMenuPlanner.gd").new()
+		overlay_controller.overlay_content.add_child(daily_menu_planner)
+		daily_menu_planner.saved.connect(_save_daily_menu)
+		daily_menu_planner.menu_changed.connect(_update_daily_menu)
+		daily_menu_planner.cancelled.connect(_return_from_menu_overlay)
+	overlay_controller.set_menu_layout()
+	overlay_controller.overlay_panel.offset_left = 48
+	overlay_controller.overlay_panel.offset_right = -48
+	overlay_controller.overlay_panel.offset_top = 44
+	overlay_controller.overlay_panel.offset_bottom = -44
+	overlay_controller.overlay_title_label.hide()
+	overlay_controller.overlay_body_label.hide()
+	overlay_controller.overlay_hint_label.hide()
+	overlay_controller.blessing_timer_label.hide()
+	overlay_controller.blessing_timer_bar_frame.hide()
+	overlay_controller.cards_scroll.hide()
+	overlay_controller.debug_label.hide()
+	daily_menu_planner.open(progression_state, _get_daily_boss_mechanism_id())
+
+func _get_daily_boss_mechanism_id() -> StringName:
+	if tutorial_mode or progression_state == null: return &""
+	if OS.get_cmdline_user_args().has(MONITOR_PLAYTEST_ARGUMENT) or progression_state.day_index == 6:
+		return &"monitor"
+	if FIRST_DAY_BOSS_DISABLED_PLAYTEST and progression_state.day_index == 0:
+		return &""
+	var event_multiday_test: bool = (progression_state.events.SECOND_NIGHT_PLAYTEST or progression_state.events.ALL_EVENTS_PLAYTEST) and progression_state.day_index <= 4
+	if event_multiday_test: return &""
+	return progression_state.get_boss_enhanced_map_mechanism_id()
+
+func _update_daily_menu(ids: Array[StringName]) -> void:
+	if not progression_state.commit_menu_plan(ids): return
+	_update_run_status_hud()
+	_sync_storage_cabinets_to_current_menu()
+	_sync_kitchen_unlocks_to_current_menu()
+
+func _save_daily_menu(ids: Array[StringName], start_requested: bool = false) -> void:
+	if not progression_state.commit_menu_plan(ids, start_requested): return
+	_update_run_status_hud()
+	daily_menu_planner.hide()
+	_sync_storage_cabinets_to_current_menu()
+	_sync_kitchen_unlocks_to_current_menu()
+	if start_requested:
+		_enter_order_group_select()
+	else:
+		_return_from_menu_overlay()
+
+func _validate_menu_for_business() -> bool:
+	if tutorial_mode: return true
+	if progression_state != null and progression_state.get_menu_plan_report().valid: return true
+	menu_return_state = LevelContext.LevelState.NIGHT_REST
+	_open_menu_dish_overlay()
+	return false
 
 func _open_night_planning_overlay() -> void:
 	if run_context == null:
@@ -1065,8 +1329,8 @@ func _confirm_selected_menu_dish() -> void:
 		if not bool(menu_dish_select_controller.mark_confirmed_this_frame()):
 			return
 	var action_result: Dictionary = {}
-	if menu_dish_select_controller.has_method("handle_primary_action"):
-		action_result = menu_dish_select_controller.handle_primary_action()
+	if menu_dish_select_controller.has_method("handle_confirm_action"):
+		action_result = menu_dish_select_controller.handle_confirm_action()
 	if not bool(action_result.get("commit", false)):
 		return
 	var offer_index := int(action_result.get("offer_index", -1))
@@ -1074,7 +1338,7 @@ func _confirm_selected_menu_dish() -> void:
 	if offer_index < 0:
 		return
 	var event_exchange: bool = progression_state.pending_menu_offer_kind == &"event"
-	if not progression_state.choose_menu_offer(offer_index, replace_index):
+	if not post_result_menu_flow.choose_offer(progression_state, offer_index, replace_index, menu_update_is_mandatory):
 		return
 	_sync_storage_cabinets_to_current_menu()
 	_sync_kitchen_unlocks_to_current_menu()
@@ -1128,7 +1392,7 @@ func get_run_modifier_multiplier(key: StringName) -> float:
 		return 1.0
 	var include_day := _get_state() in [LevelContext.LevelState.PREPARE_PHASE, LevelContext.LevelState.WAVE_ACTIVE, LevelContext.LevelState.WAVE_BREAK]
 	var result: float = progression_state.modifiers.multiplier(key, progression_state.day_index, include_day)
-	result *= progression_state.events.get_event_multiplier(key, progression_state.day_index, include_day)
+	result += progression_state.events.get_event_multiplier(key, progression_state.day_index, include_day) - 1.0
 	return result
 
 func is_patience_speed_playtest_active() -> bool:
@@ -1146,6 +1410,11 @@ func _return_from_menu_overlay() -> void:
 			_enter_night_rest()
 
 func _enter_result(success: bool, message: String) -> void:
+	if _get_state() in [LevelContext.LevelState.LEVEL_SUCCESS, LevelContext.LevelState.LEVEL_FAILED]:
+		return
+	input_release_guard_active = false
+	if is_instance_valid(player):
+		player.suppress_action_inputs_until_release()
 	AudioCue.play_sfx(&"success" if success else &"failure", -2.0)
 	AudioCue.play_music_once(&"success" if success else &"end")
 	if run_context != null:
@@ -1158,8 +1427,11 @@ func _enter_result(success: bool, message: String) -> void:
 			if blessing_runtime != null:
 				progression_state.add_gold(blessing_runtime.get_end_of_day_gold(magic_current))
 		_sync_progression_from_run_context(success and not bool(run_context.selected_order_group.get("final_boss", false)))
-		if storage_manager != null and storage_manager.has_method("halve_all_stock"):
-			storage_manager.halve_all_stock()
+		if success and not bool(run_context.selected_order_group.get("final_boss", false)):
+			progression_state.grant_daily_menu_rewards(progression_state.day_index)
+		customer_traffic.close()
+		if is_instance_valid(customer_queue_hud):
+			customer_queue_hud.clear_notice()
 		run_context.state = LevelContext.LevelState.LEVEL_SUCCESS if success else LevelContext.LevelState.LEVEL_FAILED
 	get_tree().paused = true
 	if run_status_hud != null and run_status_hud.has_method("set_status_visible"):
@@ -1167,10 +1439,33 @@ func _enter_result(success: bool, message: String) -> void:
 	if battle_manager != null and battle_manager.has_method("end_level"):
 		battle_manager.end_level()
 	_stop_map_mechanisms()
+	if success:
+		_return_player_to_kitchen.call_deferred()
 	if overlay_controller != null and overlay_controller.has_method("show_result"):
 		overlay_controller.show_result(success, message, run_context, progression_state, progression_state.events.pending_notice)
 		progression_state.events.pending_notice = ""
 	_update_debug_label()
+
+func _return_player_to_kitchen() -> void:
+	if not is_instance_valid(player):
+		return
+	if player.is_carrying_facility():
+		player.facility_carry_controller.cancel_carry()
+	# end_level removes enemies and carry cancellation restores fixture bodies.
+	# Wait for both to reach the physics server before choosing a landing.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if not is_instance_valid(player):
+		return
+	var map: Node = level_refs.get_prototype_map() if level_refs != null else null
+	if map == null:
+		return
+	var bounds: Rect2 = map.get_region_bounds(&"kitchen")
+	var landing := preload("res://Scripts/Player/SafePlayerLanding.gd").find(player, bounds, bounds.get_center())
+	if landing != Vector2.INF:
+		player.teleport_to_safe_position(landing)
+	else:
+		push_error("No safe kitchen landing after business ended")
 
 func _restart_run_after_failure() -> void:
 	# A failed run must not leave the player in the previous run's night state.
@@ -1185,49 +1480,44 @@ func _restart_run_after_failure() -> void:
 	get_tree().change_scene_to_file("res://Scenes/Main/game_start.tscn")
 
 func _begin_post_result_menu_updates() -> void:
-	post_result_menu_update_step = 0
+	post_result_menu_flow.begin()
 	if _open_next_post_result_menu_update():
 		return
 	_enter_night_rest()
 
 func _open_next_post_result_menu_update() -> bool:
-	if progression_state == null:
-		return false
-	if progression_state.has_pending_menu_offer():
-		_open_menu_dish_overlay(true, _get_pending_menu_update_title(), _get_pending_menu_offer_header())
-		return true
-	if post_result_menu_update_step == 0:
-		post_result_menu_update_step = 1
-		if not progression_state.should_offer_drink_menu_update():
-			return _open_next_post_result_menu_update()
-		progression_state.create_next_drink_offer(menu_offer_count)
-		if progression_state.has_pending_menu_offer():
+	match post_result_menu_flow.advance(progression_state, menu_offer_count):
+		PostResultMenuFlow.Next.REWARDS:
+			_set_overlay_layout_mode(true)
+			_set_blessing_overlay_visible(false)
+			_set_overlay_visible(true)
+			overlay_controller.overlay_panel.hide()
+			var panel: Control = overlay_controller.recipe_reward_panel
+			if not panel.continued.is_connected(_continue_recipe_rewards): panel.continued.connect(_continue_recipe_rewards)
+			run_context.state = LevelContext.LevelState.RECIPE_REWARDS
+			panel.present(progression_state.get_daily_menu_rewards(progression_state.day_index))
+			get_tree().paused = true
+			return true
+		PostResultMenuFlow.Next.MENU:
 			_open_menu_dish_overlay(true, _get_pending_menu_update_title(), _get_pending_menu_offer_header())
 			return true
-		return _open_next_post_result_menu_update()
-	if post_result_menu_update_step == 1:
-		post_result_menu_update_step = 2
-		progression_state.create_next_non_drink_offer(menu_offer_count)
-		if progression_state.has_pending_menu_offer():
-			_open_menu_dish_overlay(true, _get_pending_menu_update_title(), _get_pending_menu_offer_header())
+		PostResultMenuFlow.Next.GLOBAL_MODIFIER:
+			_open_global_modifier_overlay()
 			return true
-	post_result_menu_update_step = -1
-	if progression_state.modifiers.needs_global_choice(progression_state.day_index):
-		_open_global_modifier_overlay()
-		return true
 	return false
 
 func _get_pending_menu_update_title() -> String:
-	if progression_state != null and progression_state.has_pending_drink_offer():
-		return "营业结算：新增酒水"
-	return "营业结算：新增菜品"
+	return post_result_menu_flow.get_title(progression_state)
+
+func _continue_recipe_rewards() -> void:
+	if not _open_next_post_result_menu_update(): _enter_night_rest()
 
 func _get_pending_menu_offer_header() -> String:
-	if progression_state != null and progression_state.has_pending_drink_offer():
-		return "选择一种新酒水"
-	return "选择一道新菜"
+	return post_result_menu_flow.get_offer_header(progression_state)
 
-func _on_level_up_reached(_new_level: int) -> void:
+func _on_level_up_reached(new_level: int) -> void:
+	if new_level % 2 == 0:
+		add_magic_capacity_bonus(1, 1)
 	if progression_state != null:
 		progression_state.add_blessing_points(1)
 	_update_run_status_hud()
@@ -1236,9 +1526,8 @@ func _enter_blessing_select() -> void:
 	if progression_state != null and progression_state.has_pending_skill_upgrade():
 		_enter_skill_upgrade_select(progression_state.get_pending_skill_upgrade_kind())
 		return
-	if run_context == null or progression_state == null or progression_state.get_blessing_points() <= 0:
+	if not blessing_selection_flow.begin_blessings(run_context, progression_state):
 		return
-	active_skill_upgrade_kind = &""
 
 	run_context.state = LevelContext.LevelState.BLESSING_SELECT
 	get_tree().paused = true
@@ -1258,13 +1547,7 @@ func _confirm_selected_blessing() -> void:
 		blessing_data = blessing_select_controller.confirm_selection()
 	if blessing_data.is_empty():
 		return
-	var blessing_id: StringName = StringName(blessing_data.get("id", &""))
-	var blessing_applied: bool = false
-	if player != null and player.has_method("apply_blessing"):
-		if player.apply_blessing(blessing_id) and progression_state != null:
-			progression_state.add_blessing(blessing_id)
-			blessing_applied = progression_state.spend_blessing_point()
-	if not blessing_applied:
+	if not blessing_selection_flow.confirm_blessing(blessing_data, progression_state, player):
 		return
 	AudioCue.play_sfx(&"upgrade", -2.0)
 
@@ -1279,13 +1562,15 @@ func _confirm_selected_blessing() -> void:
 	_close_blessing_select()
 
 func _enter_skill_upgrade_select(upgrade_kind: StringName) -> void:
-	if run_context == null or progression_state == null or skill_upgrade_select_controller == null:
+	if skill_upgrade_select_controller == null or not blessing_selection_flow.begin_skill_upgrade(run_context, progression_state, upgrade_kind):
 		return
-	active_skill_upgrade_kind = upgrade_kind
+	if overlay_controller != null:
+		overlay_controller.hide_toast()
 	run_context.state = LevelContext.LevelState.BLESSING_SELECT
 	get_tree().paused = true
 	_set_overlay_visible(true)
-	_set_blessing_overlay_visible(true)
+	# The selector reveals its cards; skill upgrades have no countdown widgets.
+	_set_blessing_overlay_visible(false)
 	_set_overlay_layout_mode(true)
 	skill_upgrade_select_controller.enter_selection(upgrade_kind)
 	_update_debug_label()
@@ -1301,17 +1586,10 @@ func _confirm_selected_skill_upgrade() -> void:
 	var data: Dictionary = skill_upgrade_select_controller.confirm_selection()
 	if data.is_empty():
 		return
-	var kind := StringName(data.get("upgrade_kind", active_skill_upgrade_kind))
-	var id := StringName(data.get("id", &""))
-	if not progression_state.apply_skill_upgrade(kind, id):
+	var result: Dictionary = blessing_selection_flow.confirm_skill_upgrade(data, progression_state, player)
+	if result.is_empty():
 		return
 	AudioCue.play_sfx(&"upgrade", 0.0)
-	if player != null:
-		if kind == &"small" and player.has_method("set_small_skill_variant"):
-			player.set_small_skill_variant(id)
-		elif kind == &"big" and player.has_method("set_big_skill_variant"):
-			player.set_big_skill_variant(id)
-	active_skill_upgrade_kind = &""
 	skill_upgrade_select_controller.clear_state()
 	_close_blessing_select()
 
@@ -1321,7 +1599,7 @@ func _close_blessing_select() -> void:
 	_set_blessing_overlay_visible(false)
 	_set_overlay_layout_mode(false)
 	_set_overlay_visible(false)
-	active_skill_upgrade_kind = &""
+	blessing_selection_flow.clear()
 	run_context.state = LevelContext.LevelState.NIGHT_REST
 	get_tree().paused = false
 	_update_debug_label()
@@ -1397,7 +1675,7 @@ func _on_blessing_card_gui_input(event: InputEvent, card_index: int) -> void:
 	if _get_state() == LevelContext.LevelState.MENU_DISH_SELECT:
 		if menu_dish_select_controller != null and menu_dish_select_controller.has_method("handle_click"):
 			if int(menu_dish_select_controller.handle_click(card_index)) >= 0:
-				_confirm_selected_menu_dish()
+				menu_dish_select_controller.handle_primary_action()
 		return
 
 	if _get_state() == LevelContext.LevelState.NIGHT_PLANNING:
@@ -1410,7 +1688,18 @@ func _set_blessing_overlay_visible(visible: bool) -> void:
 		overlay_controller.set_blessing_overlay_visible(visible)
 
 func _set_overlay_layout_mode(is_blessing_layout: bool) -> void:
+	if is_instance_valid(daily_menu_planner):
+		daily_menu_planner.hide()
+		daily_menu_planner._cancel_confirmation()
+	if menu_dish_select_controller != null:
+		menu_dish_select_controller.dismiss_confirmation()
+	if blessing_select_controller != null:
+		blessing_select_controller.set_description_toggle_visible(false)
+	if skill_upgrade_select_controller != null:
+		skill_upgrade_select_controller.set_description_toggle_visible(false)
 	if overlay_controller != null and overlay_controller.has_method("set_layout_mode"):
+		overlay_controller.overlay_title_label.show()
+		overlay_controller.overlay_hint_label.show()
 		overlay_controller.set_layout_mode(is_blessing_layout)
 
 func _set_overlay_visible(visible: bool) -> void:
@@ -1525,6 +1814,10 @@ func _build_order_group_for_current_menu(group_data: Dictionary) -> Dictionary:
 	var source_group := group_data.duplicate(true)
 	if progression_state != null:
 		source_group["day_index"] = progression_state.day_index
+		var planned_boss_mechanism := _get_daily_boss_mechanism_id()
+		if planned_boss_mechanism != &"":
+			progression_state.get_or_create_boss_menu_selection(planned_boss_mechanism, menu_dish_ids)
+			menu_dish_ids = progression_state.get_menu_dish_ids()
 	var built_group := OrderGroupDefs.build_group_for_menu(source_group, menu_dish_ids)
 	if progression_state != null:
 		built_group["run_multipliers"] = {
@@ -1571,7 +1864,16 @@ func _build_order_group_for_current_menu(group_data: Dictionary) -> Dictionary:
 		built_group.erase("boss_special_guest")
 		built_group.erase("boss_special_guest_id")
 	if built_group.get("boss_enhanced_map_mechanism_id", &"") != &"":
-		built_group = OrderGroupDefs.append_boss_special_orders(built_group, StringName(built_group["boss_enhanced_map_mechanism_id"]))
+		var boss_mechanism_id := StringName(built_group["boss_enhanced_map_mechanism_id"])
+		var boss_menu_ids: Array[StringName] = progression_state.get_or_create_boss_menu_selection(boss_mechanism_id, menu_dish_ids) if progression_state != null else []
+		built_group = OrderGroupDefs.append_boss_special_orders(built_group, boss_mechanism_id, boss_menu_ids)
+		if progression_state != null:
+			var xp_to_two_levels := maxi(progression_state.xp_for_next_level - progression_state.xp, 0) + progression_state._get_xp_requirement_for_level(progression_state.level + 1)
+			var boss_orders: Array = built_group.get("boss_special_orders", [])
+			if not boss_orders.is_empty(): boss_orders.back()["boss_fixed_xp_reward"] = xp_to_two_levels
+		if not tutorial_mode:
+			built_group["boss_special_orders"] = preload("res://Scripts/Orders/BossBanquetDefs.gd").build(built_group.get("boss_special_orders", []), final_boss, _get_unlocked_serving_counter_count())
+			built_group["boss_banquet"] = true
 	elif not FAST_BUSINESS_TEST and not event_multiday_test and progression_state.events.PLAYTEST_BATCH == 0:
 		built_group["service_duration"] = regular_service_duration
 	if BRIEFING_PREVIEW_SHORT_DAYS:
@@ -1638,7 +1940,7 @@ func _remap_order_targets_to_unlocked_serving_counters(group_data: Dictionary) -
 	var special_orders: Array = group_data.get("boss_special_orders", [])
 	var has_special_guest := not special_orders.is_empty()
 	for order_data: Dictionary in special_orders:
-		order_data["target_slot"] = 1
+		if not bool(group_data.get("boss_banquet", false)): order_data["target_slot"] = 1
 	for wave_data in waves:
 		if not (wave_data is Dictionary):
 			continue
@@ -1648,7 +1950,8 @@ func _remap_order_targets_to_unlocked_serving_counters(group_data: Dictionary) -
 				break
 		if has_special_guest:
 			break
-	var regular_slot_count: int = maxi(unlocked_count - (1 if has_special_guest else 0), 1)
+	var reserve_special := has_special_guest and not bool(group_data.get("boss_banquet", false))
+	var regular_slot_count: int = maxi(unlocked_count - (1 if reserve_special else 0), 1)
 	for wave_data in waves:
 		if not (wave_data is Dictionary):
 			continue
@@ -1664,22 +1967,17 @@ func _remap_order_targets_to_unlocked_serving_counters(group_data: Dictionary) -
 				continue
 			var batch_id := String(order_data.get("customer_batch_id", order_data.get("order_id", "")))
 			if not customer_slots.has(batch_id):
-				customer_slots[batch_id] = (order_index % regular_slot_count) + (2 if has_special_guest else 1)
+				customer_slots[batch_id] = (order_index % regular_slot_count) + (2 if reserve_special else 1)
 				order_index += 1
 			order_data["target_slot"] = customer_slots[batch_id]
 
 func _sync_storage_cabinets_to_current_menu() -> void:
-	var ingredient_ids := _collect_current_menu_ingredient_ids()
-	for cabinet in get_tree().get_nodes_in_group("storage_facilities"):
-		if not is_instance_valid(cabinet) or not cabinet.has_method("set_menu_allowed_item_ids"):
-			continue
-		cabinet.set_menu_allowed_item_ids(ingredient_ids)
-		# The initial kitchen should not force a new player to move decorative
-		# stone cabinets out of the way. Re-enable a cabinet when its ingredient
-		# enters the active menu on a later night.
-		if cabinet.has_method("get") and cabinet.get("stored_item_id") != null:
-			var needed: bool = StringName(cabinet.get("stored_item_id")) in ingredient_ids
-			_set_runtime_facility_visible(cabinet, needed)
+	var controller := get_node_or_null("CabinetRevealController")
+	if controller == null:
+		controller = preload("res://Scripts/Kitchen/CabinetRevealController.gd").new()
+		controller.name = "CabinetRevealController"
+		add_child(controller)
+	controller.sync(self, _collect_current_menu_ingredient_ids())
 
 func _sync_kitchen_unlocks_to_current_menu() -> void:
 	# The first region gives all three processing stations from the start.
@@ -1700,10 +1998,32 @@ func _sync_serving_counters_to_day() -> void:
 		_set_runtime_facility_visible(counter, slot_offset < unlocked_count)
 
 func _get_unlocked_serving_counter_count() -> int:
-	var unlocked_count: int = max(base_serving_counter_count, 1)
-	if progression_state != null:
-		unlocked_count = base_serving_counter_count + progression_state.day_index
-	return clampi(unlocked_count, 1, 8)
+	var day: int = progression_state.day_index if progression_state != null else 0
+	return 7 if day >= 4 else (5 if day >= 2 else 3)
+
+func reconcile_removed_menu_ingredients(allowed_ids: Array[StringName]) -> void:
+	# Remove only world-side ingredients that are no longer reachable from the
+	# current menu. Return them to storage so menu editing never destroys stock.
+	var allowed: Dictionary = {}
+	for id: StringName in allowed_ids: allowed[id] = true
+	if storage_manager == null: return
+	for culture: Node in get_tree().get_nodes_in_group("production_facilities"):
+		var seed_id: StringName = StringName(culture.get("seed"))
+		if seed_id == &"" or allowed.has(seed_id): continue
+		storage_manager.add_stock(seed_id, 1)
+		storage_manager.add_stock(seed_id, int(culture.get("stock")))
+		culture.seed = &""
+		culture.stock = 0
+		culture.growth = 0.0
+		culture.stored = {}
+	for loose: Node in get_tree().get_nodes_in_group("loose_items"):
+		if not is_instance_valid(loose) or not loose.has_method("get_item_id"): continue
+		var id: StringName = loose.get_item_id()
+		var source_id := StringName(loose.get_item_payload().get("item_id", &"")) if id == TestItemDefs.SEASONING_BOX_ID else id
+		if not TestItemDefs.is_ingredient(source_id) or allowed.has(source_id): continue
+		var amount := int(loose.get_item_payload().get("servings", 1)) if id == TestItemDefs.SEASONING_BOX_ID else 1
+		storage_manager.add_stock(source_id, maxi(amount, 1))
+		loose.queue_free()
 
 func _set_runtime_facility_visible(node: Node, is_visible: bool) -> void:
 	if node is CanvasItem:
@@ -1718,50 +2038,54 @@ func _set_collision_enabled_recursive(node: Node, enabled: bool) -> void:
 
 func _collect_current_menu_ingredient_ids() -> Array[StringName]:
 	var menu_dish_ids: Array[StringName] = progression_state.get_menu_dish_ids() if progression_state != null else [TestItemDefs.DISH_RED_ID]
-	if run_context != null:
+	if tutorial_mode and run_context != null:
 		for order: Dictionary in run_context.selected_order_group.get("boss_special_orders", []):
 			var dish := StringName(order.dish_item_id)
 			if dish not in menu_dish_ids:
 				menu_dish_ids.append(dish)
+	else:
+		# Night planning still carries yesterday's run context. Only today's
+		# fixed signature adds requirements beyond the player's selected menu.
+		for order: Dictionary in OrderGroupDefs.get_boss_special_orders(_get_daily_boss_mechanism_id()):
+			var dish := StringName(order.dish_item_id)
+			if TestItemDefs.is_boss_dish(dish) and dish not in menu_dish_ids:
+				menu_dish_ids.append(dish)
 	return MenuRequirementsQuery.collect_ingredient_ids(menu_dish_ids)
 
 func _update_debug_label() -> void:
-	if overlay_controller == null:
-		return
-	var selected_group_name: String = "无"
-	if run_context == null:
-		var active_group_index: int = _get_active_order_group_index()
-		if active_group_index >= 0 and active_group_index < order_groups.size():
-			selected_group_name = String(order_groups[active_group_index].get("display_name", ""))
-	overlay_controller.update_debug_status(run_context, progression_state, selected_group_name, prepare_time_remaining, wave_break_time_remaining)
+	var active_group_index: int = _get_active_order_group_index() if run_context == null else -1
+	hud_sync.update_debug(overlay_controller, run_context, progression_state, order_groups, active_group_index, prepare_time_remaining, wave_break_time_remaining)
 
 func _update_run_status_hud() -> void:
-	if run_status_hud == null:
-		return
-	run_status_hud.update_run_status(run_context, progression_state, player, magic_current, magic_max)
+	_update_customer_queue_hud()
+	hud_sync.update_status(run_status_hud, run_context, progression_state, player, magic_current, magic_max, magic_regen_remaining, get_effective_magic_regen_interval())
 	_update_day_clock()
 
 func _update_day_clock() -> void:
-	if run_status_hud != null:
-		var special_clock: Dictionary = order_manager.get_special_guest_clock() if order_manager != null else {}
-		run_status_hud.update_day_clock(run_context, day_time_remaining, _get_prepare_duration(), _get_service_duration(), special_clock)
+	hud_sync.update_day_clock(run_status_hud, run_context, order_manager, day_time_remaining, _get_prepare_duration(), _get_service_duration(), prepare_time_remaining)
 
 func can_spend_magic(amount: int) -> bool:
-	return magic_current >= maxi(amount, 0)
+	return is_night_rest_active() or magic_current >= maxi(amount, 0)
 
 func get_current_level_state() -> int:
 	return _get_state()
 
-func spend_magic(amount: int) -> bool:
+func spend_magic(amount: int, actor: Node = null) -> bool:
 	var cost: int = maxi(amount, 0)
 	if cost <= 0:
 		return true
+	# Replenish a shortfall at night, then spend the same cost as daytime.
+	# The next world tick restores the normal bar to its ordinary maximum.
+	if is_night_rest_active() and magic_current < cost:
+		magic_current = maxi(magic_max, cost)
 	if magic_current < cost:
 		return false
 	magic_current -= cost
-	var blessing_runtime: RefCounted = player.get_blessing_controller() if player != null and player.has_method("get_blessing_controller") else null
+	var spender: Node = actor if actor != null else player
+	var blessing_runtime: RefCounted = spender.get_blessing_controller() if spender != null and spender.has_method("get_blessing_controller") else null
 	if blessing_runtime != null:
 		magic_current = mini(magic_current + blessing_runtime.on_magic_spent(cost), magic_max)
+	if is_night_rest_active(): night_magic_supply_remaining = 0.25
 	_update_run_status_hud()
 	return true
 
@@ -1790,19 +2114,44 @@ func get_magic_ratio_for_blessings() -> float:
 func is_service_active_for_blessings() -> bool:
 	return _get_state() in [LevelContext.LevelState.WAVE_ACTIVE, LevelContext.LevelState.WAVE_BREAK]
 
-func add_magic_capacity_bonus(amount: int) -> void:
+func add_magic_capacity_bonus(amount: int, refill_amount: int = 0) -> void:
 	magic_max = maxi(magic_max + maxi(amount, 0), 1)
-	_refill_magic()
+	if refill_amount > 0:
+		add_magic(refill_amount)
 	_update_run_status_hud()
 
 func add_magic_regen_multiplier(multiplier: float) -> void:
-	var safe_multiplier: float = maxf(multiplier, 0.01)
-	magic_regen_interval = maxf(magic_regen_interval / safe_multiplier, 0.5)
-	magic_regen_remaining = minf(magic_regen_remaining, magic_regen_interval)
+	var base_interval := magic_regen_interval * magic_regen_speed_multiplier
+	magic_regen_speed_multiplier += multiplier - 1.0
+	magic_regen_interval = maxf(base_interval / maxf(magic_regen_speed_multiplier, 0.01), 0.5)
+	magic_regen_remaining = minf(magic_regen_remaining, get_effective_magic_regen_interval())
 	_update_run_status_hud()
 
+func get_final_menu_flavor_percent() -> int:
+	if tutorial_mode or progression_state == null or progression_state.day_index != 6 or run_context == null:
+		return 0
+	if _get_state() not in [LevelContext.LevelState.PREPARE_PHASE, LevelContext.LevelState.WAVE_ACTIVE, LevelContext.LevelState.WAVE_BREAK]:
+		return 0
+	var menu: Array = run_context.selected_order_group.get("regular_menu_dish_ids", [])
+	return int(preload("res://Scripts/Core/MenuPlanRules.gd").flavor(menu).total_percent)
+
+func get_menu_energy_gain_bonus(event: StringName, quality: Dictionary) -> float:
+	# Only completed ordinary orders earn the menu service incentive.
+	if event != &"serve" or bool(quality.get("special_guest", false)): return 0.0
+	var dish := StringName(quality.get("dish_item_id", &""))
+	if not TestItemDefs.is_dish(dish) or TestItemDefs.is_dessert(dish) or TestItemDefs.is_boss_dish(dish): return 0.0
+	var menu: Array = run_context.selected_order_group.get("regular_menu_dish_ids", []) if run_context != null else []
+	if dish not in menu: return 0.0
+	return float(get_final_menu_flavor_percent()) / 100.0
+
+func get_effective_magic_regen_interval() -> float:
+	# Ordinary natural-regen speed increases share the additive pool.
+	var base_interval := magic_regen_interval * magic_regen_speed_multiplier
+	var speed := magic_regen_speed_multiplier + float(get_final_menu_flavor_percent()) / 100.0
+	return maxf(base_interval / maxf(speed, 0.01), 0.5)
+
 func add_support_facility_aura_multiplier(multiplier: float) -> void:
-	support_facility_aura_multiplier *= maxf(multiplier, 0.01)
+	support_facility_aura_multiplier += multiplier - 1.0
 	_sync_support_facility_bonuses()
 
 func add_barrel_serving_bonus(amount: int) -> void:
@@ -1820,10 +2169,18 @@ func _sync_support_facility_bonuses() -> void:
 			support.set_aura_multiplier(support_facility_aura_multiplier)
 
 func _refill_magic() -> void:
-	magic_current = maxi(magic_max, 1)
-	magic_regen_remaining = maxf(magic_regen_interval, 0.01)
+	magic_current = magic_max
+	night_magic_supply_remaining = 0.0
+	magic_regen_remaining = get_effective_magic_regen_interval()
 
 func _update_magic(delta: float) -> void:
+	if get_tree().paused: return
+	if is_night_rest_active():
+		if not get_tree().paused:
+			night_magic_supply_remaining = maxf(night_magic_supply_remaining - delta, 0.0)
+			if night_magic_supply_remaining <= 0.0:
+				magic_current = magic_max
+		return
 	if _get_state() not in [
 		LevelContext.LevelState.PREPARE_PHASE,
 		LevelContext.LevelState.WAVE_ACTIVE,
@@ -1831,150 +2188,48 @@ func _update_magic(delta: float) -> void:
 	]:
 		return
 	if magic_current >= magic_max:
-		magic_regen_remaining = maxf(magic_regen_interval, 0.01)
+		magic_regen_remaining = get_effective_magic_regen_interval()
 		return
 	magic_regen_remaining = maxf(magic_regen_remaining - delta, 0.0)
 	if magic_regen_remaining > 0.0:
 		return
+	magic_regen_remaining = get_effective_magic_regen_interval()
 	add_magic(1)
-	magic_regen_remaining = maxf(magic_regen_interval, 0.01)
 
 func purchase_support_facility(item_data: Dictionary) -> bool:
-	var type: StringName = StringName(item_data.get("facility_type", &""))
-	if not preload("res://Scripts/Facilities/FacilityCatalog.gd").definition(type).is_empty():
-		return preload("res://Scripts/Facilities/FacilityPurchase.gd").purchase(self, type)
-	if not EQUIPMENT_SCENES.has(type) and type not in [&"conveyor", &"lamp"]:
-		return false
-	var equipment_scene: PackedScene = EQUIPMENT_SCENES.get(type, SUPPORT_FACILITY_SCENE)
-	var facility: Node2D = equipment_scene.instantiate()
-	if EQUIPMENT_SCENES.has(type):
-		facility.scale = Vector2.ONE * (0.21 if type == &"prep_table" else 0.17)
-	if facility == null:
-		return false
-	var scene_root: Node = level_refs.get_runtime_root() if level_refs != null else get_tree().current_scene
-	if scene_root == null:
-		facility.queue_free()
-		return false
-	if not EQUIPMENT_SCENES.has(type):
-		_configure_support_facility(facility, item_data)
-	scene_root.add_child(facility)
-	if EQUIPMENT_SCENES.has(type):
-		facility.reset_state()
-		if type != &"prep_table":
-			facility.set("processing_speed_multiplier", kitchen_processing_speed_multiplier)
-	if facility.has_method("set_aura_multiplier"):
-		facility.set_aura_multiplier(support_facility_aura_multiplier)
-	var spawn_position := _find_support_facility_spawn_position(facility)
-	if spawn_position == Vector2.INF:
-		facility.queue_free()
-		return false
-	facility.global_position = spawn_position
-	return true
+	var runtime_root: Node = level_refs.get_runtime_root() if level_refs != null else get_tree().current_scene
+	var prototype_map: Node = level_refs.get_prototype_map() if level_refs != null else null
+	var tutorial: Node = get_parent().get_node_or_null("TutorialController")
+	var is_home_clear: Callable = Callable(tutorial, "is_purchase_home_clear") if is_instance_valid(tutorial) else Callable()
+	return FacilityPurchase.purchase(
+		item_data, runtime_root, prototype_map, progression_state,
+		support_facility_spawn_origin, support_facility_spawn_search_cells,
+		1.0, support_facility_aura_multiplier, is_home_clear
+	)
 
 func can_summon_flyer_customer() -> bool:
-	return _get_flyer_slot() > 0 and _get_state() == LevelContext.LevelState.WAVE_ACTIVE and day_time_remaining > 0.0
+	return customer_arrival_controller.can_summon_flyer(order_manager, _get_state(), day_time_remaining, run_context)
 
 func _get_flyer_slot() -> int:
-	if order_manager == null or run_context == null:
-		return -1
-	var first := 2 if not Array(run_context.selected_order_group.get("boss_special_orders", [])).is_empty() else 1
-	for slot in range(first, _get_unlocked_serving_counter_count() + 1):
-		if not order_manager.customers.has("slot:%d" % slot):
-			return slot
-	return -1
+	return customer_arrival_controller.get_free_slot(order_manager, run_context, _get_unlocked_serving_counter_count())
 
-func summon_flyer_customer() -> bool:
-	if not can_summon_flyer_customer():
-		return false
-	var menu: Array = progression_state.get_menu_dish_ids() if progression_state != null else [TestItemDefs.DISH_RED_ID]
-	menu = menu.filter(func(dish_id: StringName) -> bool: return not TestItemDefs.is_dessert(dish_id))
-	if menu.is_empty():
-		return false
-	var order: Dictionary = OrderGroupDefs._order("flyer_%d" % Time.get_ticks_usec(), _get_flyer_slot(), StringName(menu.pick_random()), 0)
-	order["facility_reward_multiplier"] = 1.05
-	order_manager.add_orders([order])
-	return true
+func summon_flyer_customer(reward_multiplier: float = 1.1) -> bool:
+	var result: CustomerArrivalController.FlyerResult = customer_arrival_controller.summon_flyer(order_manager, run_context, progression_state, _get_unlocked_serving_counter_count(), day_time_remaining, reward_multiplier)
+	if result == CustomerArrivalController.FlyerResult.QUEUED:
+		if is_instance_valid(customer_queue_hud):
+			customer_queue_hud.announce_arrival()
+		_update_customer_queue_hud()
+	return result != CustomerArrivalController.FlyerResult.REJECTED
 
 func purchase_kitchen_upgrade(item_data: Dictionary) -> bool:
-	match StringName(item_data.get("upgrade_id", &"")):
-		&"magic_capacity":
-			add_magic_capacity_bonus(1)
-			return true
-		&"magic_regen":
-			add_magic_regen_multiplier(1.12)
-			return true
-		&"station_speed":
-			kitchen_processing_speed_multiplier *= 1.15
-			for station: Node in get_tree().get_nodes_in_group("cooking_stations"):
-				station.set("processing_speed_multiplier", kitchen_processing_speed_multiplier)
-			return true
-	return false
-
-func _configure_support_facility(facility: Node2D, item_data: Dictionary) -> void:
-	facility.set("facility_type", StringName(item_data.get("facility_type", &"conveyor")))
-	facility.set("display_name", String(item_data.get("title", "支援设施")))
-	match StringName(item_data.get("facility_type", &"")):
-		&"conveyor":
-			facility.set("base_color", Color(0.34, 0.30, 0.24, 1.0))
-			facility.set("accent_color", Color(0.98, 0.72, 0.24, 1.0))
-			facility.set("aura_color", Color(1.0, 0.72, 0.24, 0.14))
-			facility.set("movement_speed_multiplier", 1.18)
-		&"lamp":
-			facility.set("base_color", Color(0.32, 0.28, 0.23, 1.0))
-			facility.set("accent_color", Color(1.0, 0.88, 0.46, 1.0))
-			facility.set("aura_color", Color(1.0, 0.84, 0.34, 0.16))
-			facility.set("cook_speed_multiplier", 1.22)
-
-func _find_support_facility_spawn_position(facility: Node2D) -> Vector2:
-	var prototype_map: Node = level_refs.get_prototype_map() if level_refs != null else null
-	if prototype_map == null or not prototype_map.has_method("get_cell_for_point"):
-		return Vector2.INF
-	var origin_cell: Vector2i = prototype_map.get_cell_for_point(support_facility_spawn_origin)
-	var footprint: Vector2i = Vector2i(1, 1)
-	if facility.has_method("get_layout_footprint"):
-		footprint = facility.get_layout_footprint()
-	var search_cells: int = maxi(support_facility_spawn_search_cells, 1)
-	for ring in range(search_cells + 1):
-		for y in range(-ring, ring + 1):
-			for x in range(-ring, ring + 1):
-				if abs(x) != ring and abs(y) != ring:
-					continue
-				var cell := origin_cell + Vector2i(x, y)
-				var tile_size: Vector2 = prototype_map.get_tile_size()
-				var position: Vector2 = prototype_map.to_global((Vector2(cell) + Vector2(footprint) * 0.5) * tile_size)
-				if _is_support_facility_spawn_clear(facility, prototype_map, cell, footprint, position):
-					return position
-	return Vector2.INF
-
-func _is_support_facility_spawn_clear(facility: Node2D, prototype_map: Node, top_left_cell: Vector2i, footprint: Vector2i, position: Vector2) -> bool:
-	# Newly constructed paired endpoints must reserve their cells immediately,
-	# before the physics server has completed its next synchronization step.
-	var candidate_rect := Rect2(position - Vector2(footprint) * 64 + Vector2.ONE, Vector2(footprint) * 128 - Vector2.ONE * 2)
-	for other: Node2D in get_tree().get_nodes_in_group("new_facilities"):
-		if other == facility or not other.active():
-			continue
-		var other_size: Vector2 = Vector2(other.get_layout_footprint()) * 128
-		if candidate_rect.intersects(Rect2(other.global_position - other_size * 0.5, other_size)):
-			return false
-	if facility.has_method("validate_placement") and not facility.validate_placement(position):
-		return false
-	if prototype_map.has_method("is_cell_editable_for_facility"):
-		for y in range(footprint.y):
-			for x in range(footprint.x):
-				if not bool(prototype_map.is_cell_editable_for_facility(top_left_cell + Vector2i(x, y), facility)):
-					return false
-	var query_shape := RectangleShape2D.new()
-	query_shape.size = Vector2(104.0, 104.0)
-	if facility.has_method("get_layout_footprint"):
-		var tile_size: Vector2 = prototype_map.get_tile_size() if prototype_map.has_method("get_tile_size") else Vector2(128, 128)
-		query_shape.size = Vector2(footprint) * tile_size * 0.82
-	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = query_shape
-	query.transform = Transform2D(0.0, position)
-	query.collision_mask = 1 | 2 | 4 | 8 | 16
-	query.exclude = [facility.get_rid()] if facility is CollisionObject2D else []
-	var hits: Array[Dictionary] = facility.get_world_2d().direct_space_state.intersect_shape(query, 24)
-	return hits.is_empty()
+	var upgrades = preload("res://Scripts/Progression/FacilityUpgradeDefs.gd")
+	var entry: Dictionary = upgrades.definition(StringName(item_data.get("upgrade_id", &"")))
+	if not upgrades.can_buy(progression_state, entry): return false
+	match entry.id:
+		&"magic_capacity": add_magic_capacity_bonus(5)
+		&"magic_regen": add_magic_regen_multiplier(1.25)
+	# Other effects are queried by facilities, including future purchases.
+	return true
 
 func _get_state() -> int:
 	if run_context == null:

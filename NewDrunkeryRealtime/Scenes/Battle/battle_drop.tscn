@@ -1,17 +1,16 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://dbblylogaj6ii"]
 
-[ext_resource type="Script" path="res://Scripts/Battle/BattleDrop.gd" id="1_battle_drop"]
+[ext_resource type="Script" uid="uid://d4bhohbsju5dc" path="res://Scripts/Battle/BattleDrop.gd" id="1_battle_drop"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_collect"]
 radius = 26.0
 
-[node name="BattleDrop" type="Area2D"]
+[node name="BattleDrop" type="Area2D" unique_id=101208128]
 collision_layer = 0
-collision_mask = 1
 script = ExtResource("1_battle_drop")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1283332067]
 z_index = 6
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1506281775]
 shape = SubResource("CircleShape2D_collect")

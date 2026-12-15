@@ -7,10 +7,10 @@ const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
 const MapMechanismDefs = preload("res://Scripts/Core/MapMechanismDefs.gd")
 const ScarabEnemy = preload("res://Scripts/Enemies/ScarabEnemy.gd")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
-const LOOSE_ITEM_SCENE := preload("res://Scenes/Restaurant/loose_item.tscn")
+const DropSpawnPlacement := preload("res://Scripts/Battle/DropSpawnPlacement.gd")
 
-@export var spawn_interval_min: float = 18.0
-@export var spawn_interval_max: float = 28.0
+@export var spawn_interval_min: float = 50.0
+@export var spawn_interval_max: float = 60.0
 @export var max_active_scarabs: int = 1
 @export var ground_steal_duration: float = 1.0
 @export var cabinet_steal_duration: float = 2.0
@@ -21,9 +21,9 @@ const LOOSE_ITEM_SCENE := preload("res://Scenes/Restaurant/loose_item.tscn")
 # gate corridor as disconnected when a forage collider sits near its edge.
 @export var navigation_cell_size: float = 32.0
 @export var navigation_clearance: float = 34.0
-@export var boss_burst_count: int = 5
+@export var boss_burst_count: int = 3
 @export var boss_burst_interval: float = 2.0
-@export var boss_burst_rest: float = 24.0
+@export var boss_burst_rest: float = 40.0
 
 var level_refs: LevelRefs
 var prototype_map: Node
@@ -44,7 +44,7 @@ var boss_burst_number: int = 0
 var boss_burst_capacity: int = 0
 var boss_wave_owner: Node2D
 var configured_burst_interval: float = 2.0
-var configured_burst_rest: float = 24.0
+var configured_burst_rest: float = 40.0
 var navigation_cache := ScarabNavigationCache.new()
 var navigation_retry_times: Dictionary = {}
 var escape_search_retry_times: Dictionary = {}
@@ -215,7 +215,7 @@ func begin_boss_burst(boss: Node2D) -> bool:
 		boss_burst_number = 0
 	boss_burst_number += 1
 	burst_owner = boss
-	burst_remaining = maxi(boss_burst_count, 1) + int((boss_burst_number - 1) / 2)
+	burst_remaining = maxi(boss_burst_count, 1) + boss_burst_number - 1
 	# Existing survivors must never consume this wave's promised spawns.
 	boss_burst_capacity = _get_active_scarab_count() + burst_remaining
 	burst_spawn_remaining = 0.0
@@ -596,6 +596,11 @@ func _build_route_to_position(scarab: Node2D, destination: Vector2, exclude: Arr
 	return route
 
 func _get_live_endpoint_path(grid: AStarGrid2D, grid_origin: Vector2, cell_size: float, start_cell: Vector2i, destination_cell: Vector2i) -> Array[Vector2i]:
+	# A published, reachable endpoint needs no live footprint repair.
+	if not grid.is_point_solid(start_cell) and not grid.is_point_solid(destination_cell):
+		var published_path := grid.get_id_path(start_cell, destination_cell, false)
+		if not published_path.is_empty():
+			return published_path
 	var patched: Array[Vector2i] = []
 	# The exact approach point is authoritative when a blocker was lifted after
 	# the last snapshot. Its cell center can still overlap the old collider.
@@ -800,12 +805,19 @@ func _spawn_stolen_items(items: Array[StringName], position: Vector2) -> void:
 		_resolve_scene_refs()
 	if runtime_root == null:
 		return
-	for item_id in items:
-		var item: Node2D = LOOSE_ITEM_SCENE.instantiate()
-		runtime_root.add_child(item)
-		item.global_position = position + Vector2(rng.randf_range(-28.0, 28.0), rng.randf_range(-28.0, 28.0))
-		if item.has_method("setup_item"):
-			item.setup_item(item_id, TestItemDefs.get_item_texture(item_id), TestItemDefs.PROCESS_STATE_NONE)
+	if not is_instance_valid(storage_manager): _resolve_scene_refs()
+	if not is_instance_valid(storage_manager): return
+	var counts := {}
+	for id in items: counts[id] = int(counts.get(id, 0)) + 1
+	var index := 0
+	for id: StringName in counts:
+		# Inventory is committed once; the visual never owns or duplicates stock.
+		storage_manager.add_stock(id, int(counts[id]), &"fresh")
+		var cabinet: Node2D = null
+		for candidate in get_tree().get_nodes_in_group("storage_facilities"):
+			if candidate.stored_item_id == id: cabinet = candidate; break
+		preload("res://Scripts/UI/IngredientReturnFlyout.gd").show_for(runtime_root, id, position, cabinet, int(counts[id]), index)
+		index += 1
 
 func _is_in_kitchen(position: Vector2) -> bool:
 	return prototype_map == null or not prototype_map.has_method("is_point_in_kitchen_zone") or bool(prototype_map.is_point_in_kitchen_zone(position))

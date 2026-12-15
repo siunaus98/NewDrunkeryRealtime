@@ -17,7 +17,10 @@ const REGION_TOUCH_EPSILON: float = 0.5
 func get_tile_size() -> Vector2:
 	return tile_size
 @export var columns: int = 36
-@export var rows: int = 15
+# The kitchen occupies local rows 6..15.  The lower serving counters sit just
+# outside row 16, so row 15 must remain a valid facility row for conveyor
+# endpoints and other fixtures placed directly in front of a counter.
+@export var rows: int = 16
 @export var border_color: Color = Color("a58155")
 @export var border_width: float = 2.0
 @export var grid_line_color: Color = Color(0.08, 0.055, 0.035, 0.42)
@@ -52,8 +55,6 @@ var tutorial_mode: bool = false
 
 func _ready() -> void:
 	tutorial_mode = bool(Dictionary(get_tree().get_meta("run_setup", {})).get("tutorial", false))
-	if tutorial_mode:
-		position = Vector2.ZERO
 	rng.randomize()
 	_rebuild_regions()
 	_rebuild_dune_walls()
@@ -74,9 +75,6 @@ func _draw() -> void:
 		var rect: Rect2 = region.get("rect", Rect2())
 		draw_rect(rect, border_color, false, border_width)
 	_draw_dune_walls()
-
-	for spawn_point in frontline_spawn_points:
-		_draw_portal_marker(spawn_point)
 
 func get_world_bounds() -> Rect2:
 	_ensure_regions()
@@ -178,8 +176,6 @@ func get_random_point_in_region(region_id: StringName, padding: Vector2 = Vector
 	return clamp_point_to_playable(rect.get_center(), padding)
 
 func refresh_environment(seed_value: int, day_index: int) -> void:
-	if tutorial_mode:
-		return
 	if not is_instance_valid(environment_art):
 		environment_art = EnvironmentArt.new()
 		environment_art.name = "DesertEnvironment"
@@ -371,22 +367,12 @@ func configure_tutorial_lesson(lesson: int, bounds: Rect2, is_battle: bool) -> v
 	_rebuild_dune_wall_colliders()
 	queue_redraw()
 
+func configure_tutorial_continuous(_bounds: Rect2 = Rect2()) -> void:
+	# Tutorial and production deliberately share the exact authored map.
+	# Kept as an entry point for older scene tools; no separate tutorial floor.
+	_ensure_regions()
+
 func _rebuild_regions() -> void:
-	if tutorial_mode:
-		map_regions = [
-			_region(REGION_NEAR, "教学采集与战斗区", Rect2(128, 128, 1536, 512), battle_near_color, true),
-			_region(&"kitchen", "教学料理区", Rect2(128, 640, 1536, 768), kitchen_fill_color, false)]
-		return
-	map_regions = [
-		_region(REGION_TOP, "顶部沙冠区", Rect2(256, 0, 1280, 320), battle_top_color, true),
-		_region(REGION_LEFT, "西侧花冠区", Rect2(0, 320, 640, 448), battle_left_color, true),
-		_region(REGION_NEAR, "近门旱地", Rect2(640, 320, 512, 448), battle_near_color, true),
-		_region(REGION_RIGHT, "东侧砂谷区", Rect2(1152, 320, 640, 448), battle_right_color, true),
-		_region(&"kitchen", "料理长柄", Rect2(384, 768, 1024, 640), kitchen_fill_color, false),
-		_region(&"handle_base_left", "料理长柄左底座", Rect2(128, 896, 256, 640), kitchen_fill_color.darkened(0.08), false),
-		_region(&"handle_base_right", "料理长柄右底座", Rect2(1408, 896, 256, 640), kitchen_fill_color.darkened(0.08), false),
-		_region(&"handle_base_bottom", "料理长柄底座", Rect2(128, 1408, 1536, 128), kitchen_fill_color.darkened(0.08), false)
-	]
 	map_regions = [
 		_region(REGION_TOP, "top dune crown", Rect2(896, -1536, 2816, 1024), battle_top_color, true),
 		_region(REGION_LEFT, "west forage field", Rect2(-640, -512, 1920, 1280), battle_left_color, true),
@@ -573,6 +559,8 @@ func _get_fixed_layout_blocker_cell_rect(blocker: Node2D) -> Rect2i:
 			footprint = Vector2i(maxi(int(round(footprint_value.x)), 1), maxi(int(round(footprint_value.y)), 1))
 	footprint.x = maxi(footprint.x, 1)
 	footprint.y = maxi(footprint.y, 1)
+	if int(blocker.get_meta("facility_quarter_turn", 0)) % 2 == 1:
+		footprint = Vector2i(footprint.y, footprint.x)
 
 	var margin: int = fixed_layout_block_margin_cells
 	if blocker.has_method("get_layout_block_margin_cells"):
@@ -648,8 +636,6 @@ func _ranges_overlap(a_min: float, a_max: float, b_min: float, b_max: float) -> 
 
 func _rebuild_spawn_points() -> void:
 	frontline_spawn_points.clear()
-	if tutorial_mode:
-		return
 	frontline_spawn_points.append(Vector2(320, 128))
 	frontline_spawn_points.append(Vector2(2304, 128))
 	frontline_spawn_points.append(Vector2(4288, 128))
@@ -660,8 +646,6 @@ func _draw_portal_marker(center: Vector2) -> void:
 	SurfaceArt.portal(self, center, portal_marker_radius)
 
 func _draw_desert_accents() -> void:
-	if tutorial_mode:
-		return
 	var dunes := [
 		Rect2(180.0, 470.0, 820.0, 104.0),
 		Rect2(1180.0, -560.0, 760.0, 116.0),

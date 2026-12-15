@@ -18,6 +18,8 @@ enum AttackState {
 @export var max_health: int = 400
 @export var move_speed: float = 94.4
 @export var hit_radius: float = 44.0
+@export var contact_damage: int = 10
+@export var contact_damage_interval: float = 0.4
 @export var movement_bounds: Rect2 = Rect2(Vector2.ZERO, Vector2(1792, 1152))
 @export var edge_padding: Vector2 = Vector2(36, 36)
 @export_range(0.0, 0.45, 0.01) var idle_edge_band_ratio: float = 0.0
@@ -62,6 +64,7 @@ var attack_cooldown_remaining: float = 0.0
 var state_time_remaining: float = 0.0
 var dash_direction: Vector2 = Vector2.RIGHT
 var dash_hit_applied: bool = false
+var contact_cooldown_remaining: float = 0.0
 var base_sprite_position: Vector2 = Vector2.ZERO
 var base_sprite_scale: Vector2 = Vector2.ONE
 var facing_direction: Vector2 = Vector2.RIGHT
@@ -88,6 +91,7 @@ func _ready() -> void:
 	preload("res://Scripts/Enemies/EnemyPresentation.gd").attach(self)
 
 func _process(delta: float) -> void:
+	contact_cooldown_remaining = maxf(contact_cooldown_remaining - delta, 0.0)
 	attack_cooldown_remaining = maxf(attack_cooldown_remaining - delta, 0.0)
 	wander_retarget_remaining = maxf(wander_retarget_remaining - delta, 0.0)
 	state_time_remaining = maxf(state_time_remaining - delta, 0.0)
@@ -98,7 +102,11 @@ func _physics_process(_delta: float) -> void:
 	if preload("res://Scripts/Facilities/FacilityControlEffect.gd").rooted(self):
 		velocity = Vector2.ZERO
 		return
-	if not is_instance_valid(player):
+	if not preload("res://Scripts/Enemies/PlayerTargetQuery.gd").can_target(player):
+		if attack_state != AttackState.CHASE:
+			_enter_recovery()
+			telegraph.visible = false
+		_enter_chase()
 		_find_player()
 
 	if is_dead or not is_instance_valid(player):
@@ -114,6 +122,7 @@ func _physics_process(_delta: float) -> void:
 	)
 	var to_player: Vector2 = player.global_position - global_position
 	var facing_input: Vector2 = facing_direction
+	var was_dashing := attack_state == AttackState.DASH
 
 	match attack_state:
 		AttackState.WINDUP:
@@ -143,6 +152,36 @@ func _physics_process(_delta: float) -> void:
 	move_and_slide()
 	_clamp_to_map_bounds()
 	_update_facing(facing_input)
+	if not was_dashing and attack_state != AttackState.DASH:
+		_try_apply_contact_hit()
+
+func _try_apply_contact_hit() -> void:
+	if is_dead or contact_cooldown_remaining > 0.0 or not is_instance_valid(player):
+		return
+	if not player.has_method("take_damage") or not _can_damage_player_across_zones():
+		return
+	# Use the blocking bodies, including the player's offset, rather than the
+	# sprite origin or the much larger dash attack radius.
+	var body: CollisionShape2D = get_node("CollisionShape2D")
+	var player_body: CollisionShape2D = player.get_node_or_null("CollisionShape2D")
+	if player_body == null or body.disabled or player_body.disabled:
+		return
+	var circle := body.shape as CircleShape2D
+	var player_circle := player_body.shape as CircleShape2D
+	if circle == null or player_circle == null:
+		return
+	var offset := player_body.global_position - body.global_position
+	# A subpixel tolerance includes CharacterBody's collision safe margin.
+	if offset.length() > circle.radius + player_circle.radius + 0.5:
+		return
+	var direction := offset.normalized() if not offset.is_zero_approx() else Vector2.RIGHT
+	if not player.take_damage(contact_damage, direction, &"contact"):
+		return
+	contact_cooldown_remaining = contact_damage_interval
+	# Swept movement cannot push either body into a wall or facility.
+	move_and_collide(-direction * 20.0)
+	if player.has_method("apply_contact_push"):
+		player.apply_contact_push(direction, 34.0)
 
 func receive_hit(damage: int, hit_direction: Vector2 = Vector2.ZERO) -> void:
 	damage = preload("res://Scripts/Facilities/FacilityControlEffect.gd").damage(self, damage)
@@ -246,11 +285,10 @@ func _try_apply_dash_hit() -> void:
 	if player.has_method("apply_contact_push"):
 		player.apply_contact_push(dash_direction, 42.0)
 	dash_hit_applied = true
+	contact_cooldown_remaining = maxf(contact_damage_interval, dash_recovery_duration)
 
 func _find_player() -> void:
-	var found_player: Node = get_tree().get_first_node_in_group("player")
-	if found_player is Node2D:
-		player = found_player
+	player = preload("res://Scripts/Enemies/PlayerTargetQuery.gd").find_player(self)
 
 func _resolve_level_refs() -> void:
 	level_refs = LevelRefs.find_from(self)

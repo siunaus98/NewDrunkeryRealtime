@@ -1,15 +1,15 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://ceh862m5go1de"]
 
-[ext_resource type="Script" path="res://Scripts/Enemies/TargetDummy.gd" id="1_dummy"]
-[ext_resource type="Texture2D" path="res://ArtResource/Enemy/target_dummy.png" id="2_texture"]
+[ext_resource type="Script" uid="uid://1ouff5cc7unq" path="res://Scripts/Enemies/TargetDummy.gd" id="1_dummy"]
+[ext_resource type="Texture2D" uid="uid://dxki6wgjhhhjb" path="res://ArtResource/Enemy/target_dummy.png" id="2_texture"]
 
-[node name="TargetDummy" type="Node2D"]
+[node name="TargetDummy" type="Node2D" unique_id=1294134602]
 script = ExtResource("1_dummy")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1111509250]
 texture = ExtResource("2_texture")
 
-[node name="HealthLabel" type="Label" parent="."]
+[node name="HealthLabel" type="Label" parent="." unique_id=1790091007]
 offset_left = -42.0
 offset_top = -86.0
 offset_right = 42.0
