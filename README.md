@@ -121,7 +121,7 @@ Godot 缓存、本地存档、测试日志、历史备份、调试截图与导�
 
 维护入口：[文档索引](NewDrunkeryRealtime/Docs/README.md)、[回归工具说明](NewDrunkeryRealtime/tools/README.md)、[仓库清理记录](NewDrunkeryRealtime/Docs/临时试玩入口与旧测试清理_2026-12-18.md)。已清理的历史源码与文档可从提交`d31fa35`恢复。
 
-独立运行包使用Godot内置Windows导出模板和ZIP导出，预设随源码保存。重建方法见 [Windows导出与分发](NewDrunkeryRealtime/Docs/Windows导出与分发.md)。
+根目录程序使用Godot内置Windows导出模板生成EXE与PCK，预设随源码保存。重建方法见 [Windows导出与分发](NewDrunkeryRealtime/Docs/Windows导出与分发.md)。
 
 ## 素材与许可
 
