@@ -6,13 +6,11 @@
 
 ## 下载游玩（无需Godot）
 
-**[点击下载 Windows 64位试玩包（ZIP，约66.5 MiB）](https://github.com/siunaus98/NewDrunkeryRealtime/releases/download/v0.1.0-playtest.1/NewDrunkeryRealtime-Windows-x86_64.zip)**
+在本仓库点击 **Code → Download ZIP**，完整解压后，双击根目录的 **NewDrunkeryRealtime.exe** 即可运行，无需安装或导入Godot。
 
-完整解压后，双击其中的 **NewDrunkeryRealtime-Windows-x86_64.exe** 即可运行，无需安装或导入Godot。
+**NewDrunkeryRealtime.pck** 是游戏资源包，必须与EXE放在同一目录。工程源码也包含在同一个下载包的 `NewDrunkeryRealtime/` 文件夹内。
 
-备用入口：[本次试玩发布页](https://github.com/siunaus98/NewDrunkeryRealtime/releases/tag/v0.1.0-playtest.1)。展开页面下方的 **Assets**，点击 **NewDrunkeryRealtime-Windows-x86_64.zip**。当前为预发布版，分享下载链接请使用上面的指定版本地址；`releases/latest/download/…` 不适用于当前试玩包。
-
-目前提供Windows 64位版本。`Code → Download ZIP`和`Source code (zip)`是开发源码包；直接游玩请下载上面的Windows运行包。程序使用Godot原生Release导出，资源已内嵌，不包含自制启动器。未签名程序可能被Windows显示为未知发布者。
+目前提供Windows 64位版本，使用Godot原生Release导出，没有自制启动器。EXE与资源包分开存放，使每个文件都符合GitHub普通文件的大小上限。未签名程序可能被Windows显示为未知发布者。
 
 ## 当前内容
 

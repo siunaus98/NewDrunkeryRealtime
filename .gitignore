@@ -34,6 +34,10 @@ exports/
 *.pck
 *.app/
 
+# Native Windows build included in the repository's Download ZIP.
+!/NewDrunkeryRealtime.exe
+!/NewDrunkeryRealtime.pck
+
 # OS/editor files and private configuration.
 .DS_Store
 ._*

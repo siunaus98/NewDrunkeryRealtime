@@ -29,3 +29,5 @@
 *.docx binary
 *.xlsx binary
 *.pdf binary
+*.exe binary
+*.pck binary
