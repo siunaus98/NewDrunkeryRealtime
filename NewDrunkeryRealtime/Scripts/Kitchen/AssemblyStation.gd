@@ -13,20 +13,18 @@ const DishView = preload("res://Scripts/Kitchen/DishPresentation.gd")
 const INGREDIENT_OUTLINE = preload("res://ArtResource/Shaders/assembly_ingredient_outline.gdshader")
 # Four prep wells flank the finished-dish bay, which also displays BOSS ingredients.
 const SLOT_CENTERS: Array[Vector2] = [
-	Vector2(-296, -216), Vector2(-296, 160),
-	Vector2(296, -216), Vector2(296, 160)
+	Vector2(-320, -160), Vector2(-320, 112),
+	Vector2(320, -160), Vector2(320, 112)
 ]
-const FINISHED_DISH_CENTER := Vector2(0, -128)
-const PLATE_STORAGE_CENTER := Vector2(0, 212)
+const FINISHED_DISH_CENTER := Vector2(0, -140)
+const PLATE_STORAGE_CENTER := Vector2(0, 144)
 const STARTING_PLATES: int = 3
-const ART_VERTICAL_SCALE: float = 0.82
-# Anchor the last occupied texture row at exactly the previous bottom edge.
-const ART_BOTTOM_ANCHOR: float = 408.0
-const ART_VERTICAL_OFFSET: float = -80.0 + (0.91 - ART_VERTICAL_SCALE) * ART_BOTTOM_ANCHOR
+# The SVG and every bay share one uniform transform; food is scaled separately.
+const ART_SCALE: float = 0.75
 const FOOD_VISUAL_SCALE: float = 0.89
 
 static func visual_local_position(point: Vector2) -> Vector2:
-	return Vector2(point.x, point.y * ART_VERTICAL_SCALE + ART_VERTICAL_OFFSET)
+	return point * ART_SCALE
 
 @export var front_lower_z: int = 0
 @export var front_top_z: int = 0
@@ -35,9 +33,9 @@ static func visual_local_position(point: Vector2) -> Vector2:
 @export var back_top_z: int = 3
 @export var back_item_z: int = 4
 @export var pickup_distance: float = 210.0
-@export var interaction_area_center: Vector2 = Vector2(0, -100)
-@export var interaction_area_size: Vector2 = Vector2(900, 400)
-@export var interaction_area_columns: int = 13
+@export var interaction_area_center: Vector2 = Vector2.ZERO
+@export var interaction_area_size: Vector2 = Vector2(738, 492)
+@export var interaction_area_columns: int = 9
 @export var interaction_area_rows: int = 4
 @export var normal_modulate: Color = Color.WHITE
 @export var highlight_modulate: Color = Color(1.22, 1.18, 1.0, 1.0)
@@ -360,7 +358,7 @@ func _get_blessing_assembly_refund(other_player: Node, success: bool, output_id:
 
 func get_interaction_rect_global() -> Rect2:
 	# The world footprint, rather than the decorative SVG bounds, owns reach.
-	# All four edges must remain usable when the island occupies four by three cells.
+	# All four edges remain usable around the three-by-two-cell island.
 	return preload("res://Scripts/Facilities/FacilityGeometry.gd").interaction_rect(self)
 
 func get_pickup_drop_positions() -> Array[Vector2]:
@@ -418,7 +416,7 @@ func get_interaction_button_prompt(other_player: Node) -> String:
 	return "K 查看菜单" if stored_items.is_empty() and is_instance_valid(other_player) and not other_player.is_holding_item() else ""
 
 func get_layout_footprint() -> Vector2i:
-	return Vector2i(4, 3)
+	return Vector2i(3, 2)
 
 func _resolve_level_flow_controller() -> void:
 	if Engine.is_editor_hint():
@@ -569,13 +567,13 @@ func _update_plate_visual() -> void:
 	for index in range(mini(clean_plates, 3)):
 		var icon := Sprite2D.new()
 		icon.texture = TestItemDefs.get_item_texture(TestItemDefs.PLATE_ID)
-		icon.scale = _get_item_local_scale(Vector2.ONE * 0.44)
-		icon.position = Vector2(0, -index * 16)
+		icon.scale = _get_item_local_scale(Vector2.ONE * 0.38)
+		icon.position = Vector2(-16, -index * 10)
 		plate_display.add_child(icon)
 	var count := Label.new()
 	count.text = str(clean_plates)
-	count.position = Vector2(74, -36)
-	count.add_theme_font_size_override("font_size", 52)
+	count.position = Vector2(50, -28)
+	count.add_theme_font_size_override("font_size", 40)
 	count.add_theme_color_override("font_color", Color("fff0ce"))
 	count.add_theme_color_override("font_outline_color", Color("302b28"))
 	count.add_theme_constant_override("outline_size", 8)
@@ -616,9 +614,6 @@ func reset_state() -> void:
 		var flow: Node = refs.get_level_flow_controller() if refs != null else null
 		if flow != null and flow.progression_state != null:
 			clean_plates += int(flow.progression_state.events.extra_plates)
-	if is_inside_tree():
-		for sink: Node in get_tree().get_nodes_in_group("plate_sinks"):
-			clean_plates += mini(sink.event_plate_bonus, 0)
 	clean_plates = maxi(clean_plates, 0)
 	is_highlighted = false
 	set_pickup_drop_highlight(false)

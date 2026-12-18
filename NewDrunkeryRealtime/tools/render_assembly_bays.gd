@@ -40,25 +40,30 @@ func run() -> void:
 	for i: int in range(3):
 		var station: Node2D = load("res://Scenes/Restaurant/assembly_station.tscn").instantiate()
 		station.position = Vector2(220 + i * 440, 225)
-		station.scale = Vector2.ONE * 0.4
+		station.scale = Vector2.ONE * 0.52
 		view.add_child(station)
 		station.set_process(false)
 		var count: int = [0, 3, 4][i]
 		station.stored_items.assign(samples.slice(0, count))
+		if i == 2 and OS.get_cmdline_user_args().has("--boss"):
+			station.stored_items.append({"item_id": Items.SANDWORM_CORE_ID, "process_state": Items.PROCESS_STATE_ROAST_MEDIUM})
 		if i == 0 and OS.get_cmdline_user_args().has("--plates"):
 			station.stored_items.assign([{"item_id": Items.DISH_CRISP_PLATE_ID, "payload": {}}])
 			station.clean_plates = 3
 		station._update_item_visual()
 		station._apply_front_sorting()
 		stations.append(station)
-		label_at(view, "FINISHED DISH + STORED PLATES" if i == 0 and OS.get_cmdline_user_args().has("--plates") else ["EMPTY", "THREE INGREDIENTS", "FOUR INGREDIENTS"][i], Vector2(45 + i * 440, 390))
+		var caption: String = ["EMPTY", "THREE INGREDIENTS", "FOUR INGREDIENTS"][i]
+		if i == 0 and OS.get_cmdline_user_args().has("--plates"): caption = "FINISHED DISH + STORED PLATES"
+		if i == 2 and OS.get_cmdline_user_args().has("--boss"): caption = "FOUR INGREDIENTS + BOSS CORE"
+		label_at(view, caption, Vector2(45 + i * 440, 390))
 	# Second row shows the actual station at normal game camera scale.
 	label_at(view, "GAME SCALE", Vector2(32, 455))
 	var zoom_root := Node2D.new()
 	zoom_root.position = Vector2(660, 548)
 	view.add_child(zoom_root)
 	var small: Node2D = load("res://Scenes/Restaurant/assembly_station.tscn").instantiate()
-	small.scale = Vector2.ONE * 0.4
+	small.scale = Vector2.ONE * 0.52
 	zoom_root.add_child(small)
 	small.set_process(false)
 	small.stored_items.assign(samples)

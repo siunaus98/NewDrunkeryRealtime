@@ -26,7 +26,7 @@ func _run() -> void:
 	var map: Node = main.get_node("PrototypeMap")
 	var kitchen: Rect2 = map.get_kitchen_zone_bounds()
 	var tables: Array = get_nodes_in_group("serving_counters")
-	_check(tables.size() == 7, "Exactly seven serving tables are authored.")
+	_check(tables.size() == 5, "Exactly five serving tables are authored.")
 	var distribution := [0, 0, 0]
 	for node: Node2D in tables:
 		if node.global_position.x < kitchen.position.x: distribution[0] += 1
@@ -35,7 +35,7 @@ func _run() -> void:
 		var collision: CollisionShape2D = node.get_node("CollisionShape2D")
 		var collision_rect: Rect2 = collision.global_transform * collision.shape.get_rect()
 		_check(not kitchen.intersects(collision_rect), "Customer table collision must not intrude into the kitchen floor.")
-	_check(distribution == [2, 3, 2], "Two left, three bottom, two right.")
+	_check(distribution == [1, 3, 1], "One left, three bottom, one right.")
 	var actor: CharacterBody2D = main.get_node("Player")
 	# Move a real player body past every bottom table at the lowest legal row.
 	# Include the body offset, not just the root point's map constraint.
@@ -56,5 +56,5 @@ func _run() -> void:
 	main.queue_free()
 	await process_frame
 	if failures.is_empty():
-		print("PASS: seven serving tables form a 2/3/2 layout, remain reachable, and preserve the bottom walking lane.")
+		print("PASS: five serving tables form a 1/3/1 layout, remain reachable, and preserve the bottom walking lane.")
 	quit(0 if failures.is_empty() else 1)

@@ -351,7 +351,7 @@ func _integration_behaviors() -> void:
 	var storage: Node = main.get_node("StorageManager")
 	var base_id: StringName = Items.get_recipe_for_dish(Items.DISH_CRISP_PLATE_ID)[0].item_id
 	equip(["节约用水"])
-	var barrel: Node = main.get_node("FixedBarrelCenterA")
+	var barrel: Node = main.get_node("FixedBarrelLeftD")
 	barrel.show()
 	barrel.reset_state()
 	Cargo.give(player, {"item_id": Items.RICE_ID})

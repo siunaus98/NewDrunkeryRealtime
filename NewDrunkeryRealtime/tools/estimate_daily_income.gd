@@ -10,14 +10,15 @@ const CATEGORIES: Array[StringName] = [&"drink", &"small_plate", &"main_dish"]
 func _initialize() -> void:
 	var day_visits: Array[float] = []
 	var day_dishes: Array[float] = []
-	for elite in [false, true]:
+	for day in range(7):
+		var elite_chance := Groups.get_elite_customer_chance(day)
 		var visits_sum := 0.0
 		var dishes_sum := 0.0
 		for seed in range(1, 5001):
 			var rng := RandomNumberGenerator.new()
 			rng.seed = seed
 			var schedule: ArrivalSchedule = ArrivalSchedule.new()
-			schedule.reset(3.0, seed)
+			schedule.reset(2.5, seed)
 			var elapsed := 0.0
 			var previous_courses := 1
 			var visits := 0
@@ -25,7 +26,7 @@ func _initialize() -> void:
 			while elapsed < 180.0:
 				visits += 1
 				var courses := 1
-				if elite and rng.randf() < Groups.ELITE_CUSTOMER_CHANCE:
+				if rng.randf() < elite_chance:
 					courses = 3 if rng.randi_range(0, 2) == 2 else 2
 				dishes += courses
 				var spread := 0.7 if rng.randf() < 0.1 else 0.5
@@ -36,7 +37,7 @@ func _initialize() -> void:
 		day_visits.append(visits_sum / 5000.0)
 		day_dishes.append(dishes_sum / 5000.0)
 
-	print("arrival model: early %.2f visitors/day; elite %.2f visitors, %.2f dishes/day" % [day_visits[0], day_visits[1], day_dishes[1]])
+	print("arrival model: day-one %.2f visitors/day; day-seven %.2f visitors, %.2f dishes/day" % [day_visits[0], day_visits[6], day_dishes[6]])
 	for rate in [2.5]:
 		for elite in [false, true]:
 			var sum_visits := 0.0
@@ -53,7 +54,7 @@ func _initialize() -> void:
 				while elapsed < 180.0:
 					visits += 1
 					var courses := 1
-					if elite and rng.randf() < Groups.ELITE_CUSTOMER_CHANCE:
+					if rng.randf() < (Groups.get_elite_customer_chance(6) if elite else 0.0):
 						courses = 3 if rng.randi_range(0, 2) == 2 else 2
 					dishes += courses
 					var spread := 0.7 if rng.randf() < 0.1 else 0.5
@@ -80,9 +81,9 @@ func _initialize() -> void:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = day * 100000 + seed + 1
 			var menu: Array[StringName] = MenuRules.INITIAL.duplicate() if day == 0 else _sample_menu(pattern, rng)
-			sum_guest_income += _mean_visit_income(menu)
+			sum_guest_income += _mean_visit_income(menu, day)
 		var income_per_guest := sum_guest_income / samples
-		var visits: float = day_visits[0] if day < 2 else day_visits[1]
+		var visits: float = day_visits[day]
 		var gross := income_per_guest * visits
 		var boss_gold := 0.0
 		var boss_bonus := 0.0
@@ -131,7 +132,7 @@ func _weighted_average(menu: Array[StringName]) -> float:
 		total_reward += float(Items.get_dish_gold_reward(id)) * weight
 	return total_reward / maxf(total_weight, 0.001)
 
-func _mean_visit_income(menu: Array[StringName]) -> float:
+func _mean_visit_income(menu: Array[StringName], day: int) -> float:
 	var solo := _weighted_average(menu)
 	var category_menus: Dictionary = {}
 	for category: StringName in CATEGORIES:
@@ -144,4 +145,5 @@ func _mean_visit_income(menu: Array[StringName]) -> float:
 		for category: StringName in combo: elite += _weighted_average(category_menus[category])
 		count += 1
 	if count > 0: elite /= count
-	return solo * (1.0 - Groups.ELITE_CUSTOMER_CHANCE) + elite * Groups.ELITE_CUSTOMER_CHANCE
+	var elite_chance: float = Groups.get_elite_customer_chance(day)
+	return solo * (1.0 - elite_chance) + elite * elite_chance

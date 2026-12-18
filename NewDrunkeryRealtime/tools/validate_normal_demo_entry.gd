@@ -45,6 +45,7 @@ func run() -> void:
 		check(profile[field] == actor.get(field), "Character select matches spawned player: " + field)
 	check(profile.magic_max == flow.magic_max, "Character select matches run mana capacity")
 	var state: RefCounted = flow.progression_state
+	check(main.get_node("AssemblyStation").clean_plates == 3 and main.get_node("PlateSink").clean_plates == 0, "Normal title entry starts with exactly three plates at assembly")
 	check(state.day_index == 0 and state.gold == 100 and state.level == 1 and state.xp == 0, "Fresh day one starts with normal 100 gold and no bonus XP")
 	check(state.get_owned_blessing_ids().is_empty() and state.blessing_points == 0, "Fresh run has no test blessings or free blessing points")
 	check(actor.skill_controller.ultimate_energy == 0, "Title entry does not fill ultimate energy")

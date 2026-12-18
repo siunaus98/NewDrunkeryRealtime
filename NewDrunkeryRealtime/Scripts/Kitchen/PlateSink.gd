@@ -192,7 +192,8 @@ func refresh_highlight() -> void:
 		body_sprite.modulate = Color(1.18, 1.14, 1.04) if active else Color.WHITE
 
 func reset_state() -> void:
-	clean_plates = maxi(event_plate_bonus, 0)
+	# Persistent plate capacity is restored once, by the assembly station.
+	clean_plates = 0
 	dirty_plates = 0
 	wash_progress = 0.0
 	last_wash_frame = -1
@@ -202,7 +203,12 @@ func set_event_plate_bonus(value: int) -> void:
 	# Change only the actual plate delta. Moving or reopening cannot mint plates.
 	var delta := value - event_plate_bonus
 	if delta >= 0:
-		clean_plates += delta
+		var assembly: Node = get_tree().get_first_node_in_group("assembly_stations")
+		if assembly != null:
+			assembly.clean_plates += delta
+			assembly._update_item_visual()
+		else:
+			clean_plates += delta
 	else:
 		var from_rack := mini(clean_plates, -delta)
 		clean_plates -= from_rack

@@ -29,19 +29,18 @@ func run() -> void:
 	var actor: Node2D = main.get_node("Player")
 	var geometry = preload("res://Scripts/Facilities/FacilityGeometry.gd")
 	geometry.refresh_footprint(station)
-	check(station.get_layout_footprint() == Vector2i(4, 3), "Assembly uses four by three grid footprint")
-	check(station.get_node("WalkFootprint/Shape").shape.size == Vector2(508, 364), "Movement collision matches enlarged footprint with upper inset")
-	check(station.get_node("CollisionShape2D").shape.size == Vector2(900, 520), "Authored collision remains unchanged")
-	check(station.get_node("ItemBlocker/CollisionShape2D").shape.size == Vector2(860, 480), "Item blocker remains unchanged")
-	check(station.interaction_area_center == Vector2(0, -100) and station.interaction_area_size == Vector2(900, 400) and station.pickup_distance == 210.0, "Interaction geometry and distance remain unchanged")
+	check(station.get_layout_footprint() == Vector2i(3, 2), "Assembly uses a landscape three by two grid footprint")
+	check(station.get_node("WalkFootprint/Shape").shape.size == Vector2(380, 236), "Movement collision matches the compact footprint with upper inset")
+	check(station.get_node("CollisionShape2D").shape.size == Vector2(738, 492), "Authored collision matches the landscape island")
+	check(station.get_node("ItemBlocker/CollisionShape2D").shape.size == Vector2(698, 452), "Item blocker follows the landscape island")
+	check(station.interaction_area_center == Vector2.ZERO and station.interaction_area_size == Vector2(738, 492) and station.pickup_distance == 210.0, "Interaction samples cover the new landscape worktop")
 	# Use alpha bounds from the real SVG texture, not its transparent square.
 	var assembly_image: Image = station.top_sprite.texture.get_image()
 	var used_art: Rect2i = assembly_image.get_used_rect()
-	var bottom_row: float = float(used_art.end.y) - 512.0
-	check(is_equal_approx(station.visual_local_position(Vector2(0, bottom_row)).y, bottom_row * 0.91 - 80.0), "Further compression keeps the previous bottom edge fixed")
-	var old_top: float = (float(used_art.position.y) - 512.0) * 0.91 - 80.0
-	var retraction: float = (station.visual_local_position(Vector2(0, used_art.position.y - 512)).y - old_top) * 0.4
-	check(retraction >= 29.0 and retraction <= 34.0, "Top edge retracts about a quarter cell from the oversized version")
+	check(station.top_sprite.scale == Vector2.ONE * station.ART_SCALE and station.lower_sprite.scale == station.top_sprite.scale, "Split worktop art uses a uniform scale without stretching")
+	var visible_art := Rect2(station.to_global(station.visual_local_position(Vector2(used_art.position) - Vector2(512, 512))), Vector2(used_art.size) * station.ART_SCALE * station.global_scale)
+	var footprint_rect := Rect2(station.global_position - Vector2(192, 128), Vector2(384, 256))
+	check(footprint_rect.grow(2).encloses(visible_art), "Visible artwork fits the three-by-two-cell footprint: %s" % visible_art)
 	var sink: Node2D = main.get_node("PlateSink")
 	var sink_art: Sprite2D = sink.body_sprite
 	var sink_image: Image = sink_art.texture.get_image()
@@ -55,23 +54,22 @@ func run() -> void:
 			if pixel.x >= 0 and pixel.y >= 0 and pixel.x < sink_image.get_width() and pixel.y < sink_image.get_height() and sink_image.get_pixelv(pixel).a >= 0.5:
 				overlaps += 1
 	check(overlaps == 0, "Opaque assembly art cannot cover neighboring dishwashing art even when drawn in front: %d overlaps" % overlaps)
-	var expected: Array[Vector2] = [Vector2(54, 74), Vector2(54, 168), Vector2(202, 74), Vector2(202, 168)]
+	var expected: Array[Vector2] = [Vector2(48, 88), Vector2(48, 156), Vector2(208, 88), Vector2(208, 156)]
 	var art: String = FileAccess.get_file_as_string("res://ArtResource/Cooker/assembly_station.svg")
 	check(art.count("<use href=\"#bay\"") == 4, "Artwork contains exactly four side bays")
 	check(art.contains("id=\"finished-bay\""), "Artwork has a central finished-dish and BOSS ingredient bay")
-	var finished_rect := Rect2(Vector2(-54.4, -57.6), Vector2(108.8, 115.2))
-	finished_rect.position.y *= station.ART_VERTICAL_SCALE
-	finished_rect.size.y *= station.ART_VERTICAL_SCALE
+	var svg_to_world: Vector2 = station.global_scale * station.ART_SCALE * 4.0
+	var finished_rect := Rect2(Vector2(-34, -29) * svg_to_world, Vector2(68, 58) * svg_to_world)
 	for point: Vector2 in expected:
-		var offset: Vector2 = station.visual_local_position((point - Vector2(128, 128)) * 4.0) * 0.4
-		var prep_size := Vector2(76.8, 76.8 * station.ART_VERTICAL_SCALE)
+		var offset: Vector2 = (point - Vector2(128, 128)) * svg_to_world
+		var prep_size := Vector2(48, 48) * svg_to_world
 		var prep_rect := Rect2(offset - prep_size * 0.5, prep_size)
-		var finished_world := Rect2(station.visual_local_position(station.FINISHED_DISH_CENTER) * 0.4 + finished_rect.position, finished_rect.size)
+		var finished_world := Rect2(station.visual_local_position(station.FINISHED_DISH_CENTER) * station.global_scale + finished_rect.position, finished_rect.size)
 		check(not prep_rect.intersects(finished_world), "Prep food interior does not overlap finished bay")
 		for other: Vector2 in expected:
 			if point == other:
 				continue
-			var delta := (point - other) * Vector2(1.6, 1.6 * station.ART_VERTICAL_SCALE)
+			var delta := (point - other) * svg_to_world
 			check(delta.length() >= 68.0, "Prep bay rows leave room for ingredient and maturity badge")
 	check(station.max_items == 5, "Capacity is four side ingredients plus one BOSS ingredient")
 	actor.clear_held_item()
@@ -96,8 +94,7 @@ func run() -> void:
 			var half_texture := Vector2(texture.get_size()) * 0.5
 			var food_scale: float = 0.56 * station.FOOD_VISUAL_SCALE
 			var visible_rect := Rect2((used.position - half_texture) * food_scale, used.size * food_scale).grow(3.0 * food_scale)
-			# SVG interior: +/-24 viewBox units, at 1.6 world px/unit.
-			var interior := Rect2(-38.4, -38.4 * station.ART_VERTICAL_SCALE, 76.8, 76.8 * station.ART_VERTICAL_SCALE)
+			var interior := Rect2(Vector2(-24, -24) * svg_to_world, Vector2(48, 48) * svg_to_world)
 			check(interior.encloses(visible_rect), "Visible food and outline fit inside the tray: %s plated=%s (%s)" % [id, plated, visible_rect])
 			if Items.is_dish(id):
 				var finished_scale: float = 0.7 * station.FOOD_VISUAL_SCALE
@@ -115,7 +112,7 @@ func run() -> void:
 	station._update_item_visual()
 	station.stored_items.remove_at(1)
 	station._update_item_visual()
-	check(station.item_sprites.get_child(1).global_position.is_equal_approx(station.to_global(station.visual_local_position(Vector2(-296, 160)))), "Removal compacts contents into physical bays")
+	check(station.item_sprites.get_child(1).global_position.is_equal_approx(station.to_global(station.visual_local_position(station.SLOT_CENTERS[1]))), "Removal compacts contents into physical bays")
 	station._apply_back_sorting()
 	check(station.item_layer.z_index > station.top_sprite.z_index, "Food renders above the worktop when player is behind")
 	station.reset_state()

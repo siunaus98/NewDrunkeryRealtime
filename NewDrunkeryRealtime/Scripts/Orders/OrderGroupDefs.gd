@@ -4,7 +4,6 @@ extends RefCounted
 const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
 const SPECIAL_GUEST_TAKE_DURATION: float = 120.0
 const SPECIAL_GUEST_PATIENCE_DURATION: float = 600.0
-const ELITE_CUSTOMER_CHANCE: float = 0.30
 const BOSS_PATIENCE_BONUS_MAX: float = 0.50
 const BOSS_PATIENCE_BONUS_CAP_RATIO: float = 0.80
 
@@ -217,7 +216,7 @@ static func get_customer_patience(dishes: Array[StringName]) -> float:
 	return maxf(total * 1.15, longest * (1.8 if dishes.size() == 2 else 2.5))
 
 static func _choose_customer_dishes(menu: Array[StringName], day_index: int, rng: RandomNumberGenerator, previous_dish_id: StringName, allow_elite: bool = true, popular: Array[StringName] = []) -> Array[StringName]:
-	if allow_elite and day_index >= 2 and rng.randf() < ELITE_CUSTOMER_CHANCE:
+	if allow_elite and rng.randf() < get_elite_customer_chance(day_index):
 		var by_category: Dictionary = {}
 		for dish_id in menu:
 			var category := TestItemDefs.get_item_category(dish_id)
@@ -237,7 +236,7 @@ static func _choose_customer_dishes(menu: Array[StringName], day_index: int, rng
 			for category: StringName in combinations[rng.randi_range(0, combinations.size() - 1)]:
 				var candidates: Array[StringName] = []
 				candidates.assign(by_category[category])
-				result.append(_choose_weighted_dish(candidates, rng, &"", day_index, popular))
+				result.append(_choose_weighted_dish(candidates, rng, &"", day_index, popular, menu))
 			return result
 	return [_choose_weighted_dish(menu, rng, previous_dish_id, day_index, popular)]
 
@@ -388,9 +387,12 @@ static func get_order_weight(dish_item_id: StringName) -> float:
 static func get_day_order_level_weights(day_index: int) -> Array:
 	return [
 		[1.0, 0.0, 0.0], [1.0, 0.0, 0.0],
-		[0.50, 0.50, 0.0], [0.40, 0.60, 0.0],
-		[0.25, 0.50, 0.25], [0.25, 0.50, 0.25], [0.25, 0.50, 0.25]
+		[0.90, 0.10, 0.0], [0.50, 0.50, 0.0],
+		[0.60, 0.0, 0.40], [0.60, 0.0, 0.40], [0.40, 0.50, 0.10]
 	][clampi(day_index, 0, 6)].duplicate()
+
+static func get_elite_customer_chance(day_index: int) -> float:
+	return 0.0 if day_index <= 0 else (0.10 if day_index == 1 else (0.20 if day_index <= 3 else 0.30))
 
 static func _choose_menu_level(candidates: Array[StringName], day_index: int, rng: RandomNumberGenerator) -> Array[StringName]:
 	var weights := get_day_order_level_weights(day_index)
@@ -416,15 +418,21 @@ static func _choose_menu_level(candidates: Array[StringName], day_index: int, rn
 			return selected
 	return candidates
 
-static func _choose_weighted_dish(candidates: Array[StringName], rng: RandomNumberGenerator, previous_dish_id: StringName = &"", day_index: int = -1, popular: Array[StringName] = []) -> StringName:
+static func _choose_weighted_dish(candidates: Array[StringName], rng: RandomNumberGenerator, previous_dish_id: StringName = &"", day_index: int = -1, popular: Array[StringName] = [], full_menu: Array[StringName] = []) -> StringName:
 	if candidates.is_empty():
 		return TestItemDefs.DISH_WHITE_PLATE_ID
+	var eligible_popular: Array[StringName] = []
+	var popular_source: Array[StringName] = full_menu if not full_menu.is_empty() else candidates
+	for dish_id: StringName in popular:
+		if dish_id in popular_source and dish_id not in eligible_popular:
+			eligible_popular.append(dish_id)
+	if not eligible_popular.is_empty() and rng.randf() < 0.5:
+		return draw_popular_dish(eligible_popular, rng)
 	if day_index >= 0:
 		candidates = _choose_menu_level(candidates, day_index, rng)
 	var total_weight := 0.0
 	for dish_id in candidates:
 		var weight := get_order_weight(dish_id)
-		if dish_id in popular: weight *= 4.0
 		# Popular dishes are intentionally repeatable so players can batch prep.
 		# Retain the old repetition suppression only for callers without a daily list.
 		if popular.is_empty() and dish_id == previous_dish_id and candidates.size() > 1:
@@ -435,13 +443,16 @@ static func _choose_weighted_dish(candidates: Array[StringName], rng: RandomNumb
 	var roll := rng.randf() * total_weight
 	for dish_id in candidates:
 		var weight := get_order_weight(dish_id)
-		if dish_id in popular: weight *= 4.0
 		if popular.is_empty() and dish_id == previous_dish_id and candidates.size() > 1:
 			weight *= 0.18
 		roll -= weight
 		if roll <= 0.0:
 			return dish_id
 	return candidates.back()
+
+static func draw_popular_dish(candidates: Array[StringName], rng: RandomNumberGenerator) -> StringName:
+	if candidates.is_empty(): return &""
+	return candidates[rng.randi_range(0, candidates.size() - 1)]
 
 static func _group(
 	id: StringName,

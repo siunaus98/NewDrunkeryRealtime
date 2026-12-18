@@ -193,26 +193,20 @@ position = Vector2(3008, 1088)
 scale = Vector2(0.17, 0.17)
 
 [node name="AssemblyStation" parent="." unique_id=732770076 instance=ExtResource("14_assembly_station")]
-position = Vector2(2304, 1344)
+position = Vector2(2368, 1280)
 scale = Vector2(0.52, 0.52)
 
 [node name="FixedBarrelLeftA" parent="." unique_id=546921379 instance=ExtResource("36_fixed_barrel")]
-position = Vector2(1536, 576)
-
-[node name="FixedBarrelLeftB" parent="." unique_id=1623946548 instance=ExtResource("36_fixed_barrel")]
-position = Vector2(1792, 576)
+position = Vector2(1344, 1216)
 
 [node name="FixedBarrelLeftC" parent="." unique_id=1617408259 instance=ExtResource("36_fixed_barrel")]
-position = Vector2(2048, 576)
+position = Vector2(1472, 1216)
 
 [node name="FixedBarrelLeftD" parent="." unique_id=109532438 instance=ExtResource("36_fixed_barrel")]
-position = Vector2(2560, 576)
-
-[node name="FixedBarrelCenterA" parent="." unique_id=1715222842 instance=ExtResource("36_fixed_barrel")]
-position = Vector2(2816, 576)
+position = Vector2(1600, 1216)
 
 [node name="FixedBarrelRightA" parent="." unique_id=1954243959 instance=ExtResource("36_fixed_barrel")]
-position = Vector2(3072, 576)
+position = Vector2(1728, 1216)
 
 [node name="TestServingCounter" parent="." unique_id=1079143387 instance=ExtResource("17_test_serving_counter")]
 position = Vector2(1664, 1856)
@@ -264,30 +258,6 @@ rotation = -1.5707964
 scale = Vector2(0.44, 0.2)
 slot_count = 1
 slot_number_offset = 4
-slot_span_width = 820.0
-slot_size = Vector2(780, 190)
-slot_center_y = -220.0
-layout_footprint_cells = Vector2i(1, 3)
-marker_y = -70.0
-
-[node name="TestServingCounter6" parent="." instance=ExtResource("17_test_serving_counter")]
-position = Vector2(1088, 1472)
-rotation = 1.5707964
-scale = Vector2(0.44, 0.2)
-slot_count = 1
-slot_number_offset = 5
-slot_span_width = 820.0
-slot_size = Vector2(780, 190)
-slot_center_y = -220.0
-layout_footprint_cells = Vector2i(1, 3)
-marker_y = -70.0
-
-[node name="TestServingCounter7" parent="." instance=ExtResource("17_test_serving_counter")]
-position = Vector2(3520, 1472)
-rotation = -1.5707964
-scale = Vector2(0.44, 0.2)
-slot_count = 1
-slot_number_offset = 6
 slot_span_width = 820.0
 slot_size = Vector2(780, 190)
 slot_center_y = -220.0

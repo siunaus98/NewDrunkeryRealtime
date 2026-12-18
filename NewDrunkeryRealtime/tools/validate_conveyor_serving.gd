@@ -92,7 +92,7 @@ func _run() -> void:
 	for node: Node in get_nodes_in_group("movable_facilities") + get_nodes_in_group("assembly_stations"):
 		if is_instance_valid(node): node.free()
 	player.position = Vector2(2400, 1450)
-	for name: String in ["TestServingCounter", "TestServingCounter2", "TestServingCounter3", "TestServingCounter4", "TestServingCounter5", "TestServingCounter6", "TestServingCounter7"]:
+	for name: String in ["TestServingCounter", "TestServingCounter2", "TestServingCounter3", "TestServingCounter4", "TestServingCounter5"]:
 		clear()
 		var counter: Node2D = main.get_node(name)
 		counter.show()

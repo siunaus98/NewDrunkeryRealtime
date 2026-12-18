@@ -37,8 +37,9 @@ func set_inactive(value: bool) -> void:
 	panel.add_theme_stylebox_override("panel", style)
 
 func set_banquet(clock: Dictionary) -> void:
+	var waiting: int = int(clock.get("waiting", 0))
 	set_schedule(float(clock.remaining), float(clock.duration), 0, "宴会", true, float(clock.remaining))
-	progress_layer.tooltip_text = "BOSS宴会耐心 · 已完成%d/%d道 · 所有恢复效果20%% · 拒绝冰水" % [clock.completed, clock.total]
+	progress_layer.tooltip_text = "BOSS宴会耐心 · 已完成%d/%d道 · 候场%d位 · 所有恢复效果10%% · 拒绝冰水" % [clock.completed, clock.total, waiting]
 	progress_layer.countdown.text = "%ds\n%d/%d" % [ceili(float(clock.remaining)), clock.completed, clock.total]
 	progress_layer.countdown.add_theme_font_size_override("font_size", 15)
 	progress_layer.countdown.position.y = 294

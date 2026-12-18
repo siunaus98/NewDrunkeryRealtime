@@ -113,7 +113,7 @@ func run() -> void:
 		previous_visit = flow.customer_visit
 		if flow.run_context.state == Context.LevelState.LEVEL_SUCCESS:
 			break
-	check(flow.customer_visit >= 9 and flow.customer_visit <= 11 and flow.run_context.state == Context.LevelState.LEVEL_SUCCESS, "Whole-day arrivals follow mean frequency and close successfully: %d visits" % flow.customer_visit)
+	check(flow.customer_visit >= 6 and flow.customer_visit <= 9 and flow.run_context.state == Context.LevelState.LEVEL_SUCCESS, "Whole-day arrivals follow the configured rate with multi-course spacing and close successfully: %d visits" % flow.customer_visit)
 	paused = false
 	# Boss days keep ordinary arrivals until the special guest is fully served.
 	var boss_group := Groups.append_boss_special_orders(group, &"scarab")

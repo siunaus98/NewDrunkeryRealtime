@@ -25,6 +25,7 @@ func _init() -> void:
 	_assert(restored.get_blessing_refreshes() == 3, "Blessing refreshes must survive progression snapshots.")
 
 	var selector := BlessingSelectController.new()
+	selector.refresh_permission = func() -> bool: return true
 	root.add_child(selector)
 	selector.set_progression_state(restored)
 	selector.enter_selection()

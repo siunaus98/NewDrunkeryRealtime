@@ -435,6 +435,9 @@ func get_order_target_slot() -> int:
 func _get_global_slot_number(local_slot_index: int) -> int:
 	return max(local_slot_index + slot_number_offset + 1, 1)
 
+func get_slot_world_position(local_slot_index: int) -> Vector2:
+	return to_global(_get_slot_center_local(clampi(local_slot_index, 0, maxi(slot_count - 1, 0))))
+
 func _get_order_manager() -> Node:
 	if Engine.is_editor_hint():
 		return null

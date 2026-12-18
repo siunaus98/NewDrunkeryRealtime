@@ -18,10 +18,13 @@ func validate_popular() -> void:
 	check(Popular.preview(reversed, 0, 521) == preview, "Menu order cannot reroll popular dishes")
 	state.day_index = 4
 	var popular := state.freeze_popular_dishes()
-	check(popular.size() == 3, "Later days select three popular dishes")
-	var categories := {}
-	for id: StringName in popular: categories[Items.get_item_category(id)] = true
-	check(categories.size() == 3, "Popular dishes span drink, small plate and main")
+	check(popular.size() == 2, "Every day selects two hot dishes")
+	check(popular.all(func(id: StringName) -> bool: return id in initial), "Hot dishes always belong to the player's menu")
+	var medium_menu: Array[StringName] = []
+	for id: StringName in Items.get_all_dish_ids():
+		if not Items.is_boss_dish(id) and not Items.is_dessert(id) and Items.get_dish_difficulty(id) == 2: medium_menu.append(id)
+	var medium_hot := Popular.preview(medium_menu, 4, 521)
+	check(medium_hot.size() == 2 and medium_hot.all(func(id: StringName) -> bool: return Items.get_dish_difficulty(id) == 2), "Days five and six choose two medium hot dishes when available")
 	var snapshot := state.get_snapshot()
 	var restored := Progression.new()
 	restored.reset(100)
@@ -36,19 +39,28 @@ func validate_popular() -> void:
 		for id: StringName in Items.get_all_dish_ids():
 			if Items.get_item_category(id) == &"drink" and Items.get_dish_difficulty(id) == level: matching.append(id)
 		menu.append_array(matching.slice(0, 2))
-	var hot: Array[StringName] = [menu[0], menu[2], menu[4]]
+	var hot: Array[StringName] = [menu[2], menu[4]]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 850
 	var counts := [0, 0, 0]
-	var hot_counts := [0, 0, 0]
+	var hot_draws := 0
+	var first_hot_count := 0
 	for index in range(16000):
 		var id := Groups._choose_weighted_dish(menu, rng, hot[0], 6, hot)
 		var level := Items.get_dish_difficulty(id) - 1
 		counts[level] += 1
-		if id in hot: hot_counts[level] += 1
+		if id in hot:
+			hot_draws += 1
+			if id == hot[0]: first_hot_count += 1
 	for level in range(3):
-		check(absf(float(counts[level]) / 16000 - [0.25, 0.5, 0.25][level]) < 0.025, "Popularity preserves daily level mix")
-		check(absf(float(hot_counts[level]) / counts[level] - 0.8) < 0.035, "Four-times weighting gives 80% against one equal same-level dish")
+		check(absf(float(counts[level]) / 16000 - [0.2, 0.5, 0.3][level]) < 0.025, "Fifty-percent popular branch blends into the target day-tier curve")
+	check(float(hot_draws) / 16000 >= 0.5, "Hot dishes receive at least half of all order draws")
+	var heat_rng := RandomNumberGenerator.new()
+	heat_rng.seed = 851
+	var first_heat_draws := 0
+	for index in range(10000):
+		if Groups.draw_popular_dish(hot, heat_rng) == hot[0]: first_heat_draws += 1
+	check(absf(float(first_heat_draws) / 10000 - 0.5) < 0.025, "The two heat dishes have equal theoretical draw probability")
 
 func validate_banquet_data() -> void:
 	for mechanism: StringName in [&"quicksand", &"scarab", &"sandstorm", &"monitor"]:
@@ -85,6 +97,10 @@ func finish_active_orders() -> void:
 		player.pick_up_item(order.dish_item_id, Items.get_item_texture(order.dish_item_id), &"", Items.get_recipe_signature(order.recipe_items), {"uses_plate": true})
 		counter.focused_slot_index = 0
 		check(counter.receive_item_from_player(player), "Every banquet course serves through its real target table")
+		var served_slot := int(order.target_slot)
+		manager.table_dirty_plates.erase(served_slot)
+		manager.dirty_plates_changed.emit()
+		manager._seat_waiting_banquet_guests()
 		if bool(order.get("banquet_finale", false)):
 			check(manager.banquet_active and not results.any(func(result: Dictionary) -> bool: return int(result.get("boss_fixed_xp_reward", 0)) > 0), "Serving main signature early keeps banquet active and defers fixed XP to full completion")
 		player.clear_held_item()
@@ -100,14 +116,19 @@ func validate_live_banquet(day: int) -> void:
 	flow.run_context.initialize(group)
 	flow.run_context.state = Context.LevelState.WAVE_ACTIVE
 	flow.day_time_remaining = 0
-	# Ordinary rewards already earned stay, open orders leave without penalties.
+	# Open ordinary orders keep their seats while the BOSS arrival timer runs.
 	manager.add_orders([Groups._order("departing", 2, Items.DRINK_GOLD_ALE_ID, 0)])
+	manager.take_order_at_slot(2)
 	manager.add_table_dirty_plate(4)
 	var sink: Node = main.get_node("PlateSink")
 	var before_dirty: int = sink.dirty_plates
 	var before_rep: int = flow.run_context.reputation
 	var before_gold: int = flow.progression_state.gold
-	flow._arrive_special_guest()
+	flow._begin_service_closing()
+	check(is_equal_approx(flow.boss_arrival_countdown_remaining, 30.0) and manager.customers.has("slot:2"), "Closing starts a 30-second BOSS buffer while preserving ordinary orders")
+	flow.boss_arrival_countdown_remaining = 0.0
+	flow.run_context.boss_arrival_countdown_remaining = 0.0
+	flow._process(0.0)
 	check(flow.banquet_transition_active and paused, "Arrival animation pauses players and gameplay")
 	check(not flow.can_summon_flyer_customer(), "Flyers cannot add guests during the arrival transition")
 	check(not manager.banquet_active, "Patience cannot tick before arrival animation ends")
@@ -116,10 +137,11 @@ func validate_live_banquet(day: int) -> void:
 	check(not paused and not flow.banquet_transition_active and manager.banquet_active, "Animation completes into playable banquet")
 	check(flow.run_context.special_guest_arrived, "Arrival recorded once")
 	check(flow.run_context.reputation == before_rep and flow.progression_state.gold == before_gold, "Transition preserves earned rewards without charging departing guests")
-	check(sink.dirty_plates == before_dirty + 1, "Departing table's physical dirty plate returns to sink")
-	check(manager.customers.size() == (3 if day == 3 else 5), "Runtime seats all group members on distinct tables")
+	check(sink.dirty_plates == before_dirty, "BOSS arrival preserves dirty plates on their original tables")
+	check(manager.customers.size() == 4 and manager.customers.has("slot:2"), "Ordinary seated customer keeps the table through BOSS arrival")
+	check(manager.banquet_waiting_orders.size() == (0 if day == 3 else 2), "BOSS members without a clean free table wait without taking another order's seat")
 	check(not flow.customer_arrival_controller.is_accepting_customers(manager, flow.run_context, 100) and not flow.can_summon_flyer_customer(), "Ordinary and flyer arrivals stop during private banquet")
-	check(manager.get_active_orders().all(func(order: Dictionary) -> bool: return order.get("banquet_member", false)), "Every active order belongs to the banquet")
+	check(manager.get_active_orders().any(func(order: Dictionary) -> bool: return not order.get("banquet_member", false)) and manager.get_active_orders().any(func(order: Dictionary) -> bool: return order.get("banquet_member", false)), "Ordinary and BOSS orders coexist")
 	flow._update_run_status_hud()
 	check(flow.run_status_hud.popular_strip.visible, "Popular recipe reference stays available throughout the banquet")
 	var duration: float = manager.special_guest_patience_duration
@@ -153,24 +175,24 @@ func validate_live_banquet(day: int) -> void:
 	check(is_equal_approx(rage_before - manager.special_guest_time_remaining, 1.25), "Rage meaningfully accelerates shared patience by 25 percent")
 	var remaining: float = manager.special_guest_time_remaining
 	check(manager.offer_dessert(1, dessert, signature), "Group accepts dessert")
-	check(is_equal_approx(manager.special_guest_time_remaining - remaining, duration * 0.04), "Dessert restores theoretical 20% times group 20%, exactly once")
+	check(is_equal_approx(manager.special_guest_time_remaining - remaining, duration * 0.02), "Dessert restores theoretical 20% times group 10%, exactly once")
 	check(not manager.offer_dessert(1, dessert, signature), "Each member still has one dessert opportunity")
 	remaining = manager.special_guest_time_remaining
 	var lost: float = duration - remaining
 	manager.restore_all_lost_patience_fraction(0.2)
-	check(is_equal_approx(manager.special_guest_time_remaining - remaining, lost * 0.2 * 0.2), "Group-wide blessing recovery scales once and is not multiplied by member count")
+	check(is_equal_approx(manager.special_guest_time_remaining - remaining, lost * 0.2 * 0.1), "Group-wide blessing recovery scales once and is not multiplied by member count")
 	manager.special_guest_time_remaining = 0
 	manager._process(6.0)
 	check(flow.run_context.reputation < before_rep, "Zero patience inflicts continuing reputation damage")
 	var active: Array[Dictionary] = manager.get_active_orders()
 	var drink: Dictionary = {}
 	for order: Dictionary in active:
-		if Items.is_drink(order.dish_item_id): drink = order; break
+		if bool(order.get("banquet_member", false)) and Items.is_drink(order.dish_item_id): drink = order; break
 	check(not drink.is_empty(), "Banquet includes a drink request")
 	var finishes_before := banquet_finishes
 	if not drink.is_empty():
 		manager.complete_current_order(int(drink.target_slot), true, String(drink.order_id))
-		check(is_equal_approx(manager.special_guest_time_remaining, duration * 0.02), "Drink restores 2% of max shared patience")
+		check(is_equal_approx(manager.special_guest_time_remaining, duration * 0.01), "Drink restores 1% of max shared patience")
 		check(manager.banquet_active and banquet_finishes == finishes_before, "Finishing an individual guest does not finish the whole banquet")
 		var rep: int = flow.run_context.reputation
 		manager._process(0.5)

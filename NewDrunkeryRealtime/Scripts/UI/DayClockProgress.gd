@@ -55,7 +55,7 @@ func set_progress(value: float, total: float, phase: String, prep: float = 0, is
 	_refresh()
 
 func is_closing() -> bool:
-	return not inactive and (phase_text == "收尾" or (phase_text == "营业" and remaining > 0 and remaining <= 30))
+	return not inactive and (phase_text in ["收尾", "BOSS即将到来"] or (phase_text == "营业" and remaining > 0 and remaining <= 30))
 
 func set_inactive(value: bool) -> void:
 	inactive = value
@@ -82,14 +82,16 @@ func _refresh() -> void:
 	countdown.add_theme_font_size_override("font_size", 22)
 	countdown.size.y = 28
 	var shown_time := phase_remaining if phase_remaining >= 0.0 else remaining
-	countdown.text = "%ds" % ceili(maxf(shown_time, 0.0)) if not inactive and phase_text in ["备菜", "营业"] else ""
-	countdown.visible = not inactive and phase_text in ["备菜", "营业", "宴会"]
+	countdown.text = "%ds" % ceili(maxf(shown_time, 0.0)) if not inactive and phase_text in ["备菜", "营业", "BOSS即将到来"] else ""
+	countdown.visible = not inactive and phase_text in ["备菜", "营业", "BOSS即将到来", "宴会"]
 	if not inactive and phase_text == "收尾":
 		countdown.text = "收尾"
 		countdown.visible = true
-	tooltip_text = "夜间休整" if inactive else (("BOSS 客人即将到店" if boss_day else "即将停止迎客") if is_closing() else phase_text)
+	tooltip_text = "夜间休整" if inactive else (("BOSS客人即将到来" if boss_day else "即将停止迎客") if is_closing() else phase_text)
 	if not inactive and phase_text == "收尾":
 		tooltip_text = "停止迎客；所有在座客人离店后闭店，耐心流失逐渐加快"
+	if not inactive and phase_text == "BOSS即将到来":
+		tooltip_text = "营业结束；30秒后BOSS宴会到来。现有订单继续计时"
 	phase_icon.tooltip_text = tooltip_text
 	set_process(is_visible_in_tree() and is_closing())
 	if not is_closing(): pulse_time = 0

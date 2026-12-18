@@ -7,7 +7,7 @@ const OrderGroupDefs = preload("res://Scripts/Orders/OrderGroupDefs.gd")
 const SERVED_DRINK_PATIENCE_FRACTION: float = 0.10
 const SERVED_DISH_PATIENCE_FRACTION: float = 0.20
 const WRONG_MATURITY_REWARD_MULTIPLIER: float = 0.75
-const BOSS_RECOVERY_MULTIPLIER := 0.20
+const BOSS_RECOVERY_MULTIPLIER: float = preload("res://Scripts/Orders/BossBanquetDefs.gd").RECOVERY_MULTIPLIER
 
 signal orders_changed(order_list: Array)
 signal waiting_orders_changed(order_list: Array)
@@ -66,6 +66,7 @@ var banquet_active := false
 var banquet_total := 0
 var banquet_completed := 0
 var banquet_reward_source: Dictionary = {}
+var banquet_waiting_orders: Array[Dictionary] = []
 var flame_chain_bonus := 0.0
 const CLOSING_ACCELERATION_SECONDS := 20.0
 var closing_active := false
@@ -100,6 +101,7 @@ func _process(delta: float) -> void:
 		regular_elapsed *= minf(1.0 + (closing_elapsed + elapsed * 0.5) / CLOSING_ACCELERATION_SECONDS, 1.5)
 		closing_elapsed += elapsed
 	_process_special_guest(delta)
+	_seat_waiting_banquet_guests()
 	var expired_customers: Array[String] = []
 	var flow: Node = null
 	if is_inside_tree():
@@ -137,6 +139,7 @@ func clear_orders() -> void:
 	banquet_total = 0
 	banquet_completed = 0
 	banquet_reward_source.clear()
+	banquet_waiting_orders.clear()
 	table_dirty_plates.clear()
 	dirty_plates_changed.emit()
 	closing_active = false
@@ -155,15 +158,71 @@ func clear_orders() -> void:
 	_emit_waiting_orders_changed()
 	_emit_orders_changed()
 
-func begin_banquet(order_list: Array) -> void:
-	clear_orders()
+func begin_banquet(order_list: Array, unlocked_slot_count: int = 7) -> void:
 	if order_list.is_empty(): return
 	banquet_active = true
 	banquet_total = order_list.size()
-	add_orders(order_list)
-	for customer_id: String in customers.keys():
-		take_order_at_slot(int(customers[customer_id].target_slot))
+	banquet_completed = 0
+	banquet_reward_source.clear()
+	banquet_waiting_orders.clear()
+	special_guest_active = true
+	special_guest_pressure_active = false
+	special_guest_overdue = false
+	special_guest_rage_triggered = false
+	special_guest_penalty_cooldown = special_guest_penalty_interval
+	special_guest_patience_duration = maxf(float(order_list[0].get("special_guest_patience_duration", 180.0)), 1.0)
+	special_guest_time_remaining = special_guest_patience_duration
+	var members: Dictionary = {}
+	for source: Dictionary in order_list:
+		var member_key := str(source.get("target_slot", 1))
+		if not members.has(member_key): members[member_key] = []
+		members[member_key].append(source.duplicate(true))
+	for member_key: String in members:
+		var slot := _next_available_banquet_slot(unlocked_slot_count)
+		if slot <= 0:
+			banquet_waiting_orders.append({"member_key": member_key, "orders": members[member_key]})
+		else:
+			_add_banquet_member_orders(members[member_key], slot)
+
+func _add_banquet_member_orders(orders: Array, slot: int) -> void:
+	var assigned: Array[Dictionary] = []
+	for source: Dictionary in orders:
+		var order: Dictionary = source.duplicate(true)
+		order["target_slot"] = slot
+		assigned.append(order)
+	add_orders(assigned)
+	_take_banquet_order_at_slot(slot)
 	_emit_orders_changed()
+	_emit_waiting_orders_changed()
+
+func get_banquet_waiting_count() -> int:
+	return banquet_waiting_orders.size()
+
+func _next_available_banquet_slot(unlocked_slot_count: int) -> int:
+	for slot in range(1, unlocked_slot_count + 1):
+		if is_slot_available(slot): return slot
+	return -1
+
+func _take_banquet_order_at_slot(slot: int) -> void:
+	var waiting := get_waiting_order_for_slot(slot)
+	if not waiting.is_empty(): take_order_at_slot(slot)
+
+func _seat_waiting_banquet_guests() -> void:
+	if not banquet_active or banquet_waiting_orders.is_empty(): return
+	var unlocked := 0
+	if is_inside_tree():
+		var refs := preload("res://Scripts/Core/LevelRefs.gd").find_from(self)
+		var flow: Node = refs.get_level_flow_controller() if refs != null else null
+		if flow != null and flow.has_method("_get_unlocked_serving_counter_count"):
+			unlocked = int(flow._get_unlocked_serving_counter_count())
+	if unlocked <= 0: unlocked = 7
+	while not banquet_waiting_orders.is_empty():
+		var slot := _next_available_banquet_slot(unlocked)
+		if slot <= 0: break
+		var member: Dictionary = banquet_waiting_orders.pop_front()
+		_add_banquet_member_orders(member.get("orders", []), slot)
+	_emit_orders_changed()
+	_emit_waiting_orders_changed()
 
 func set_orders(order_list: Array) -> void:
 	clear_orders()
@@ -233,7 +292,7 @@ func add_orders(order_list: Array) -> void:
 	_emit_orders_changed()
 
 func has_active_order() -> bool:
-	return not waiting_orders.is_empty() or not active_orders.is_empty()
+	return not waiting_orders.is_empty() or not active_orders.is_empty() or not banquet_waiting_orders.is_empty()
 
 func has_active_order_for_slot(slot_number: int) -> bool:
 	return not get_active_order_for_slot(slot_number).is_empty()
@@ -613,18 +672,36 @@ func can_offer_water(slot: int) -> bool:
 	return not customer.is_empty() and bool(customer.get("accepted", false)) and not bool(customer.get("special_guest", false)) and not bool(customer.get("water_received", false))
 
 func offer_water(slot: int, payload: Dictionary = {}) -> bool:
-	if not can_offer_water(slot):
-		return false
-	var id := "slot:%d" % slot
-	var customer: Dictionary = customers[id]
+	return offer_water_to_customer("slot:%d" % slot, payload)
+
+func get_automatic_water_target() -> String:
+	var best_id := ""
+	var best_ratio := INF
+	for customer_id: String in customers:
+		var customer: Dictionary = customers[customer_id]
+		if not bool(customer.get("accepted", false)) or bool(customer.get("special_guest", false)) or bool(customer.get("water_received", false)):
+			continue
+		var ratio := float(customer.get("time_remaining", 0.0)) / maxf(float(customer.get("patience_duration", 1.0)), 0.001)
+		if ratio < best_ratio:
+			best_ratio = ratio
+			best_id = customer_id
+	return best_id
+
+func offer_water_to_customer(customer_id: String, payload: Dictionary = {}) -> bool:
+	if not can_offer_water_customer(customer_id, int(payload.get("day_customer_index", -1))): return false
+	var customer: Dictionary = customers[customer_id]
 	var lost := maxf(float(customer.patience_duration) - float(customer.time_remaining), 0)
 	var restored := float(customer.patience_duration) * 0.5 if bool(payload.get("max_patience_water", false)) else lost * 0.5
 	customer["time_remaining"] = minf(float(customer.time_remaining) + restored, float(customer.patience_duration))
 	customer["water_received"] = true
-	_publish_customer_progress(id)
+	_publish_customer_progress(customer_id)
 	_emit_orders_changed()
 	_emit_waiting_orders_changed()
 	return true
+
+func can_offer_water_customer(customer_id: String, expected_day_customer_index: int = -1) -> bool:
+	var customer: Dictionary = customers.get(customer_id, {})
+	return not customer.is_empty() and bool(customer.get("accepted", false)) and not bool(customer.get("special_guest", false)) and not bool(customer.get("water_received", false)) and (expected_day_customer_index < 0 or int(customer.get("day_customer_index", -2)) == expected_day_customer_index)
 
 func _expire_customer(customer_id: String) -> void:
 	AudioCue.play_sfx(&"warning", -5.0)
@@ -703,7 +780,8 @@ func get_special_guest_clock() -> Dictionary:
 	if banquet_active:
 		return {"accepted": true, "banquet": true, "remaining": special_guest_time_remaining,
 			"duration": special_guest_patience_duration, "overdue": special_guest_overdue,
-			"completed": banquet_completed, "total": banquet_total, "rage": special_guest_rage_triggered}
+			"completed": banquet_completed, "total": banquet_total, "rage": special_guest_rage_triggered,
+			"waiting": banquet_waiting_orders.size()}
 	if special_guest_active:
 		for customer: Dictionary in customers.values():
 			if bool(customer.get("special_guest", false)):

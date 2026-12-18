@@ -131,9 +131,8 @@ func get_source_sign_mount_rect(region_id: StringName, source_kind: StringName =
 	if region_id == REGION_TOP:
 		return Rect2()
 	if region_id == REGION_NEAR:
-		# The first battle area's wine barrels sit along the south wall. Mount
-		# both source boards on the closed vertical dune instead, split into two
-		# compact sections so neither board overlaps the barrels or the gate.
+		# Mount the source boards on two compact sections of the closed
+		# vertical dune, keeping the gate clear.
 		if source_kind == &"forage":
 			return _local_rect_to_global(Rect2(1152.0, 256.0, 256.0, 244.0))
 		return _local_rect_to_global(Rect2(1152.0, 512.0, 256.0, 244.0))

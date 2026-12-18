@@ -34,9 +34,9 @@ func _ready() -> void:
 	padding.add_child(column)
 	_add_label(column, "BOSS宴会测试", 38)
 	_add_label(column, "直接进入群体客人到来的转场，无需从第一日开始。", 23)
-	_add_label(column, "共享耐心倒计时 · 拒绝冰水 · 耐心恢复仅发挥20%", 23)
+	_add_label(column, "共享耐心倒计时 · 拒绝冰水 · 耐心恢复仅发挥10%", 23)
 	_add_label(column, "测试物资：1000金币、各普通食材30份。\n2份BOSS食材放在出生点右侧，可直接拾取。\n包含一道甜品；暂停战斗与地图干扰，专注测试上菜。", 22)
-	for entry: Array in [["第四日宴会 · 3位客人 / 7道菜 / 300秒", 3], ["第七日宴会 · 5位客人 / 10道菜 / 420秒", 6], ["返回主菜单", -1]]:
+	for entry: Array in [["第四日宴会 · 3位客人 / 7道菜 / 180秒", 3], ["第七日宴会 · 5位客人 / 10道菜 / 240秒", 6], ["返回主菜单", -1]]:
 		var button := Button.new()
 		button.text = entry[0]
 		button.custom_minimum_size.y = 76

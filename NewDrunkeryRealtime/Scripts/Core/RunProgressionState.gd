@@ -765,34 +765,10 @@ func create_event_menu_offer(old_id: StringName, relation: StringName) -> bool:
 	_set_pending_offer(_take_offer_candidates(candidates, 3), &"event")
 	return true
 
-func refresh_menu_offer(option_count: int = 3) -> bool:
-	if menu_refreshes <= 0 or pending_menu_offer_kind not in [&"drink", &"non_drink"]:
-		return false
-	var old_ids := pending_menu_offer_ids.duplicate()
-	var old_kind := pending_menu_offer_kind
-	var old_generation := menu_offer_generation
-	# Build the eligible pool with the same rules as the original offer.
-	if old_kind == &"drink":
-		create_next_drink_offer(1000)
-	else:
-		create_next_non_drink_offer(1000)
-	var pool := pending_menu_offer_ids.duplicate()
-	var unseen := pool.filter(func(id: StringName) -> bool: return id not in old_ids)
-	if unseen.is_empty():
-		_set_pending_offer(old_ids, old_kind)
-		menu_offer_generation = old_generation
-		return false
-	# Prefer new recipes; retain an old option only when the pool is small.
-	var next_ids: Array[StringName] = []
-	next_ids.assign(unseen.slice(0, option_count))
-	for id: StringName in pool:
-		if next_ids.size() >= option_count:
-			break
-		if id not in next_ids:
-			next_ids.append(id)
-	_set_pending_offer(next_ids, old_kind)
-	menu_refreshes -= 1
-	return true
+func refresh_menu_offer(_option_count: int = 3) -> bool:
+	# Retained for old callers/snapshots. Refreshes are exclusive to goddess
+	# blessings and skill upgrades; recipe/event offers are fixed.
+	return false
 
 func _is_special_recipe(id: StringName) -> bool:
 	for entry: Dictionary in TestItemDefs.get_display_recipe_for_dish(id):

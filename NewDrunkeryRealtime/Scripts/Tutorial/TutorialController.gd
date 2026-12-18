@@ -41,12 +41,12 @@ var chapter_complete_time := 0.0
 var spawn_check_revision := 0
 # Shared production map, with a compact teaching circuit around the island.
 const CONTINUOUS_LAYOUT = {
-	"StorageCabinetCrispSprout": Vector2(1856, 960), "TestCooker": Vector2(2112, 960), "AssemblyStation": Vector2(2304, 1344),
+	"StorageCabinetCrispSprout": Vector2(1856, 960), "TestCooker": Vector2(2112, 960), "AssemblyStation": Vector2(2368, 1280),
 	"PlateSink": Vector2(1792, 1344), "TestServingCounter": Vector2(1664, 1856),
 	"StorageCabinetGoldenWheat": Vector2(1856, 1600), "BakeCooker": Vector2(1856, 1728),
 	"StorageCabinetSunnyBerry": Vector2(2624, 1600), "GrindCooker": Vector2(2624, 1728),
 	"TutorialPrepTableA": Vector2(2112, 1600), "TutorialPrepTableB": Vector2(2368, 1600),
-	"TrashBin": Vector2(2496, 960), "FixedBarrelLeftA": Vector2(2560, 576),
+	"TrashBin": Vector2(2496, 960), "FixedBarrelLeftA": Vector2(1344, 1216),
 	"TestTable": Vector2(1472, 1088),
 	"TutorialDishTable": Vector2(1728, 1088), "TutorialMainTable": Vector2(1984, 1088),
 	"NightMerchant": Vector2(2304, 320), "BlessingStatue": Vector2(2240, 704)
@@ -1075,7 +1075,7 @@ func is_purchase_home_clear(rect: Rect2) -> bool:
 	# return to its own initial position without displacing a fixed fixture.
 	for name: String in CONTINUOUS_LAYOUT:
 		if name == "TestServingCounter": continue
-		var cells := Vector2(4, 3) if name == "AssemblyStation" else (Vector2(2, 1) if name in ["PlateSink", "FixedBarrelLeftA"] else Vector2.ONE)
+		var cells := Vector2(3, 2) if name == "AssemblyStation" else (Vector2(2, 1) if name == "PlateSink" else Vector2.ONE)
 		var size := cells * 128.0
 		if rect.intersects(Rect2(CONTINUOUS_LAYOUT[name] - size * .5, size)): return false
 	# Retry/re-entry spawn points must also stay clear when a bought fixture

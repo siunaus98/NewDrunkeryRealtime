@@ -90,7 +90,7 @@ func run() -> void:
 		flow.magic_current = 0 if maximum == 12 else maximum
 		flow._enter_prepare_phase()
 		check(flow.magic_current == floori(maximum * .5), "Daily opening fixes mana at half current cap: " + str(maximum))
-		check(skill.ultimate_energy == 137, "Daily opening preserves genuine ultimate energy")
+		check(is_zero_approx(skill.ultimate_energy), "Daily opening resets ultimate energy under the current opening rules")
 	flow.run_context.state = Context.LevelState.PREPARE_PHASE
 	flow.run_context.selected_order_group = {"prepare_duration":60.0, "service_duration":180.0}
 	flow.prepare_time_remaining = 47.2
@@ -102,7 +102,7 @@ func run() -> void:
 	flow.day_time_remaining = 179.2
 	flow._update_day_clock()
 	check(hud.day_clock.progress_layer.countdown.text == "180s", "Service countdown appears immediately")
-	check(Adapter.decode(key(KEY_L), Context.LevelState.MENU_DISH_SELECT) == Adapter.Action.REFRESH, "L refreshes dish candidates")
+	check(Adapter.decode(key(KEY_L), Context.LevelState.MENU_DISH_SELECT) != Adapter.Action.REFRESH, "Recipe selection cannot refresh")
 	check(Adapter.decode(key(KEY_L), Context.LevelState.BLESSING_SELECT) == Adapter.Action.REFRESH, "L refreshes blessings")
 	check(Adapter.decode(key(KEY_TAB), Context.LevelState.BLESSING_SELECT) == Adapter.Action.TOGGLE_DETAILS, "TAB changes blessing description mode")
 	for old_key: Key in [KEY_R, KEY_H]:
@@ -119,8 +119,8 @@ func run() -> void:
 	flow._input(key(KEY_R))
 	check(flow.progression_state.menu_refreshes == before, "R cannot spend a real menu refresh")
 	flow._input(key(KEY_L))
-	check(flow.progression_state.menu_refreshes == before - 1 and flow.progression_state.has_pending_drink_offer(), "Real L routing refreshes pending drink offer once")
-	check(flow.menu_dish_select_controller.overlay_hint_label.text.contains("L") and not flow.menu_dish_select_controller.overlay_hint_label.text.contains("R："), "Dish hint matches unified refresh key")
+	check(flow.progression_state.menu_refreshes == before and flow.progression_state.has_pending_drink_offer(), "L preserves pending drink offer and refresh budget")
+	check(not flow.menu_dish_select_controller.overlay_hint_label.text.contains("刷新"), "Dish hint has no refresh action")
 	flow._enter_night_rest()
 	flow.input_release_guard_active = false
 	flow._set_overlay_visible(false)

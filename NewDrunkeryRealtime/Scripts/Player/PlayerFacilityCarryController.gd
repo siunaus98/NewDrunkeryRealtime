@@ -69,7 +69,7 @@ func refresh_placement() -> void:
 	can_place = bool(result.get("valid", false))
 
 func pick_up(facility: Node2D) -> bool:
-	if is_carrying() or not is_instance_valid(facility):
+	if not is_instance_valid(player) or player.is_holding_item() or is_carrying() or not is_instance_valid(facility):
 		return false
 	if facility.has_method("can_be_moved_by_player") and not facility.can_be_moved_by_player(player):
 		return false

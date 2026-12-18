@@ -21,7 +21,7 @@ func present(members: int, courses: int) -> void:
 	card.add_theme_stylebox_override("panel", preload("res://Scripts/UI/AtelierStyle.gd").panel(true))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
-	for text_value: String in ["BOSS 宴会到来", "%d位团体客人 · 共%d道菜" % [members, courses], "共享耐心倒计时 · 各桌独立上菜", "拒绝冰水 · 所有耐心恢复仅发挥20%"]:
+	for text_value: String in ["BOSS 宴会到来", "%d位团体客人 · 共%d道菜" % [members, courses], "共享耐心开始倒计时 · 无空桌时候座", "拒绝冰水 · 所有耐心恢复仅发挥10%"]:
 		var label := Label.new()
 		label.text = text_value
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

@@ -1,14 +1,19 @@
 [gd_scene format=3 uid="uid://cd0kypjg5puvo"]
 
 [ext_resource type="Script" uid="uid://cfesodvpam4vj" path="res://Scripts/Restaurant/FixedBarrelBlocker.gd" id="1_barrel_script"]
+[ext_resource type="Texture2D" path="res://ArtResource/Kitchen/drink_barrel.svg" id="2_barrel_art"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_f6nes"]
-size = Vector2(238, 96)
+size = Vector2(112, 112)
 
 [node name="FixedBarrelBlocker" type="StaticBody2D" unique_id=439218144]
 collision_layer = 4
 collision_mask = 0
 script = ExtResource("1_barrel_script")
+
+[node name="BodySprite" type="Sprite2D" parent="."]
+show_behind_parent = true
+texture = ExtResource("2_barrel_art")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=642945456]
 shape = SubResource("RectangleShape2D_f6nes")

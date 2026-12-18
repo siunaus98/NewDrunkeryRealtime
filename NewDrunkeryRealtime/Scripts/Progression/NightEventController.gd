@@ -240,11 +240,9 @@ func _on_choice_selected(index: int) -> void:
 			events.wash_speed += -0.2 if change > 0 else 0.25
 			# Event plates belong to the assembly station inventory. The wash basin
 			# is only a temporary work surface and should not hide the reward plates.
-			var assembly: Node = get_tree().get_first_node_in_group("assembly_stations")
-			if is_instance_valid(assembly):
-				assembly.clean_plates = maxi(int(assembly.clean_plates) + change, 0)
 			var key := String(host_facility.get_path())
 			events.plate_allocations[key] = int(events.plate_allocations.get(key, 0)) + change
+			host_facility.set_event_plate_bonus(int(events.plate_allocations[key]))
 			_sync_plate_allocations()
 		&"gambler":
 			if id == &"charm":
@@ -300,8 +298,7 @@ func _can_choose(id: StringName) -> bool:
 			var total := 0
 			for assembly: Node in get_tree().get_nodes_in_group("assembly_stations"):
 				total += assembly.STARTING_PLATES
-			for sink: Node in get_tree().get_nodes_in_group("plate_sinks"):
-				total += sink.event_plate_bonus
+			total += state.events.extra_plates
 			return total > 2 and host_facility.has_available_clean_plate()
 		&"gambler":
 			if state.events.daily_charm:
@@ -366,7 +363,9 @@ func _result(body: String) -> void:
 func _sync_plate_allocations() -> void:
 	var allocations: Dictionary = flow.progression_state.events.plate_allocations
 	for sink: Node in get_tree().get_nodes_in_group("plate_sinks"):
-		sink.set_event_plate_bonus(int(allocations.get(String(sink.get_path()), 0)))
+		# Reopening/loading only synchronizes accounting. A transaction changes
+		# physical stock once; phase reset restores total capacity at assembly.
+		sink.event_plate_bonus = int(allocations.get(String(sink.get_path()), 0))
 
 func _find_host(id: StringName) -> Node2D:
 	var hosts: Array[Node] = []

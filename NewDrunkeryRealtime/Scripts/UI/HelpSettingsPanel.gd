@@ -224,7 +224,7 @@ func _page_entries() -> Array:
 			rows[1].text = "洗好后从盘架 J 取净盘，再 J 存回组合台，做完料理即可直接装盘取走；酒水不需盘子。净化池仅作临时存放。"
 			rows[0].text = "材料正确且制作方法正确即可组合；熟成度不在记录中也能完成，但上菜收益会降低。材料错误会产出垃圾。"
 		if topic == 3:
-			rows.append({"icon":"res://ArtResource/Facilities/conveyor.svg", "title":"履带上菜", "text":"出口对准对应桌子，给已接单客人自动送菜、甜品或冰水；熟成度不符也能上菜，收益照常降低。"})
+			rows.append({"icon":"res://ArtResource/Facilities/conveyor.svg", "title":"履带上菜", "text":"出口对准对应桌子，给已接单客人自动送菜或甜品；熟成度不符也能上菜，收益照常降低。"})
 			rows.append({"icon":"res://ArtResource/Kitchen/dirty_plate.svg", "title":"收盘", "text":"履带上菜的脏盘留在桌上。客人离开后也要收盘，下一位才能入座；J 收盘，手持脏盘可继续叠拿，整叠放入净化池后逐个洗。"})
 			rows[2].text = "时间条先显示备菜剩余时间，归零后切换营业倒计时；灰蓝备菜、金色营业。客人持续到店，满座等位。"
 			rows.append({"icon":"res://ArtResource/UI/customer_order.svg", "title":"精英客人", "text":"接单一次，逐道上菜；菜品越多，等餐时间越长。上菜恢复部分耐心。Tab 收起后保留桌号和当前菜品。"})
@@ -260,10 +260,10 @@ func _page_entries() -> Array:
 				{"icon":"res://ArtResource/UI/brew_badge.svg", "title":"酿酒", "text":"生食材 J 投入酒桶，酿好后 J 取酒；酒水不用盘子。配方中的水滴角标表示需要酿造。"}]
 		if topic == 8:
 			rows[0].text = "备菜开始时 BOSS 就会出现；击败后带回专属食材，并提前准备其他配料。"
-			rows[1].text = "BOSS团体客人分坐多桌，共享一条耐心。各桌独立推进菜品，主宾的专属料理无需等待随从；全部订单完成后宴会结束。"
+			rows[1].text = "营业结束后先有30秒收尾时间，现有普通订单保留。BOSS团体客人随后入场，共享一条耐心；没有空桌的成员会候场，但耐心仍持续流失。各桌独立推进菜品，全部订单完成后宴会结束。"
 			rows.append({"icon":"res://ArtResource/Restaurant/goddess_statue.svg", "title":"女神像传送", "text":"BOSS 存活时，面对女神像按 J 传送到战斗区安全入口；先放下搬运的设施。食材可以随身携带，回程步行。"})
-			rows.append({"icon":"res://ArtResource/UI/service_clock.svg", "title":"BOSS宴会", "text":"普通营业结束后播放团体入场动画，余下普通客人无惩罚离场，停止普通迎客与传单招客。右侧时间条改为共享耐心，显示剩余时间和已完成菜数。小BOSS宴会3位、7道菜；最终宴会5位、10道菜。全部完成后闭店，剩余耐心越多，额外奖励越高。"})
-			rows.append({"icon":"res://ArtResource/UI/reputation.svg", "title":"共享耐心", "text":"团体拒绝冰水，接受甜品；所有耐心恢复仅发挥理论效果的20%。耐心降至50%触发狂暴，共享耐心下降加快25%，恢复后也不会取消；归零后持续扣声望，上菜或甜品恢复至零点以上可暂时停止扣减。"})
+			rows.append({"icon":"res://ArtResource/UI/service_clock.svg", "title":"BOSS宴会", "text":"营业结束并收尾30秒后，团体客人到来，停止普通迎客与传单招客。右侧时间条显示共享耐心、已完成菜数和候场人数。小BOSS宴会3位、7道菜、180秒；最终宴会5位、10道菜、240秒。全部完成后闭店，剩余耐心越多，额外奖励越高。"})
+			rows.append({"icon":"res://ArtResource/UI/reputation.svg", "title":"共享耐心", "text":"团体拒绝冰水，接受甜品；所有耐心恢复仅发挥理论效果的10%。耐心降至50%触发狂暴，共享耐心下降加快25%，恢复后也不会取消；归零后持续扣声望，上菜或甜品恢复至零点以上可暂时停止扣减。"})
 		return rows
 	if topic == 9:
 		return [

@@ -5,6 +5,14 @@ var healing_cooldowns: Dictionary = {}
 var last_day := false
 var extra_copies := 0
 var regeneration_tick := 0.0
+var water_delivery_cooldown := 0.0
+var water_delivery_sprite: Sprite2D
+var water_delivery_customer_id := ""
+var water_delivery_day_customer_index := -1
+var water_delivery_target := Vector2.ZERO
+var water_delivery_origin := Vector2.ZERO
+var water_delivery_remaining := 0.0
+var water_delivery_duration := 0.0
 
 func destroy_surface_food() -> void:
 	super.destroy_surface_food()
@@ -23,6 +31,8 @@ func _process(delta: float) -> void:
 	last_day = day
 	for id: int in healing_cooldowns:
 		healing_cooldowns[id] = maxf(float(healing_cooldowns[id]) - delta, 0)
+	water_delivery_cooldown = maxf(water_delivery_cooldown - delta, 0.0)
+	_tick_water_delivery(delta)
 	if active() and day and blessing_time > 0:
 		blessing_time = maxf(blessing_time - delta * efficiency(), 0)
 		if blessing_time <= 0 and not stored.is_empty():
@@ -110,10 +120,12 @@ func take_item_to_player(player: Node) -> bool:
 			if not pay(player, _magic_cost(player)):
 				return false
 			return flow.summon_flyer_customer(1.0 + (0.1 if Upgrades.has(self, &"flyer_reward") else 0.0) + (0.1 if _has_blessing(player, "营销话术") else 0.0))
-		&"water_dispenser", &"net_rack":
+		&"water_dispenser":
+			return _send_automatic_water(player)
+		&"net_rack":
 			if not pay(player, _magic_cost(player)):
 				return false
-			return Cargo.give(player, {"item_id": &"ice_water" if facility_type == &"water_dispenser" else &"magic_net", "payload": {"max_patience_water": Upgrades.has(self, &"water_power"), "net_duration_multiplier": 2.0 if Upgrades.has(self, &"net_duration") else 1.0}})
+			return Cargo.give(player, {"item_id": &"magic_net", "payload": {"net_duration_multiplier": 2.0 if Upgrades.has(self, &"net_duration") else 1.0}})
 		&"healing_spring":
 			var id := player.get_instance_id()
 			if float(healing_cooldowns.get(id, 0)) > 0:
@@ -133,7 +145,7 @@ func get_interaction_button_prompt(_player: Node) -> String:
 		return "J 取出 / K 搬起" if blessing_time <= 0 else ""
 	match facility_type:
 		&"flyer": return "J 揽客 / K 搬起"
-		&"water_dispenser": return "J 接水 / K 搬起"
+		&"water_dispenser": return "J 送冰水 / K 搬起"
 		&"net_rack": return "J 取网 / K 搬起"
 		&"healing_spring": return "J 治疗 / K 搬起"
 		&"fire_furnace": return "J 赐福 / K 搬起"
@@ -148,13 +160,73 @@ func reset_state() -> void:
 	blessing_time = 0.0
 	healing_cooldowns.clear()
 	last_day = is_day()
+	water_delivery_cooldown = 0.0
+	water_delivery_customer_id = ""
+	water_delivery_day_customer_index = -1
+	water_delivery_remaining = 0.0
+	water_delivery_duration = 0.0
+	if is_instance_valid(water_delivery_sprite): water_delivery_sprite.queue_free()
+	water_delivery_sprite = null
 
 func _magic_cost(player: Node) -> int:
 	var base := preload("res://Scripts/Facilities/FacilityCatalog.gd").magic_cost(facility_type)
+	if facility_type == &"water_dispenser": base = 3
 	if facility_type == &"duplicator":
 		var item := Cargo.held(player) if player != null else {}
 		base = 1 if not item.is_empty() and Cargo.Items.is_raw_state(StringName(item.get("process_state", &""))) and StringName(item.item_id) != Cargo.Items.SEASONING_BOX_ID else 2
 	return Upgrades.magic_cost(self, facility_type, base)
+
+func _send_automatic_water(player: Node) -> bool:
+	if water_delivery_cooldown > 0.0 or is_instance_valid(water_delivery_sprite):
+		player.show_hint("饮水机冷却中")
+		return false
+	var reference: Node = refs()
+	var manager: Node = reference.get_order_manager() if reference != null else null
+	if manager == null: return false
+	var customer_id: String = manager.get_automatic_water_target()
+	if customer_id.is_empty():
+		player.show_hint("目前没有需要冰水的客人")
+		return false
+	var slot := int(customer_id.get_slice(":", 1)) - 1
+	var target_counter: Node2D
+	for counter: Node2D in get_tree().get_nodes_in_group("serving_counters"):
+		var offset: int = int(counter.get("slot_number_offset"))
+		var count: int = int(counter.get("slot_count"))
+		if slot >= offset and slot < offset + count and counter.has_method("get_slot_world_position"):
+			target_counter = counter
+			break
+	if target_counter == null or not pay(player, _magic_cost(player)): return false
+	water_delivery_customer_id = customer_id
+	water_delivery_day_customer_index = int(manager.customers[customer_id].get("day_customer_index", -1))
+	water_delivery_target = target_counter.get_slot_world_position(slot - int(target_counter.get("slot_number_offset"))) + Vector2(0, -30)
+	water_delivery_remaining = global_position.distance_to(water_delivery_target) / 900.0
+	water_delivery_duration = maxf(water_delivery_remaining, 0.18)
+	water_delivery_cooldown = 12.0
+	water_delivery_sprite = Sprite2D.new()
+	water_delivery_sprite.name = "FlyingIceWater"
+	water_delivery_sprite.texture = Cargo.Items.get_item_texture(&"ice_water")
+	water_delivery_sprite.scale = Vector2.ONE * 0.72
+	water_delivery_sprite.z_index = 180
+	water_delivery_sprite.top_level = true
+	add_child(water_delivery_sprite)
+	water_delivery_origin = global_position + Vector2(0, -28)
+	water_delivery_sprite.global_position = water_delivery_origin
+	return true
+
+func _tick_water_delivery(delta: float) -> void:
+	if not is_instance_valid(water_delivery_sprite): return
+	water_delivery_remaining = maxf(water_delivery_remaining - delta, 0.0)
+	var progress := clampf(1.0 - water_delivery_remaining / water_delivery_duration, 0.0, 1.0)
+	water_delivery_sprite.global_position = water_delivery_origin.lerp(water_delivery_target, progress) + Vector2(0, -sin(progress * PI) * 72.0)
+	if water_delivery_remaining > 0.0: return
+	var reference: Node = refs()
+	var manager: Node = reference.get_order_manager() if reference != null else null
+	if manager != null:
+		manager.offer_water_to_customer(water_delivery_customer_id, {"max_patience_water": Upgrades.has(self, &"water_power"), "day_customer_index": water_delivery_day_customer_index})
+	water_delivery_sprite.queue_free()
+	water_delivery_sprite = null
+	water_delivery_customer_id = ""
+	water_delivery_day_customer_index = -1
 
 func _collect_raw_copies() -> void:
 	if facility_type != &"duplicator" or not active() or stored.is_empty() or not Upgrades.has(self, &"duplicator_collect"):

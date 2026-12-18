@@ -128,6 +128,7 @@ var menu_previous_committed_drink: StringName:
 		post_result_menu_flow.committed_drink = value
 var day_transition_active: bool = false
 var banquet_transition_active := false
+var boss_arrival_countdown_remaining: float = -1.0
 var day_transition_time_remaining: float = 0.0
 var input_release_guard_active: bool = false
 var test_start_day_index: int = -1
@@ -322,8 +323,6 @@ func _handle_flow_input_action(action: LevelFlowInputAdapter.Action) -> void:
 				menu_dish_select_controller.handle_primary_action()
 			return
 		if action == LevelFlowInputAdapter.Action.REFRESH:
-			if progression_state.refresh_menu_offer(menu_offer_count):
-				_open_menu_dish_overlay(menu_update_is_mandatory, menu_dish_select_controller.overlay_title_text, menu_dish_select_controller.offer_header_text)
 			return
 		if action == LevelFlowInputAdapter.Action.CANCEL:
 			if menu_dish_select_controller != null and menu_dish_select_controller.has_method("has_pending_selection") and bool(menu_dish_select_controller.has_pending_selection()):
@@ -451,6 +450,16 @@ func _process(delta: float) -> void:
 			if prepare_time_remaining <= 0.0:
 				_start_wave_phase()
 		LevelContext.LevelState.WAVE_ACTIVE:
+			if boss_arrival_countdown_remaining >= 0.0:
+				boss_arrival_countdown_remaining = maxf(boss_arrival_countdown_remaining - delta, 0.0)
+				run_context.boss_arrival_countdown_remaining = boss_arrival_countdown_remaining
+				if boss_arrival_countdown_remaining <= 0.0:
+					boss_arrival_countdown_remaining = -1.0
+					run_context.boss_arrival_countdown_remaining = -1.0
+					_arrive_special_guest()
+				_update_run_status_hud()
+				_update_debug_label()
+				return
 			day_time_remaining = maxf(day_time_remaining - delta, 0.0)
 			if day_time_remaining <= 0.0:
 				_begin_service_closing()
@@ -580,6 +589,7 @@ func _build_overlay() -> void:
 	)
 
 	blessing_select_controller = BlessingSelectController.new()
+	blessing_select_controller.refresh_permission = Callable(self, "_can_refresh_goddess_selection").bind(&"")
 	add_child(blessing_select_controller)
 	blessing_select_controller.configure_ui(
 		overlay_controller.get_title_label(),
@@ -593,6 +603,7 @@ func _build_overlay() -> void:
 	)
 	blessing_select_controller.set_duration(blessing_select_duration)
 	skill_upgrade_select_controller = SkillUpgradeSelectController.new()
+	skill_upgrade_select_controller.refresh_permission = Callable(self, "_can_refresh_goddess_selection")
 	add_child(skill_upgrade_select_controller)
 	skill_upgrade_select_controller.configure_ui(
 		overlay_controller.get_title_label(),
@@ -895,6 +906,8 @@ func _get_service_duration() -> float:
 func _enter_prepare_phase() -> void:
 	if run_context == null:
 		return
+	boss_arrival_countdown_remaining = -1.0
+	run_context.boss_arrival_countdown_remaining = -1.0
 	if not tutorial_mode and progression_state != null and progression_state.day_index == 6:
 		progression_state.record_final_menu(run_context.selected_order_group.get("regular_menu_dish_ids", progression_state.get_menu_dish_ids()))
 	for actor: Node in get_tree().get_nodes_in_group("player"):
@@ -999,13 +1012,23 @@ func _update_customer_queue_hud() -> void:
 func _begin_service_closing() -> void:
 	if run_context.service_closing:
 		return
-	# On BOSS days the clock introduces the special guest; completing their
-	# entire order, rather than the clock, closes normal customer arrivals.
 	if bool(run_context.selected_order_group.get("boss_special_guest", false)):
-		_arrive_special_guest()
-		if banquet_transition_active: return
-		if order_manager != null and order_manager.special_guest_active:
+		if bool(run_context.selected_order_group.get("boss_banquet", false)):
+			run_context.service_closing = true
+			boss_arrival_countdown_remaining = 30.0
+			run_context.boss_arrival_countdown_remaining = boss_arrival_countdown_remaining
+			customer_traffic.close()
+			if is_instance_valid(customer_queue_hud): customer_queue_hud.clear_notice()
+			if order_manager != null: order_manager.begin_closing()
+			if overlay_controller != null: overlay_controller.show_toast("营业结束 · BOSS客人将在30秒后到来，请完成现有订单", 6.0)
+			_update_run_status_hud()
 			return
+		else:
+			_arrive_special_guest()
+			if order_manager != null and order_manager.special_guest_active:
+				return
+	if run_context.service_closing:
+		return
 	run_context.service_closing = true
 	customer_traffic.close()
 	if is_instance_valid(customer_queue_hud):
@@ -1035,16 +1058,7 @@ func _arrive_special_guest() -> void:
 
 func _finish_banquet_arrival() -> void:
 	banquet_transition_active = false
-	# Every outstanding regular guest leaves peacefully for the private banquet.
-	# Return only plates left on tables, preserving the day's plate circulation.
-	var plates := 0
-	for count: Variant in order_manager.table_dirty_plates.values(): plates += int(count)
-	if plates > 0:
-		var sinks := get_tree().get_nodes_in_group("plate_sinks")
-		if not sinks.is_empty():
-			sinks[0].dirty_plates += plates
-			sinks[0]._refresh()
-	order_manager.begin_banquet(run_context.selected_order_group.get("boss_special_orders", []))
+	order_manager.begin_banquet(run_context.selected_order_group.get("boss_special_orders", []), _get_unlocked_serving_counter_count())
 	run_context.special_guest_arrived = true
 	for actor: Node in get_tree().get_nodes_in_group("player"):
 		if actor.has_method("suppress_action_inputs_until_release"): actor.suppress_action_inputs_until_release()
@@ -1521,6 +1535,9 @@ func _on_level_up_reached(new_level: int) -> void:
 	if progression_state != null:
 		progression_state.add_blessing_points(1)
 	_update_run_status_hud()
+
+func _can_refresh_goddess_selection(kind: StringName) -> bool:
+	return _get_state() == LevelContext.LevelState.BLESSING_SELECT and active_skill_upgrade_kind == kind
 
 func _enter_blessing_select() -> void:
 	if progression_state != null and progression_state.has_pending_skill_upgrade():
@@ -1999,7 +2016,7 @@ func _sync_serving_counters_to_day() -> void:
 
 func _get_unlocked_serving_counter_count() -> int:
 	var day: int = progression_state.day_index if progression_state != null else 0
-	return 7 if day >= 4 else (5 if day >= 2 else 3)
+	return 5 if day >= 2 else 3
 
 func reconcile_removed_menu_ingredients(allowed_ids: Array[StringName]) -> void:
 	# Remove only world-side ingredients that are no longer reachable from the

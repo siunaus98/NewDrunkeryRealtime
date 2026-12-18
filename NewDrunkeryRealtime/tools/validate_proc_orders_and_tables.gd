@@ -37,23 +37,20 @@ func validate_distribution() -> void:
 		var expected := Groups.get_day_order_level_weights(day)
 		for level in range(3):
 			check(absf(float(counts[level]) / 6000.0 - float(expected[level])) < 0.025, "Day %d level %d follows target: %s" % [day + 1, level + 1, counts])
-	check(Groups.get_day_order_level_weights(4) == Groups.get_day_order_level_weights(5) and Groups.get_day_order_level_weights(5) == Groups.get_day_order_level_weights(6), "Days five to seven keep 25/50/25")
+	check(Groups.get_day_order_level_weights(4) == Groups.get_day_order_level_weights(5), "Days five and six keep the same normal-branch tier mix")
+	check(Groups.get_elite_customer_chance(0) == 0.0 and is_equal_approx(Groups.get_elite_customer_chance(1), 0.10) and is_equal_approx(Groups.get_elite_customer_chance(2), 0.20) and is_equal_approx(Groups.get_elite_customer_chance(4), 0.30), "Elite chance ramps after day one")
 	var high_only: Array[StringName] = [Items.DRINK_ROYAL_AGED_ID]
 	check(Groups._choose_customer_dishes(high_only, 2, rng, &"", false) == high_only, "Missing target levels fall back to actual menu")
 	var elite_menu: Array[StringName] = []
 	for id: StringName in Items.get_all_dish_ids():
 		if not Items.is_boss_dish(id) and not Items.is_dessert(id): elite_menu.append(id)
-	var elite_counts := [0, 0, 0]
-	var courses := 0
+	var elite_visits := 0
 	for visit in range(10000):
 		var selected := Groups._choose_customer_dishes(elite_menu, 6, rng, &"")
-		if selected.size() <= 1: continue
-		for id: StringName in selected:
-			elite_counts[Items.get_dish_difficulty(id) - 1] += 1
-			courses += 1
-	check(courses > 0, "Elite courses were exercised")
-	for level in range(3):
-		check(absf(float(elite_counts[level]) / courses - [0.25, 0.50, 0.25][level]) < 0.03, "Elite categories use the same level progression")
+		if selected.size() > 1:
+			elite_visits += 1
+			check(selected.size() in [2, 3] and selected.all(func(id: StringName) -> bool: return id in elite_menu), "Elite courses remain valid menu dishes")
+	check(absf(float(elite_visits) / 10000.0 - 0.30) < 0.02, "Day seven elite guest probability is thirty percent")
 	check(is_equal_approx(Groups.get_order_weight(Items.DRINK_GOLD_ALE_ID), Groups.get_order_weight(Items.DRINK_ROYAL_AGED_ID)), "Advanced wine has no hidden complexity penalty")
 
 func validate_feedback() -> void:
@@ -135,13 +132,13 @@ func validate_feedback() -> void:
 
 func validate_tables() -> void:
 	var tables := get_nodes_in_group("serving_counters")
-	check(tables.size() == 7, "Seven tables authored")
+	check(tables.size() == 5, "Five tables authored")
 	var kitchen: Rect2 = main.get_node("PrototypeMap").get_kitchen_zone_bounds()
 	var counts := [0, 0, 0]
 	for day in range(7):
 		flow.progression_state.day_index = day
 		flow._sync_serving_counters_to_day()
-		check(tables.filter(func(table: Node) -> bool: return table.visible).size() == [3, 3, 5, 5, 7, 7, 7][day], "Table unlock progression is 3 / 5 / 7")
+		check(tables.filter(func(table: Node) -> bool: return table.visible).size() == [3, 3, 5, 5, 5, 5, 5][day], "Table unlock progression is 3 then 5")
 	for table: Node2D in tables:
 		clear()
 		table.show()
@@ -179,7 +176,7 @@ func validate_tables() -> void:
 		simulate(food, 180)
 		check(food.is_queued_for_deletion() and results.size() == 1, "Conveyor actually serves table %d" % slot)
 		check(manager.get_table_dirty_plates(slot) == 1, "Automated table retains dirty plate")
-	check(counts == [2, 3, 2], "Layout has two left, three bottom, two right")
+	check(counts == [1, 3, 1], "Layout has one left, three bottom, one right")
 	check(is_equal_approx(flow.customers_per_minute, 2.5), "Arrival rate remains 2.5 per minute")
 	clear()
 	flow.run_context.selected_order_group = {"regular_menu_dish_ids": [Items.DRINK_GOLD_ALE_ID]}

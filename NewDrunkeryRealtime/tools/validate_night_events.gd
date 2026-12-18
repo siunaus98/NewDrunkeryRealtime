@@ -57,16 +57,16 @@ func run() -> void:
 	state.day_index = 2
 	state.create_next_non_drink_offer()
 	var old := state.pending_menu_offer_ids.duplicate()
-	check(state.refresh_menu_offer(), "Normal menu offers can be refreshed")
-	check(state.menu_refreshes == 2 and state.pending_menu_offer_ids != old, "Menu refresh costs one shared charge and changes candidates")
+	check(not state.refresh_menu_offer(), "Recipe offers cannot be refreshed")
+	check(state.menu_refreshes == 3 and state.pending_menu_offer_ids == old, "Recipe offers and refresh budget stay fixed")
 	var snapshot := state.get_snapshot()
 	var restored := State.new()
 	restored.reset(0)
 	restored.apply_snapshot(snapshot)
-	check(restored.menu_refreshes == 2 and restored.pending_menu_offer_ids == state.pending_menu_offer_ids, "Offers and global refresh budget survive snapshots")
+	check(restored.menu_refreshes == 3 and restored.pending_menu_offer_ids == state.pending_menu_offer_ids, "Offers and refresh budget survive snapshots")
 	check(restored.events.snapshot() == state.events.snapshot(), "Event history and modifiers survive snapshots")
 	state._clear_pending_menu_offer()
-	check(not state.refresh_menu_offer() and state.menu_refreshes == 2, "Viewing the menu cannot spend a refresh")
+	check(not state.refresh_menu_offer() and state.menu_refreshes == 3, "Viewing the menu cannot spend a refresh")
 	var drinks_state := State.new()
 	drinks_state.reset(0, 1, 99)
 	check(drinks_state.create_event_menu_offer(Items.DRINK_OASIS_WINE_ID, &"higher"), "Engraver can replace a drink within its own category")
@@ -130,24 +130,26 @@ func run() -> void:
 	flow.progression_state.gold = 1000
 	await settle()
 	var sink: Node = events_controller.host_facility
-	var initial_plates: int = sink.clean_plates
+	var assembly: Node = get_nodes_in_group("assembly_stations")[0]
+	var initial_plates: int = assembly.clean_plates + sink.clean_plates
 	events_controller.open_dialogue()
 	if OS.get_cmdline_user_args().has("--capture"):
 		await settle()
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://_artifact_work/night_porcelain_dialogue.png")
 	select_option(&"buy")
-	check(sink.clean_plates == initial_plates + 1 and sink.event_plate_bonus == 1, "Buying adds one physical clean plate")
+	check(assembly.clean_plates + sink.clean_plates == initial_plates + 1 and sink.event_plate_bonus == 1, "Buying adds one physical clean plate")
 	select_option(&"done")
 	var plate_count: int = sink.clean_plates
 	events_controller.refresh_night()
 	check(sink.clean_plates == plate_count, "Refreshing scene presence cannot duplicate plates")
 	sink.reset_state()
-	check(sink.clean_plates == sink.STARTING_PLATES + 1, "Phase resets keep purchased plate capacity")
+	assembly.reset_state()
+	check(assembly.clean_plates == initial_plates + 1 and sink.clean_plates == 0, "Phase resets keep purchased plate capacity once at assembly")
 	stage_event(&"porcelain", 3)
 	events_controller.open_dialogue()
 	select_option(&"sell")
-	check(sink.event_plate_bonus == 0 and sink.clean_plates == sink.STARTING_PLATES, "Selling removes exactly one plate")
+	check(sink.event_plate_bonus == 0 and assembly.clean_plates + sink.clean_plates == initial_plates, "Selling removes exactly one plate")
 	select_option(&"done")
 	check(is_equal_approx(flow.progression_state.events.wash_speed, 1.05), "Cleaning modifiers add: -20% and +25% produce +5%")
 

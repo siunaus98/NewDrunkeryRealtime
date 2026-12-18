@@ -553,8 +553,6 @@ func _update_labels() -> void:
 			overlay_hint_label.text = "K 返回" if offer_dish_ids.is_empty() else "Space 选择 / 确认 · K 返回"
 		else:
 			overlay_hint_label.text = "Space 选择 / 确认 · K 返回"
-		if not offer_dish_ids.is_empty() and not event_exchange:
-			overlay_hint_label.text += "    L：刷新（全局剩余 %d 次）" % refreshes_remaining
 		# Build the complete authored hint before substituting to avoid treating
 		# a newly assigned key as another old token.
 		overlay_hint_label.text = preload("res://Scripts/Input/GameKeys.gd").text(overlay_hint_label.text)

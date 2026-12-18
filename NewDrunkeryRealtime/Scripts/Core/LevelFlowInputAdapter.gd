@@ -70,7 +70,7 @@ static func decode(event: InputEvent, state: int, forge_pending: bool = false, m
 			if Keys.pressed(event, &"order_previous"): return Action.PREVIOUS_CATEGORY
 			if Keys.pressed(event, &"order_next"): return Action.NEXT_CATEGORY
 			if Keys.pressed(event, &"primary_attack"):
-				return Action.TOGGLE_MENU if menu_read_only else Action.REFRESH
+				return Action.TOGGLE_MENU if menu_read_only else Action.CONSUME
 			if _is_cancel_pressed(event) or Keys.pressed(event, &"interact"):
 				return Action.CANCEL
 			if Keys.pressed(event, &"ui_navigate_left") or Keys.pressed(event, &"move_left"):

@@ -34,7 +34,7 @@ func run() -> void:
 	var music_slot: int = audio.music_slot
 	check(audio.current_music == &"tutorial", "Tutorial starts its dedicated music")
 	var kitchen: Rect2 = main.get_node("PrototypeMap").get_region_bounds(&"kitchen")
-	check(main.get_node("AssemblyStation").global_position == kitchen.get_center() + Vector2(0,192), "Assembly uses the centred production island home")
+	check(main.get_node("AssemblyStation").global_position == Vector2(2368, 1280), "Assembly uses the grid-aligned production island home")
 	await capture_view("opening")
 	for id in ["StorageCabinetCrispSprout", "TestCooker", "AssemblyStation", "TrashBin"]: visible_goal(main.get_node(id), "Opening " + id)
 	check(not tutorial.target_label.visible and not tutorial.route_active, "On-screen ingredient box uses the circle alone")
@@ -54,7 +54,7 @@ func run() -> void:
 		await capture_view("transition_%02d" % (chapter + 1))
 		for id: String in next_props[chapter]: visible_goal(main.get_node(id), "Transition %d new %s" % [chapter + 1, id])
 		if chapter == 2:
-			check(get_nodes_in_group("drink_barrels").size() == 1 and main.get_node("FixedBarrelLeftA").global_position == Vector2(2560,576), "Exactly one barrel occupies the production upper-right barrel bay")
+			check(get_nodes_in_group("drink_barrels").size() == 1 and main.get_node("FixedBarrelLeftA").global_position == Vector2(1344,1216), "Exactly one teaching barrel occupies the production upper-left floor bay")
 		if chapter == 6: visible_goal(tutorial.forage, "New forage near merchant")
 		if chapter == 7: visible_goal(tutorial.enemy, "New enemy near gathering")
 		if chapter == 9:

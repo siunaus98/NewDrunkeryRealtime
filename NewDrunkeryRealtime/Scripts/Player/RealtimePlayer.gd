@@ -339,7 +339,12 @@ func _process(delta: float) -> void:
 	queue_redraw()
 	var suppress_interaction_input: bool = interaction_input_suppressed_frame == Engine.get_process_frames()
 	if input_gate.is_just_pressed(&"pickup_drop") and not suppress_interaction_input:
+		# A take/drop and carry press in one frame must not empty the hands and
+		# then reuse them for a facility. Give the item action the whole frame.
+		var had_held_item := is_holding_item()
 		_handle_pickup_drop()
+		if had_held_item:
+			suppress_interaction_input = true
 	if get_tree().paused:
 		return
 	if input_gate.is_just_pressed(&"interact") and not suppress_interaction_input:

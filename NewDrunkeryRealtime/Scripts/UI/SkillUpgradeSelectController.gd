@@ -8,6 +8,7 @@ var overlay_hint_label: Label
 var cards_root: HBoxContainer
 var card_panels: Array[Panel] = []
 var progression_state: Object
+var refresh_permission: Callable
 var kind: StringName = &""
 var options: Array[Dictionary] = []
 var selected_index: int = 0
@@ -106,6 +107,8 @@ func confirm_selection() -> Dictionary:
 	return result
 
 func refresh_selected() -> bool:
+	if not refresh_permission.is_valid() or not refresh_permission.call(kind):
+		return false
 	if options.is_empty() or progression_state == null or not progression_state.spend_skill_refresh():
 		return false
 	var excluded: Array[StringName] = []

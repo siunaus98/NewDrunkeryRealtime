@@ -32,6 +32,7 @@ var active_map_mechanism_ids: Array[StringName] = []
 var boss_enhanced_map_mechanism_id: StringName = &""
 var special_guest_arrived: bool = false
 var service_closing: bool = false
+var boss_arrival_countdown_remaining: float = -1.0
 
 func initialize(order_group: Dictionary, new_reputation_max: int = 100) -> void:
 	selected_order_group = order_group.duplicate(true)
@@ -40,6 +41,7 @@ func initialize(order_group: Dictionary, new_reputation_max: int = 100) -> void:
 	failed_orders = 0
 	special_guest_arrived = false
 	service_closing = false
+	boss_arrival_countdown_remaining = -1.0
 	reputation_max = max(new_reputation_max, 1)
 	reputation = reputation_max
 	danger_active = false

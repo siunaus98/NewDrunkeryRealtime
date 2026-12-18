@@ -4,7 +4,7 @@ extends RefCounted
 const ENTRIES: Array[Dictionary] = [
 	{"id": &"flyer", "name": "传单机", "cost": 80, "limit": 1, "script": "MagicFacility", "shop_description": "消耗魔力招揽客人，可连续使用。", "detail": "消耗1魔力，无冷却招来普通客人。"},
 	{"id": &"fire_furnace", "name": "火神炉", "cost": 100, "limit": 1, "script": "MagicFacility", "shop_description": "为料理赐福，提高上菜收益。", "detail": "消耗2魔力，6秒祝福料理。收益+10%，连续上祝福菜每次再+5%，最高+30%。"},
-	{"id": &"water_dispenser", "name": "饮水机", "cost": 50, "limit": 1, "script": "MagicFacility", "shop_description": "提供冰水，安抚等待中的客人。", "detail": "冰水消耗2魔力，恢复已接单客人损失耐心的50%；每客一次，特殊客人除外。"},
+	{"id": &"water_dispenser", "name": "饮水机", "cost": 50, "limit": 1, "script": "MagicFacility", "shop_description": "消耗魔力，自动为最焦急的客人送去冰水。", "detail": "交互消耗3魔力；每12秒自动向耐心比例最低的已接单普通客人送水，恢复其损失耐心的50%，每客一次。BOSS不接受冰水。"},
 	{"id": &"net_rack", "name": "魔网架", "cost": 80, "limit": 1, "script": "MagicFacility", "shop_description": "布下魔网，困住敌人并使其更易受伤，小心误伤自己。", "detail": "消耗2魔力。普通敌人禁锢并承伤翻倍；BOSS减速30%、承伤+25%。"},
 	{"id": &"healing_spring", "name": "治疗之泉", "cost": 100, "limit": 1, "script": "MagicFacility", "shop_description": "恢复生命，方便再次出发。", "detail": "消耗2魔力回复50%最大生命。每人冷却180秒，跨昼夜重置。"},
 	{"id": &"portal", "name": "微型传送门（一对）", "cost": 100, "limit": 1, "script": "PortalFacility", "pair": true, "shop_description": "在传送门之间运送物品。", "detail": "消耗1魔力传送整件物品，距离越远越慢；一对门共用一次传送。"},
@@ -23,7 +23,7 @@ static func definition(id: StringName) -> Dictionary:
 	return {}
 
 static func magic_cost(id: StringName) -> int:
-	return int({&"fire_furnace": 2, &"water_dispenser": 2, &"net_rack": 2, &"healing_spring": 2, &"portal": 1, &"duplicator": 1, &"flyer": 1}.get(id, 0))
+	return int({&"fire_furnace": 2, &"water_dispenser": 3, &"net_rack": 2, &"healing_spring": 2, &"portal": 1, &"duplicator": 1, &"flyer": 1}.get(id, 0))
 
 static func available(id: StringName, count: int) -> bool:
 	var entry := definition(id)

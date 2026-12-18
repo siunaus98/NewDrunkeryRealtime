@@ -349,12 +349,14 @@ func can_start_business() -> bool:
 	return pending_dish == &"" and not confirm_open and boss_menu_dish_ids.all(func(id: StringName) -> bool: return id in draft) and bool(Rules.inspect(draft, available, progression.day_index).valid)
 
 func _refresh_summary() -> void:
-	var popular: Array[StringName] = progression.get_popular_dishes(draft)
+	var popular: Array[StringName] = []
+	if progression.daily_popular_dishes.has(str(progression.day_index)):
+		popular = progression.get_popular_dishes()
 	var names: PackedStringArray = []
 	for id: StringName in popular: names.append(Items.get_item_display_name(id))
-	popular_label.text = "今日热门%s：%s · 同等级权重×4" % ["预览" if not progression.daily_popular_dishes.has(str(progression.day_index)) else "", "、".join(names)]
+	popular_label.text = "今日热菜：备菜开始时揭晓" if popular.is_empty() else "今日热菜：%s" % "、".join(names)
 	popular_label.add_theme_font_size_override("font_size", 16 if compact else 18)
-	popular_label.tooltip_text = "备菜开始时固定；随菜单预览，不因重新打开或调整顺序而刷新。"
+	popular_label.tooltip_text = "至少一半的点单从两道热菜中等概率抽取，其余按当日规则点单。"
 	var report := Rules.inspect(draft, available, progression.day_index)
 	flavor_heading.text = "有味 · 最终日助力" if progression.day_index == 6 else "有味 · 收益预览"
 	var needed: Dictionary = report.required

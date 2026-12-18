@@ -11,6 +11,7 @@ var blessing_timer_bar_fill: ColorRect
 var blessing_cards_root: HBoxContainer
 var blessing_card_panels: Array[Panel] = []
 var progression_state: Object
+var refresh_permission: Callable
 
 const OPTION_COUNT: int = 3
 
@@ -132,6 +133,8 @@ func confirm_selection() -> Dictionary:
 	return blessing_data
 
 func refresh_selected() -> bool:
+	if not refresh_permission.is_valid() or not refresh_permission.call():
+		return false
 	if blessing_options.is_empty() or progression_state == null:
 		return false
 	var candidates: Array[Dictionary] = _build_available_blessing_options(blessing_options, false)

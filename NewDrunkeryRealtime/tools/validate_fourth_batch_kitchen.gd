@@ -18,10 +18,13 @@ func run() -> void:
 	var map: Node2D = main.get_node("PrototypeMap")
 	var kitchen: Rect2 = map.get_region_bounds(&"kitchen")
 	var assembly: Node2D = main.get_node("AssemblyStation")
-	check(assembly.get_layout_footprint() == Vector2i(4, 3), "Production combination station occupies four by three cells")
-	check(is_equal_approx(assembly.position.x, kitchen.get_center().x), "Production island is horizontally centered")
-	var central_row_y := kitchen.position.y + floorf(kitchen.size.y / 128 / 2) * 128 + 64
-	check(is_equal_approx(assembly.position.y, central_row_y + 128), "Production island is one row below the central grid row")
+	check(assembly.get_layout_footprint() == Vector2i(3, 2), "Production combination station occupies three by two cells")
+	var tile: Vector2 = map.get_tile_size()
+	var top_left_cell: Vector2 = map.to_local(assembly.global_position) / tile - Vector2(assembly.get_layout_footprint()) * 0.5
+	check(top_left_cell.is_equal_approx(top_left_cell.round()), "Production island edges align with floor grid lines")
+	var last_cell: Vector2 = (top_left_cell + Vector2(assembly.get_layout_footprint())).ceil()
+	var occupied: Vector2 = last_cell - top_left_cell.floor()
+	check(occupied == Vector2(3, 2), "Production island covers exactly six floor cells")
 	var initial_facilities: Array[Node2D] = []
 	for node: Node in main.get_children():
 		if node is Node2D and node.has_method("get_layout_footprint") and kitchen.has_point(node.global_position):
@@ -51,7 +54,7 @@ func run() -> void:
 	for counter: Node2D in get_nodes_in_group("serving_counters"):
 		check(interaction_point(counter, floor_positions) != Vector2.INF, "Production kitchen can reach customer table " + String(counter.name))
 	for side in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-		actor.global_position = assembly.global_position + side * (Vector2(256, 192) + Vector2.ONE * 24) - actor.get_node("CollisionShape2D").position
+		actor.global_position = assembly.global_position + side * (Vector2(192, 128) + Vector2.ONE * 24) - actor.get_node("CollisionShape2D").position
 		actor.aim_direction = -side
 		actor.interaction_controller.update_current_interaction_target(actor.get_interaction_origin_world(), -side, actor.interaction_radius, actor.interaction_angle_degrees, actor.floor_interaction_radius)
 		check(actor.interaction_controller.get_current_interaction_target() == assembly, "Actual focus reaches expanded island from " + str(side))

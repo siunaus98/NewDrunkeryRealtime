@@ -23,7 +23,11 @@ func update_day_clock(
 ) -> void:
 	if not is_instance_valid(hud):
 		return
-	if _order_manager != null and _order_manager.banquet_active:
+	if context != null and context.boss_arrival_countdown_remaining >= 0.0:
+		hud.set_day_clock(remaining, prepare_duration + service_duration, prepare_duration,
+			"BOSS即将到来", true, true, false, context.boss_arrival_countdown_remaining)
+		return
+	if _order_manager != null and _order_manager.get("banquet_active") == true:
 		hud.day_clock.visible = true
 		hud.day_clock.set_inactive(false)
 		hud.day_clock.set_banquet(_order_manager.get_special_guest_clock())

@@ -69,11 +69,15 @@ func is_holding_item() -> bool:
 	return held_item_id != &""
 
 func can_pick_up_item(item_id: StringName = &"", process_state: StringName = TestItemDefs.PROCESS_STATE_NONE, payload: Dictionary = {}) -> bool:
+	if player.is_carrying_facility():
+		return false
 	if held_item_id == TestItemDefs.DIRTY_PLATE_ID and item_id == TestItemDefs.DIRTY_PLATE_ID:
 		return true
 	return not is_holding_item() or (held_item_id == TestItemDefs.PLATE_ID and (CarryItemRules.can_collect(held_item_payload, item_id, process_state, payload) or CarryItemRules.can_load_dish(held_item_payload, item_id, payload)))
 
 func pick_up_item(item_id: StringName, item_texture: Texture2D, process_state: StringName = TestItemDefs.PROCESS_STATE_NONE, recipe_signature: String = "", payload: Dictionary = {}) -> bool:
+	if player.is_carrying_facility():
+		return false
 	if held_item_id == TestItemDefs.DIRTY_PLATE_ID and item_id == TestItemDefs.DIRTY_PLATE_ID:
 		held_item_payload["dirty_plate_count"] = CarryItemRules.dirty_plate_count(held_item_payload) + CarryItemRules.dirty_plate_count(payload)
 		_update_held_item_process_mark()

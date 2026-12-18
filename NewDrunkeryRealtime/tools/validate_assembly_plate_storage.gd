@@ -82,6 +82,7 @@ func run() -> void:
 	station.reset_state()
 	sink.reset_state()
 	sink.set_event_plate_bonus(-1)
+	main.get_node("LevelFlowController").progression_state.events.extra_plates = -1
 	check(station.clean_plates == 2 and sink.clean_plates == 0, "Porcelain sale can remove a plate from assembly when rack is empty")
 	sink.set_event_plate_bonus(-1)
 	check(station.clean_plates == 2, "Refreshing event allocation cannot sell the same plate twice")
@@ -89,10 +90,11 @@ func run() -> void:
 	sink.reset_state()
 	check(station.clean_plates + sink.clean_plates == 2, "Night reset preserves sold plate capacity")
 	sink.set_event_plate_bonus(1)
+	main.get_node("LevelFlowController").progression_state.events.extra_plates = 1
 	check(station.clean_plates + sink.clean_plates == 4, "Buying back and adding a plate preserves correct total")
 	sink.reset_state()
 	station.reset_state()
-	check(station.clean_plates == 3 and sink.clean_plates == 1, "Purchased extra plate survives reset regardless of reset order")
+	check(station.clean_plates == 4 and sink.clean_plates == 0, "Purchased extra plate survives reset once at assembly regardless of reset order")
 	main.queue_free()
 	await process_frame
 	print("ASSEMBLY PLATE STORAGE: %d checks, %d failures" % [checks, failures.size()])

@@ -3,16 +3,15 @@ extends StaticBody2D
 
 const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 
-const BARREL_TEXTURE = preload("res://ArtResource/Kitchen/drink_barrel.svg")
 const InteractionGeometry = preload("res://Scripts/Core/InteractionGeometry.gd")
 
 const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
 const CarryItemRules = preload("res://Scripts/Kitchen/CarryItemRules.gd")
 const UltimateBoost = preload("res://Scripts/Player/UltimateFacilityBoost.gd")
 
-@export var footprint: Vector2i = Vector2i(2, 1)
-@export var body_size: Vector2 = Vector2(238.0, 96.0)
-# Only reserve the barrel's own two-cell footprint. Adjacent cells remain
+@export var footprint: Vector2i = Vector2i.ONE
+@export var body_size: Vector2 = Vector2(112.0, 112.0)
+# Only reserve the barrel's own single-cell footprint. Adjacent cells remain
 # available for storage or support facilities so players can build a compact
 # supply-box -> standing-space -> barrel brewing loop.
 @export var interaction_block_margin_cells: int = 0
@@ -21,9 +20,9 @@ const UltimateBoost = preload("res://Scripts/Player/UltimateFacilityBoost.gd")
 @export var servings_per_fill: int = 2
 @export var max_servings: int = 3
 @export var pickup_distance: float = 160.0
-@export var interaction_area_center: Vector2 = Vector2(0.0, -10.0)
-@export var interaction_area_size: Vector2 = Vector2(258.0, 132.0)
-@export var interaction_area_columns: int = 4
+@export var interaction_area_center: Vector2 = Vector2.ZERO
+@export var interaction_area_size: Vector2 = Vector2(112.0, 112.0)
+@export var interaction_area_columns: int = 3
 @export var interaction_area_rows: int = 2
 @export var normal_modulate: Color = Color.WHITE
 @export var highlight_modulate: Color = Color(1.2, 1.16, 0.92, 1.0)
@@ -51,8 +50,8 @@ func _ready() -> void:
 	_apply_shape()
 	drink_sprite = Sprite2D.new()
 	drink_sprite.name = "FinishedDrink"
-	drink_sprite.position = Vector2(-4, -6)
-	drink_sprite.scale = Vector2.ONE * 0.56
+	drink_sprite.position = Vector2(0, 9)
+	drink_sprite.scale = Vector2.ONE * 0.34
 	add_child(drink_sprite)
 	queue_redraw()
 
@@ -73,13 +72,29 @@ func get_layout_footprint() -> Vector2i:
 func get_layout_block_margin_cells() -> int:
 	return interaction_block_margin_cells
 
+func validate_placement(at: Vector2) -> bool:
+	var refs := preload("res://Scripts/Core/LevelRefs.gd").find_from(self)
+	var map: Node = refs.get_prototype_map() if refs != null else null
+	if map == null or not map.is_point_in_kitchen_zone(at):
+		return false
+	var half_size: Vector2 = Vector2(get_layout_footprint()) * map.get_tile_size() * 0.5
+	if not map.get_kitchen_zone_bounds().encloses(Rect2(at - half_size, half_size * 2.0)):
+		return false
+	return map.is_point_in_playable_area(at, half_size - Vector2.ONE * 2.0)
+
 func is_pickup_drop_focusable(other_player: Node) -> bool:
 	if preload("res://Scripts/Facilities/FacilityWorkPause.gd").is_paused(self):
 		return true
 	return not is_carried and visible and (can_take_item(other_player) or can_receive_item(other_player) or not other_player.is_holding_item())
 
 func can_be_moved_by_player(_player: Node) -> bool:
-	return not is_carried and is_visible_in_tree()
+	return not is_carried and is_visible_in_tree() and not preload("res://Scripts/Facilities/FacilityWorkPause.gd").is_paused(self)
+
+func get_facility_carry_rect_global() -> Rect2:
+	return Rect2(global_position - body_size * 0.5, body_size)
+
+func get_facility_preview_data() -> Dictionary:
+	return {"body_size": body_size, "base_color": Color("8c5b38"), "accent_color": Color("cf9c54"), "outline_color": Color("452c20")}
 
 func set_facility_carried(carried: bool) -> void:
 	is_carried = carried
@@ -161,8 +176,8 @@ func get_interaction_button_prompt(other_player: Node) -> String:
 	if _can_insert_input(other_player):
 		return "J PLACE"
 	if can_take_item(other_player):
-		return "J TAKE / K 搬起"
-	return "K 搬起" if not other_player.is_holding_item() else ""
+		return "J TAKE"
+	return ""
 
 func get_pickup_drop_positions() -> Array[Vector2]:
 	return InteractionGeometry.grid_points(global_transform, interaction_area_center, interaction_area_size, interaction_area_columns, interaction_area_rows)
@@ -281,14 +296,13 @@ func _apply_shape() -> void:
 		item_blocker_shape.shape = shape
 
 func _draw() -> void:
-	draw_texture_rect(BARREL_TEXTURE, Rect2(Vector2(-body_size.x * 0.5, -72), Vector2(body_size.x, 144)), false)
 	if serving_count > 0:
-		draw_circle(Vector2(40.0, 25.0), 18.0, outline_color)
-		draw_circle(Vector2(40.0, 25.0), 15.0, Color("f3dfb0"))
+		draw_circle(Vector2(42.0, 40.0), 14.0, outline_color)
+		draw_circle(Vector2(42.0, 40.0), 11.5, Color("f3dfb0"))
 		var font: Font = ThemeDB.fallback_font
 		var count_text: String = str(serving_count)
-		var text_width: float = font.get_string_size(count_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-		draw_string(font, Vector2(40.0 - text_width * 0.5, 33.0), count_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, outline_color)
+		var text_width: float = font.get_string_size(count_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		draw_string(font, Vector2(42.0 - text_width * 0.5, 47.0), count_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, outline_color)
 	if queued_fill_count > 0 and _can_fill(null):
 		var brew_ratio: float = clampf(fill_progress / maxf(fill_duration, 0.01), 0.0, 1.0)
 		var brew_rect := Rect2(Vector2(-body_size.x * 0.38, body_size.y * 0.5 + 10.0), Vector2(body_size.x * 0.76, 10.0))

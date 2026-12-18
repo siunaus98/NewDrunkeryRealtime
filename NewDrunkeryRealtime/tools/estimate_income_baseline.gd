@@ -40,7 +40,7 @@ func _initialize() -> void:
 			while elapsed < 180.0:
 				visits += 1
 				var course_count := 1
-				if elite_active and rng.randf() < Groups.ELITE_CUSTOMER_CHANCE:
+				if rng.randf() < (Groups.get_elite_customer_chance(6) if elite_active else 0.0):
 					course_count = 3 if rng.randi_range(0, 2) == 2 else 2
 				dishes += course_count
 				var spread := 0.7 if rng.randf() < 0.1 else 0.5
