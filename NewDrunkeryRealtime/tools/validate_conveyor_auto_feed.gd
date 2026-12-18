@@ -30,6 +30,10 @@ func settle() -> void:
 		await process_frame
 
 func belt(at: Vector2 = CENTRE, turns: int = 0) -> Node2D:
+	# This suite exercises upgraded automatic inputs; baseline belts only transport.
+	var state: RefCounted = main.get_node("LevelFlowController").progression_state
+	if state.get_stat_purchase_count(&"facility_upgrade_conveyor_auto") == 0:
+		state.increment_stat_purchase_count(&"facility_upgrade_conveyor_auto")
 	var node: Node2D = load("res://Scenes/Restaurant/support_facility.tscn").instantiate()
 	node.position = at
 	node.direction_quarter_turn = turns
@@ -126,7 +130,7 @@ func run() -> void:
 
 	clear_runtime()
 	belt()
-	var assembly := facility("assembly_station", CENTRE + Vector2(384, 0), .52)
+	var assembly := facility("assembly_station", CENTRE + Vector2(320, 0), .52)
 	var prepared := loose(CENTRE, Items.VEG_LEAF_ID, Items.PROCESS_STATE_CUT, {"process_energy_rewarded": true})
 	await settle()
 	simulate(prepared)

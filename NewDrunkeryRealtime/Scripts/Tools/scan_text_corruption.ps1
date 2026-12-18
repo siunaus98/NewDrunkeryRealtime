@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-$projectRoot = 'D:\P-ND\NP\NewDrunkeryRealtime'
+$projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $targetExtensions = @('.gd', '.tscn', '.md', '.godot')
 $skipDirs = @('.godot', '.git')
 $replacementChar = [char]0xFFFD

@@ -23,11 +23,11 @@ func run() -> void:
 	var map: Node = main.get_node("PrototypeMap")
 	var manager: Node = main.get_node("OrderManager")
 	var kitchen: Rect2 = map.get_kitchen_zone_bounds()
-	check(get_nodes_in_group("serving_counters").size() == 7, "Exactly seven authored serving tables")
+	check(get_nodes_in_group("serving_counters").size() == 5, "Exactly five authored serving tables")
 	for day in range(7):
 		flow.progression_state.day_index = day
 		flow._sync_serving_counters_to_day()
-		var expected: int = [3, 3, 5, 5, 7, 7, 7][day]
+		var expected: int = [3, 3, 5, 5, 5, 5, 5][day]
 		check(flow._get_unlocked_serving_counter_count() == expected, "Day %d unlocks %d counters" % [day + 1, expected])
 		var visible := 0
 		for counter: Node2D in get_nodes_in_group("serving_counters"):

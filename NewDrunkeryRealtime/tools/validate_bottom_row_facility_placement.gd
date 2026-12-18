@@ -37,7 +37,7 @@ func run() -> void:
 	var player: Node2D = main.get_node("Player")
 	var map: Node2D = main.get_node("PrototypeMap")
 	var counters: Array = get_nodes_in_group("serving_counters")
-	check(counters.size() == 7, "All seven serving counters are available")
+	check(counters.size() == 5, "All five serving counters are available")
 	counters = counters.filter(func(counter: Node2D) -> bool: return is_zero_approx(counter.rotation))
 	check(counters.size() == 3, "Three serving counters remain along the bottom")
 	check(int(map.rows) == 16, "Facility grid includes the kitchen row directly in front of serving counters")

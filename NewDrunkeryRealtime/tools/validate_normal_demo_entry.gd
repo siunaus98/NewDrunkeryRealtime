@@ -22,6 +22,9 @@ func run() -> void:
 	current_scene = title
 	await process_frame
 	check(title.current_mode == title.ScreenMode.TITLE, "Normal launch opens the title")
+	var menu_titles: Array[String] = []
+	for button: Button in title.title_menu_buttons: menu_titles.append(button.text)
+	check(menu_titles == ["开始", "图鉴", "教学模式", "说明书", "设置", "结束"], "Title contains production actions without temporary BOSS test entries")
 	title._show_prepare()
 	var profile: Dictionary = title.starting_profile
 	check(profile.max_health == 100 and profile.move_speed == 336 and profile.attack_damage == 100 and profile.dash_cooldown == 0.5 and profile.magic_max == 10, "Character select HUD uses current player attributes")

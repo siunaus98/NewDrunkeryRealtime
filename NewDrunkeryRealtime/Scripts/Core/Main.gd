@@ -62,11 +62,6 @@ func _ready() -> void:
 		tutorial.name = "TutorialController"
 		add_child(tutorial)
 		tutorial.call_deferred("setup", self)
-	elif run_setup.has("boss_banquet_test_day"):
-		var test_session := preload("res://Scripts/Core/BossBanquetPlaytest.gd").new()
-		test_session.name = "BossBanquetPlaytest"
-		add_child(test_session)
-		test_session.call_deferred("start", self, int(run_setup.boss_banquet_test_day))
 
 func _input(event: InputEvent) -> void:
 	if (run_effects_panel != null and run_effects_panel.visible) or (abandon_confirmation != null and abandon_confirmation.visible):

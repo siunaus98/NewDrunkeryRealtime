@@ -88,7 +88,6 @@ var chinese_ui_font: Font
 var starting_profile: Dictionary = {}
 var stat_value_labels: Dictionary = {}
 var ability_key_labels: Dictionary = {}
-var boss_test_panel: Control
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -100,17 +99,11 @@ func _ready() -> void:
 	_build_title_screen()
 	_build_prepare_screen()
 	_build_codex()
-	boss_test_panel = preload("res://Scripts/UI/BossPlaytestPanel.gd").new()
-	add_child(boss_test_panel)
-	boss_test_panel.requested.connect(_start_boss_playtest)
-	boss_test_panel.closed.connect(_show_title)
 	help_settings_panel = HelpSettingsPanel.new()
 	add_child(help_settings_panel)
 	_show_title()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_instance_valid(boss_test_panel) and boss_test_panel.visible:
-		return
 	if help_settings_panel != null and help_settings_panel.visible:
 		return
 	if event.is_echo():
@@ -267,7 +260,7 @@ func _build_title_screen() -> void:
 	spacer.custom_minimum_size = Vector2(1.0, 28.0)
 	content.add_child(spacer)
 
-	var start_button := _create_menu_button("开始 · 最终BOSS测试" if OS.get_cmdline_user_args().has("--test-monitor") else "开始")
+	var start_button := _create_menu_button("开始")
 	start_button.pressed.connect(_show_prepare)
 	start_button.mouse_entered.connect(_set_title_menu_selection.bind(0))
 	content.add_child(start_button)
@@ -288,17 +281,12 @@ func _build_title_screen() -> void:
 	settings_button.pressed.connect(_open_settings)
 	settings_button.mouse_entered.connect(_set_title_menu_selection.bind(4))
 	content.add_child(settings_button)
-	var boss_test_button := _create_menu_button("BOSS测试")
-	boss_test_button.name = "BossPlaytestButton"
-	boss_test_button.pressed.connect(_open_boss_playtest)
-	boss_test_button.mouse_entered.connect(_set_title_menu_selection.bind(5))
-	content.add_child(boss_test_button)
 
 	var exit_button := _create_menu_button("结束")
 	exit_button.pressed.connect(_quit_game)
-	exit_button.mouse_entered.connect(_set_title_menu_selection.bind(6))
+	exit_button.mouse_entered.connect(_set_title_menu_selection.bind(5))
 	content.add_child(exit_button)
-	title_menu_buttons = [start_button, codex_button, tutorial_button, manual_button, settings_button, boss_test_button, exit_button]
+	title_menu_buttons = [start_button, codex_button, tutorial_button, manual_button, settings_button, exit_button]
 
 	var hint := Label.new()
 	title_confirm_hint = hint
@@ -817,16 +805,6 @@ func _start_tutorial() -> void:
 	get_tree().set_meta("run_setup", {"tutorial": true, "tutorial_step": 0, "small_skill_variant": &"rush_order", "big_skill_variant": &"steady_pot"})
 	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
 
-func _open_boss_playtest() -> void:
-	title_root.hide()
-	boss_test_panel.open()
-
-func _start_boss_playtest(day_index: int) -> void:
-	get_tree().set_meta("run_setup", {"boss_banquet_test_day": day_index,
-		"character_id": selected_character_id, "small_skill_variant": &"rush_order",
-		"big_skill_variant": &"steady_pot", "start_ultimate_full": false})
-	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
-
 func _quit_game() -> void:
 	get_tree().quit()
 
@@ -843,10 +821,8 @@ func _set_title_menu_selection(index: int) -> void:
 	_refresh_title_menu_highlight()
 
 func _activate_selected_title_menu_item() -> void:
-	if selected_title_menu_index == 6:
+	if selected_title_menu_index == 5:
 		_quit_game()
-	elif selected_title_menu_index == 5:
-		_open_boss_playtest()
 	elif selected_title_menu_index == 4:
 		_open_settings()
 	elif selected_title_menu_index == 3:

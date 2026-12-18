@@ -52,8 +52,6 @@ static func _purchase_catalog(
 	if created.size() == 2:
 		created[0].partner = created[1]
 		created[1].partner = created[0]
-		if id == &"shuttle":
-			created[1].cart_here = false
 	return true
 
 static func _find_battle_position(facility: Node2D, map: Node, is_home_clear: Callable) -> Vector2:

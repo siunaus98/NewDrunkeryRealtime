@@ -29,29 +29,6 @@ static func create_advanced_dish_playtest_group() -> Dictionary:
 	group["allowed_veggies"] = _collect_recipe_items_by_kind(dishes, false)
 	return group
 
-static func create_boss_completion_playtest_group(mechanism_id: StringName) -> Dictionary:
-	var special_orders := get_boss_special_orders(mechanism_id)
-	var dishes: Array[StringName] = []
-	for order_data in special_orders:
-		dishes.append(StringName(order_data.get("dish_item_id", &"")))
-	var group := _group(
-		&"boss_completion_playtest",
-		0,
-		"Boss 通关试玩",
-		"快速击败 Boss，并完成特殊客人的三道料理。",
-		_collect_recipe_items_by_kind(dishes, true),
-		_collect_recipe_items_by_kind(dishes, false),
-		[&"chaser", &"sprinter", &"ranged"],
-		2.0,
-		[_wave(1, [])]
-	)
-	group["menu_dish_ids"] = dishes
-	group["prepare_duration"] = 6.0
-	group["service_duration"] = 20.0
-	group["boss_enhanced_map_mechanism_id"] = mechanism_id
-	group["boss_health_override"] = 300
-	return group
-
 static func create_default_order_groups(day_index: int = -1) -> Array[Dictionary]:
 	var groups: Array[Dictionary] = [
 		_group(&"d1_cactus_intro", 0, "第一日 料理台入门", "先认识处理台、研磨台和火候台，再把最简单的订单送出去。", [TestItemDefs.MEAT_RED_ID, TestItemDefs.MEAT_WHITE_ID], [TestItemDefs.VEG_LEAF_ID, TestItemDefs.VEG_ROOT_ID], [&"chaser", &"sprinter"], 4.5, [

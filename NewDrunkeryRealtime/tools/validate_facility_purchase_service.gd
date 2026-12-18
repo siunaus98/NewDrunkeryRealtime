@@ -68,19 +68,18 @@ func _run() -> void:
 	check(child_ids(main) == before, "Failed catalog purchase leaves no nodes")
 	allow_first_home = true
 	validation_calls = 0
-	check(not Purchase.purchase({"facility_type": &"shuttle"}, main, map, progression, origin, 8, 1.0, 1.0, home_clear), "Pair fails when only its first endpoint can fit")
+	check(not Purchase.purchase({"facility_type": &"portal"}, main, map, progression, origin, 8, 1.0, 1.0, home_clear), "Pair fails when only its first endpoint can fit")
 	check(validation_calls > 1 and reserved_center != Vector2.INF, "Pair rollback scenario checks multiple homes")
 	check(child_ids(main) == before, "Pair failure removes both endpoints immediately")
 	var old_gold: int = progression.gold
-	var old_count: int = progression.get_stat_purchase_count(&"facility_shuttle")
-	check(Purchase.purchase({"facility_type": &"shuttle"}, main, map, progression, origin, 8, 1.0, 1.0), "Pair succeeds when homes are available")
+	var old_count: int = progression.get_stat_purchase_count(&"facility_portal")
+	check(Purchase.purchase({"facility_type": &"portal"}, main, map, progression, origin, 8, 1.0, 1.0), "Pair succeeds when homes are available")
 	var pair: Array[Node] = new_children(main, before)
 	check(pair.size() == 2, "Pair purchase creates exactly two endpoints")
 	if pair.size() == 2:
 		check(pair[0].partner == pair[1] and pair[1].partner == pair[0], "Purchased pair has reciprocal partners")
 		check(not pair[0].global_position.is_equal_approx(pair[1].global_position), "Immediate cell reservation separates endpoints")
-		check(not pair[1].cart_here, "Only first shuttle endpoint starts with cart")
-	check(progression.gold == old_gold and progression.get_stat_purchase_count(&"facility_shuttle") == old_count, "Service leaves gold and purchase counts to shop")
+	check(progression.gold == old_gold and progression.get_stat_purchase_count(&"facility_portal") == old_count, "Service leaves gold and purchase counts to shop")
 	for node: Node in pair:
 		node.queue_free()
 	await process_frame
@@ -105,10 +104,9 @@ func _run() -> void:
 	before = child_ids(main)
 	check(not Purchase.purchase({"facility_type": &"flyer"}, main, map, limited, origin, 8, 1.0, 1.0), "Service enforces current catalog purchase cap")
 	check(child_ids(main) == before, "Capped purchase creates no nodes")
-	flow.kitchen_processing_speed_multiplier = 1.9
 	check(flow.purchase_support_facility({"facility_type": &"cut_station"}), "Existing flow entry delegates purchase")
 	var delegated: Array[Node] = new_children(main, before)
-	check(delegated.size() == 1 and is_equal_approx(delegated[0].processing_speed_multiplier, 1.9), "Flow passes live upgrade value to service")
+	check(delegated.size() == 1 and is_equal_approx(delegated[0].processing_speed_multiplier, 1.0), "Production purchase uses baseline speed after generic kitchen upgrades were removed")
 	main.queue_free()
 	await process_frame
 	print("FACILITY PURCHASE SERVICE: %d checks, %d failures" % [checks, failures.size()])

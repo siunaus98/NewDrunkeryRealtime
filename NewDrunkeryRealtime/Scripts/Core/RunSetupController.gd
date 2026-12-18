@@ -73,7 +73,7 @@ func _clear_transient_magic_nets() -> void:
 		if is_instance_valid(item) and StringName(item.get("item_id")) == &"magic_net":
 			item.queue_free()
 	var nodes: Array[Node] = []
-	for group in ["pickup_drop_targets", "new_facilities", "item_portals", "shuttle_endpoints", "table_facilities", "storage_facilities", "assembly_stations"]:
+	for group in ["pickup_drop_targets", "new_facilities", "item_portals", "table_facilities", "storage_facilities", "assembly_stations"]:
 		for node: Node in get_tree().get_nodes_in_group(group):
 			if is_instance_valid(node) and not nodes.has(node):
 				nodes.append(node)

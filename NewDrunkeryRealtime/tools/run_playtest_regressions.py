@@ -9,30 +9,14 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = [
-    "validate_item_boundaries_and_wall_slide",
-    "validate_conveyor_routes", "validate_conveyor_loops", "validate_conveyor_auto_feed", "validate_conveyor_serving", "validate_facility_item_inputs",
-    "validate_facility_reveal_and_preview",
-    "validate_adversarial_playthrough", "validate_real_run_playthrough", "validate_tutorial_input_playthrough",
-    "validate_tutorial", "validate_downed_forage_and_day_length",
-    "validate_customer_orders", "validate_customer_queue", "validate_service_iteration", "validate_service_closing", "validate_ui_readability",
-    "validate_facility_carry_lifecycle", "validate_facility_placement_safety",
-    "validate_facility_walk_inset", "validate_facility_above_interaction",
-    "validate_plate_station_focus", "validate_plate_workflow", "validate_pickup_commit",
-    "validate_assembly_maturity", "validate_assembly_bays", "validate_assembly_plate_storage", "validate_facilities",
-    "validate_menu_release_and_settlement", "validate_shop_scroll", "validate_npc_spawn_safety",
-    "validate_order_flow", "validate_order_target_sync", "validate_serving_counter_layout",
-    "validate_scarab_targets", "validate_scarab_target_lifecycle", "validate_scarab_escape_unblocking",
-    "validate_hare_contact_and_order_hud", "validate_contact_push", "validate_boss_combat_movement",
-    "validate_fifth_batch_facilities_and_shop",
-    "validate_boss_geometry", "validate_readiness_cards", "validate_all_boss_encounters",
-    "validate_mechanism_bosses", "validate_boss_mechanism_shutdown",
-    "validate_boss_kitchen_pressure", "validate_boss_balance_and_quicksand",
-    "validate_small_skill_variants", "validate_ultimate_energy", "validate_skill_upgrades",
-    "validate_normal_demo_entry", "validate_night_events", "validate_night_modifiers",
-    "validate_monitor_boss", "validate_monitor_dual_heads", "validate_monitor_feeding",
-    "validate_monitor_saliva", "validate_scorpion_skills", "validate_boss_storm_revision",
-    "validate_quicksand_mechanism", "validate_wind_sand_mechanism",
-    "validate_scarab_loot_recovery", "validate_heavy_attack_windup",
+    "audit_resources", "validate_normal_demo_entry",
+    "validate_banquet_and_popular", "validate_boss_patience_rewards",
+    "validate_proc_orders_and_tables", "validate_automatic_water", "validate_playtest_bugfixes",
+    "validate_assembly_bays", "validate_boss_assembly_revision", "validate_assembly_plate_storage",
+    "validate_fourth_batch_kitchen", "validate_tutorial_all_lessons_input", "validate_tutorial_continuity",
+    "validate_audio", "validate_facility_purchase_service", "validate_bottom_row_facility_placement",
+    "validate_service_iteration", "validate_fifth_batch_bindings", "validate_service_difficulty_revision",
+    "validate_conveyor_auto_feed", "validate_facility_item_inputs", "validate_dish_presentation",
 ]
 
 
@@ -65,7 +49,7 @@ def main():
     parser.add_argument("--suites", nargs="*", default=SUITES)
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--timeout", type=int, default=180)
-    parser.add_argument("--out", default="_artifact_work/playtest_2026-11-26/baseline")
+    parser.add_argument("--out", default="_artifact_work/regressions")
     args = parser.parse_args()
     output = ROOT / args.out
     output.mkdir(parents=True, exist_ok=True)

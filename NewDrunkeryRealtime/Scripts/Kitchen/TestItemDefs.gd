@@ -389,13 +389,13 @@ const PLATED_DISH_TEXTURES := {
 }
 
 const PREPARED_DISH_TEXTURES := {
-	&"dish_dill_fowl_pot": preload("res://ArtResource/Generated/DishPrepared/dish_dill_fowl_pot.svg"),
-	&"dish_dill_sand_potato_cup": preload("res://ArtResource/Generated/DishPrepared/dish_dill_sand_potato_cup.svg"),
-	&"dish_fowl_pot": preload("res://ArtResource/Generated/DishPrepared/dish_fowl_pot.svg"),
-	&"dish_oasis_hotpot": preload("res://ArtResource/Generated/DishPrepared/dish_oasis_hotpot.svg"),
-	&"dish_qingmei_seared_cup": preload("res://ArtResource/Generated/DishPrepared/dish_qingmei_seared_cup.svg"),
-	&"dish_qingmei_sweet_bowl": preload("res://ArtResource/Generated/DishPrepared/dish_qingmei_sweet_bowl.svg"),
-	&"dish_stoneflower_baked_cup": preload("res://ArtResource/Generated/DishPrepared/dish_stoneflower_baked_cup.svg")
+	&"dish_dill_fowl_pot": preload("res://ArtResource/Generated/Dish/dish_dill_fowl_pot.svg"),
+	&"dish_dill_sand_potato_cup": preload("res://ArtResource/Generated/Dish/dish_dill_sand_potato_cup.svg"),
+	&"dish_fowl_pot": preload("res://ArtResource/Generated/Dish/dish_fowl_pot.svg"),
+	&"dish_oasis_hotpot": preload("res://ArtResource/Generated/Dish/dish_oasis_hotpot.svg"),
+	&"dish_qingmei_seared_cup": preload("res://ArtResource/Generated/Dish/dish_qingmei_seared_cup.svg"),
+	&"dish_qingmei_sweet_bowl": preload("res://ArtResource/Generated/Dish/dish_qingmei_sweet_bowl.svg"),
+	&"dish_stoneflower_baked_cup": preload("res://ArtResource/Generated/Dish/dish_stoneflower_baked_cup.svg")
 }
 
 const PROCESS_ICON_TEXTURES := {

@@ -2,7 +2,13 @@
 
 沙漠题材的实时料理经营与战斗肉鸽游戏，融合食材采集、厨房生产、客人服务和局内成长。合作玩法是设计方向；当前可玩 Demo 主要围绕单人流程、设施交互和经营节奏进行测试。
 
-当前项目使用 **Godot 4.8 Stable（Steam）**，默认采用 **Forward+** 渲染。说明更新于 **2026-12-15**。
+当前项目使用 **Godot 4.8 Stable（Steam）**，默认采用 **Forward+** 渲染。说明更新于 **2026-12-18**。
+
+## 下载游玩（无需Godot）
+
+打开 [GitHub Releases](https://github.com/siunaus98/NewDrunkeryRealtime/releases)，在试玩版的 **Assets** 中下载 **NewDrunkeryRealtime-Windows-x86_64.zip**。完整解压后，双击其中的 **NewDrunkeryRealtime-Windows-x86_64.exe** 即可运行，无需安装或导入Godot。
+
+目前提供Windows 64位版本。`Code → Download ZIP`和`Source code (zip)`是开发源码包；直接游玩请下载上面的Windows运行包。程序使用Godot原生Release导出，资源已内嵌，不包含自制启动器。未签名程序可能被Windows显示为未知发布者。
 
 ## 当前内容
 
@@ -14,7 +20,7 @@
 - 池饱饱的“幸运骰子”被动、冲刺、小技能、大技能，以及通用和角色专属祝福；一局最多获得一个终极祝福。
 - 可搬运设施、履带运输与自动投料、自动上菜、微型传送门、培养皿、火神炉等设施，以及按设施分类的专属强化。
 - 夜间 NPC 事件、设施商店、图鉴、说明书、祝福与效果查看、可自定义按键和音乐音效。
-- 合并为连续流程的教学关卡，以及可从主菜单直接进入的 BOSS 宴会测试。
+- 合并为连续流程的教学关卡。
 
 ### 菜单与备菜
 
@@ -22,20 +28,20 @@
 
 “有味”根据菜单涉及的食材种类和菜品等级提供奖励；最终日的菜单挑战还影响上菜能量获取和魔力自然恢复。BOSS 指定菜品会在菜单中显示锁定标识。
 
-前两日选出 2 道热门菜品，第三日起选出 3 道。同等级内，热门菜品的点单权重提高。白天开始时先展示热门卡片约 2 秒，再缩小至左下角：常驻版仅保留“今日热菜”标题、菜品图标及完整配方，方便备菜。甜品配方另在右上方常驻显示。
+最终菜单确认后，每日选出 2 道热菜，菜单规划时不预览。每次点单有 50% 概率从热菜中等概率抽选，剩余分支按当日等级比例点单，也可能额外抽中热菜；两道热菜的实际点单次数不强制均分。白天开始时先展示热门卡片约 2 秒，再缩小至左下角：常驻版仅保留“今日热菜”标题、菜品图标及完整配方，方便备菜。甜品配方另在右上方常驻显示。
 
 ### 营业与 BOSS 宴会
 
 普通营业结束后进入收尾：未点单客人离店，已点单客人继续等待，耐心流失逐渐加快。每次成功上菜即可获得该道菜的金币和经验。
 
-BOSS 宴会入场时有独立转场，普通客人退场，后续普通来客停止；右侧营业时间条切换为整场宴会的共享耐心倒计时。
+BOSS 日营业结束后有 30 秒收尾缓冲，停止新增普通客人和传单招客，已接订单保留。随后播放宴会入场转场，右侧营业时间条切换为整场共享耐心倒计时；宴会成员只使用空闲干净的桌位，无座位时继续候场并消耗耐心。
 
 | 宴会 | 客人数 | 菜品总数 | 初始共享耐心 |
 | --- | --- | --- | --- |
-| 第四日 | 3 位 | 7 道 | 300 秒 |
-| 第七日 | 5 位 | 10 道 | 420 秒 |
+| 第四日 | 3 位 | 7 道 | 180 秒 |
+| 第七日 | 5 位 | 10 道 | 240 秒 |
 
-各桌独立推进订单，主宾的专属料理无需等待随从完成。全部订单完成后宴会结束。团体客人拒绝冰水，可以接受甜品，所有耐心恢复效果仅发挥正常效果的 20%。
+各桌独立推进订单，主宾的专属料理无需等待随从完成。全部订单完成后宴会结束。团体客人拒绝冰水，可以接受甜品，所有耐心恢复效果仅发挥正常效果的 10%。
 
 ### 设施与成长
 
@@ -43,7 +49,7 @@ BOSS 宴会入场时有独立转场，普通客人退场，后续普通来客停
 
 商店强化按设施分类，仅显示当前已拥有设施的相关项目。角色与祝福、设施专属强化、夜间事件共同构成本局的成长选择。
 
-## 运行
+## 开发者：从源码运行
 
 使用 **Godot 4.8 Stable**。当前本机版本为 `4.8.stable.steam.6b1d9928d`，项目配置声明 Godot 4.8。
 
@@ -64,17 +70,6 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 ```powershell
 & $godotExe --path .\NewDrunkeryRealtime --rendering-method gl_compatibility
 ```
-
-### 游戏内 BOSS 测试
-
-在主菜单选择 **“BOSS测试”**，再选择第四日或第七日宴会，即可直接体验群体客人入场和上菜流程。
-
-- 测试提供 1000 金币、各普通食材 30 份，并包含一道甜品。
-- 两份对应的 BOSS 专属食材放在出生点右侧，可以直接拾取。
-- 测试暂停战斗与地图干扰，集中检验宴会服务。
-- 屏幕下方可“重新测试”或“返回主菜单”。
-
-这些物资和跳日设置仅作用于测试入口；正常游戏仍从第一日、100 金币开始。
 
 ## 基本操作
 
@@ -99,12 +94,12 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 ```powershell
 & $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_banquet_and_popular.gd
 & $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_popular_recipe_hud.gd
-& $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_boss_playtest_panel.gd
+& $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_normal_demo_entry.gd
 & $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_daily_menu_planner.gd
 & $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_facility_item_inputs.gd
 ```
 
-这些脚本分别覆盖宴会与热门点单、配方 HUD、游戏内测试入口、菜单规划和设施投料。其他脚本还覆盖履带、碰撞、教学、技能、祝福和经济等机制。自动检查之外，仍需实际游玩检验节奏、布局和操作体验。
+这些脚本分别覆盖宴会与热门点单、配方 HUD、正常开局、菜单规划和设施投料。其他脚本还覆盖履带、碰撞、教学、技能、祝福和经济等机制。自动检查之外，仍需实际游玩检验节奏、布局和操作体验。临时 BOSS 试玩菜单、外部启动器及其专用测试代码已移除；开发者仍可使用显式的 `-- --test-day=N` 参数检查正式天数流程。
 
 ## 目录
 
@@ -116,12 +111,15 @@ NewDrunkeryRealtime/
   Scenes/        场景
   ArtResource/   美术资源
   Audio/         音乐、音效及来源说明
-  Data/          游戏数据
   Docs/          设计文档、开发记录与约定
-  tools/         验证与资源生成工具
+  tools/         资源审计、回归与音频维护工具
 ```
 
 Godot 缓存、本地存档、测试日志、历史备份、调试截图与导出产物由 `.gitignore` 排除；资源的 `.uid` 和 `.import` 配置保留在版本管理中。当前资源规模使用普通 Git，无需 Git LFS。
+
+维护入口：[文档索引](NewDrunkeryRealtime/Docs/README.md)、[回归工具说明](NewDrunkeryRealtime/tools/README.md)、[仓库清理记录](NewDrunkeryRealtime/Docs/临时试玩入口与旧测试清理_2026-12-18.md)。已清理的历史源码与文档可从提交`d31fa35`恢复。
+
+独立运行包使用Godot内置Windows导出模板和ZIP导出，预设随源码保存。重建方法见 [Windows导出与分发](NewDrunkeryRealtime/Docs/Windows导出与分发.md)。
 
 ## 素材与许可
 

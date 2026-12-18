@@ -29,7 +29,6 @@ const CustomerArrivalTraffic = preload("res://Scripts/Orders/CustomerArrivalTraf
 const PostResultMenuFlow = preload("res://Scripts/Progression/PostResultMenuFlow.gd")
 const BlessingSelectionFlow = preload("res://Scripts/Progression/BlessingSelectionFlow.gd")
 const TEST_DAY_ARGUMENT_PREFIX: String = "--test-day="
-const MONITOR_PLAYTEST_ARGUMENT: String = "--test-monitor"
 
 # Temporary short days for reviewing pre-business mechanism and boss cards.
 # Disable this switch to restore the normal preparation and service durations.
@@ -1270,7 +1269,7 @@ func _open_daily_menu_planner() -> void:
 
 func _get_daily_boss_mechanism_id() -> StringName:
 	if tutorial_mode or progression_state == null: return &""
-	if OS.get_cmdline_user_args().has(MONITOR_PLAYTEST_ARGUMENT) or progression_state.day_index == 6:
+	if progression_state.day_index == 6:
 		return &"monitor"
 	if FIRST_DAY_BOSS_DISABLED_PLAYTEST and progression_state.day_index == 0:
 		return &""
@@ -1823,8 +1822,7 @@ func _build_order_group_for_current_menu(group_data: Dictionary) -> Dictionary:
 	var menu_dish_ids: Array[StringName] = [TestItemDefs.DISH_WHITE_PLATE_ID]
 	if progression_state != null:
 		menu_dish_ids = progression_state.get_menu_dish_ids()
-	var monitor_playtest := OS.get_cmdline_user_args().has(MONITOR_PLAYTEST_ARGUMENT)
-	var final_boss := monitor_playtest or (progression_state != null and progression_state.day_index == 6)
+	var final_boss := progression_state != null and progression_state.day_index == 6
 	# Each confirmed day gets a fresh order sequence. The generator still accepts
 	# an explicit seed for deterministic validation, but gameplay should vary
 	# between runs instead of replaying the same "random" first day.
@@ -1847,7 +1845,7 @@ func _build_order_group_for_current_menu(group_data: Dictionary) -> Dictionary:
 	if progression_state != null and progression_state.events.PLAYTEST_BATCH > 0 and progression_state.day_index == 0:
 		built_group["prepare_duration"] = 5.0
 		built_group["service_duration"] = 90.0
-	var event_multiday_test: bool = progression_state != null and (progression_state.events.SECOND_NIGHT_PLAYTEST or progression_state.events.ALL_EVENTS_PLAYTEST) and progression_state.day_index <= 4 and not monitor_playtest
+	var event_multiday_test: bool = progression_state != null and (progression_state.events.SECOND_NIGHT_PLAYTEST or progression_state.events.ALL_EVENTS_PLAYTEST) and progression_state.day_index <= 4
 	if event_multiday_test:
 		built_group["prepare_duration"] = 5.0
 		built_group["service_duration"] = 20.0
@@ -1866,11 +1864,7 @@ func _build_order_group_for_current_menu(group_data: Dictionary) -> Dictionary:
 		built_group["boss_enhanced_map_mechanism_id"] = &"monitor"
 		built_group["final_boss"] = true
 		built_group["display_name"] = "第七日 · 沙海终宴"
-		if monitor_playtest:
-			built_group["map_mechanism_ids"] = []
-			built_group["prepare_duration"] = 8.0
-			built_group["service_duration"] = 20.0
-	if FIRST_DAY_BOSS_DISABLED_PLAYTEST and progression_state != null and progression_state.day_index == 0 and not monitor_playtest:
+	if FIRST_DAY_BOSS_DISABLED_PLAYTEST and progression_state != null and progression_state.day_index == 0:
 		built_group["boss_enhanced_map_mechanism_id"] = &""
 		built_group.erase("boss_special_orders")
 		built_group.erase("boss_special_guest")

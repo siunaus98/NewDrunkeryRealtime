@@ -58,7 +58,7 @@ func run() -> void:
 		check(station.interact_with_player(actor), "Actual recipe completes")
 		await create_timer(0.34).timeout
 		var sprite: Sprite2D = station.item_sprites.get_child(0)
-		check(station.to_local(sprite.global_position).is_equal_approx(station.visual_local_position(Vector2(0, -56))), "Completed dish sits in its dedicated central bay")
+		check(station.to_local(sprite.global_position).is_equal_approx(station.visual_local_position(station.FINISHED_DISH_CENTER)), "Completed dish sits in its dedicated central bay")
 		check(sprite.global_scale.is_equal_approx(Vector2.ONE * 0.7 * station.FOOD_VISUAL_SCALE), "Completed dish remains 25 percent larger than prep portions")
 		check(sprite.material.get_shader_parameter("tier_color") == View.color_for(id), "Assembly halo matches grade")
 		actor.pick_up_item(Items.PLATE_ID, Items.get_item_texture(Items.PLATE_ID))

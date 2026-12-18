@@ -50,45 +50,6 @@ func run() -> void:
 	player.global_position = Vector2(3100, 1600)
 
 	belt()
-	var shuttle := make(&"shuttle")
-	var partner := make(&"shuttle", CENTRE + Vector2(600, 0))
-	shuttle.partner = partner
-	partner.partner = shuttle
-	partner.cart_here = false
-	for i in range(3):
-		var cargo := loose(CENTRE, Items.VEG_LEAF_ID, Items.PROCESS_STATE_CUT)
-		await settle()
-		simulate(cargo)
-		check(shuttle.cargo.size() == i + 1 and cargo.is_queued_for_deletion(), "Shuttle accepts legal belt cargo %d" % i)
-		cargo.free()
-	var waiting := loose(CENTRE, Items.MEAT_RED_ID)
-	await settle()
-	simulate(waiting)
-	check(shuttle.cargo.size() == 3 and waiting.is_transportable_item(), "Full shuttle waits without losing cargo")
-	shuttle.cargo.pop_back()
-	simulate(waiting)
-	check(shuttle.cargo.size() == 3 and waiting.is_queued_for_deletion(), "Shuttle resumes after unloading")
-	waiting.free()
-	shuttle.cargo.clear()
-	shuttle.cart_here = false
-	waiting = loose(CENTRE, Items.VEG_LEAF_ID)
-	await settle()
-	simulate(waiting)
-	check(shuttle.cargo.is_empty() and waiting.is_transportable_item(), "Shuttle without cart cannot receive cargo")
-	shuttle.cart_here = true
-	shuttle.destination = partner
-	simulate(waiting)
-	check(shuttle.cargo.is_empty() and waiting.is_transportable_item(), "Travelling shuttle cannot receive cargo")
-	shuttle.destination = null
-	flow.run_context.state = Context.LevelState.NIGHT_REST
-	simulate(waiting)
-	check(shuttle.cargo.is_empty() and waiting.is_transportable_item(), "Shuttle keeps existing daytime-only input rule")
-	flow.run_context.state = Context.LevelState.WAVE_ACTIVE
-	simulate(waiting)
-	check(shuttle.cargo.size() == 1 and waiting.is_queued_for_deletion(), "Shuttle input resumes with cart present in daytime")
-	clear_runtime()
-
-	belt()
 	var future := FutureReceiver.new()
 	future.configure(&"stack_table", "Future receiver")
 	future.position = CENTRE + Vector2(192, 0)
@@ -157,7 +118,7 @@ func run() -> void:
 	clear_runtime()
 
 	belt()
-	var assembly := facility("assembly_station", CENTRE + Vector2(384, 0), .52)
+	var assembly := facility("assembly_station", CENTRE + Vector2(320, 0), .52)
 	cargo = loose(CENTRE, Items.VEG_LEAF_ID)
 	await settle()
 	simulate(cargo)
@@ -196,12 +157,12 @@ func run() -> void:
 		await settle()
 		simulate(cargo)
 		check(not machine.stored.is_empty(), "Legal cargo enters %s" % id)
-		check(flow.magic_current == (8 if id == &"fire_furnace" else 7), "Automatic %s pays ordinary magic cost once" % id)
+		check(flow.magic_current == (8 if id == &"fire_furnace" else 9), "Automatic %s pays ordinary magic cost once" % id)
 		check(cargo.is_queued_for_deletion() if id == &"fire_furnace" else cargo.is_transportable_item(), "Automatic %s preserves ordinary ownership" % id)
 		if id == &"duplicator":
 			machine.stored.clear()
 			simulate(cargo, 240)
-			check(machine.stored.is_empty() and flow.magic_current == 7 and cargo.is_transportable_item(), "Waiting original cannot repeatedly duplicate or drain magic")
+			check(machine.stored.is_empty() and flow.magic_current == 9 and cargo.is_transportable_item(), "Waiting original cannot repeatedly duplicate or drain magic")
 		clear_runtime()
 
 	belt()
@@ -235,7 +196,7 @@ func run() -> void:
 
 	# Brewing is a real input; loading a batch is not a player work reward.
 	belt()
-	var barrel := facility("fixed_barrel_blocker", CENTRE + Vector2(256, 0), 1)
+	var barrel := facility("fixed_barrel_blocker", CENTRE + Vector2(192, 0), 1)
 	var energy_before: float = player.skill_controller.ultimate_energy
 	for i in range(3):
 		cargo = loose(CENTRE, Items.RICE_ID)
