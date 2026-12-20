@@ -41,7 +41,7 @@ func run() -> void:
 	# Authored finish positions are representative actual interaction sides,
 	# not the following chapter's retry spawn. Advancing must preserve them.
 	var endpoints := [Vector2(2020,1344), Vector2(2020,1344), Vector2(2368,1688), Vector2(2020,1344), Vector2(1200,960), Vector2(1200,960), Vector2(2304,224), Vector2(2432,348), Vector2(2432,348), Vector2(2112,872), Vector2(2368,832)]
-	var next_props := [["PlateSink"], ["TutorialPrepTableA", "TutorialPrepTableB", "StorageCabinetGoldenWheat", "BakeCooker", "StorageCabinetSunnyBerry", "GrindCooker"], [], ["TestTable", "TutorialDishTable"], ["TutorialMainTable"], [], [], [], [], ["BlessingStatue"], []]
+	var next_props := [["PlateSink"], ["TutorialPrepTableA", "TutorialPrepTableB", "StorageCabinetGoldenWheat", "BakeCooker", "StorageCabinetSunnyBerry", "GrindCooker"], [], ["PrepTable", "TutorialDishTable"], ["TutorialMainTable"], [], [], [], [], ["BlessingStatue"], []]
 	for chapter in range(11):
 		actor.global_position = endpoints[chapter]
 		var before := actor.global_position

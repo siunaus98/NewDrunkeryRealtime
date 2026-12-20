@@ -40,7 +40,7 @@ func fixture(kind: String) -> Node2D:
 		"trash": node = preload("res://Scripts/Kitchen/TrashBin.gd").new()
 		"cabinet": node = load("res://Scenes/Restaurant/ingredient_storage_cabinet.tscn").instantiate()
 		"table":
-			node = load("res://Scenes/Restaurant/test_table.tscn").instantiate()
+			node = load("res://Scenes/Restaurant/prep_table.tscn").instantiate()
 			node.scale = Vector2.ONE * .21
 		"barrel": node = load("res://Scenes/Restaurant/fixed_barrel_blocker.tscn").instantiate()
 		"lamp":

@@ -74,7 +74,7 @@ func run() -> void:
 	# Preparation tables accept arbitrary legal cargo but keep an existing
 	# item's ownership; a plate on the table may receive compatible portions.
 	belt()
-	var table := facility("test_table", CENTRE + Vector2(192, 0), .21)
+	var table := facility("prep_table", CENTRE + Vector2(192, 0), .21)
 	cargo = loose(CENTRE, Items.PLATE_ID)
 	await settle()
 	simulate(cargo)

@@ -4,7 +4,7 @@ extends RefCounted
 ## cannot award work energy, trigger blessings or take an entire container.
 const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Carry = preload("res://Scripts/Kitchen/CarryItemRules.gd")
-const Table = preload("res://Scripts/Kitchen/TestTable.gd")
+const Table = preload("res://Scripts/Kitchen/PrepTable.gd")
 const Cooker = preload("res://Scripts/Kitchen/CookingStation.gd")
 const Assembly = preload("res://Scripts/Kitchen/AssemblyStation.gd")
 const Loose = preload("res://Scripts/Kitchen/LooseItem.gd")

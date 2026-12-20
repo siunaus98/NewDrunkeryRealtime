@@ -158,7 +158,7 @@ func _boundaries() -> void:
 func _footprints() -> void:
 	var origin: Vector2 = map.get_kitchen_zone_bounds().get_center()
 	var fixtures: Array[Node2D] = []
-	for path: String in ["test_table", "cooking_station", "assembly_station", "ingredient_storage_cabinet", "fixed_barrel_blocker"]:
+	for path: String in ["prep_table", "cooking_station", "assembly_station", "ingredient_storage_cabinet", "fixed_barrel_blocker"]:
 		fixtures.append(load("res://Scenes/Restaurant/%s.tscn" % path).instantiate())
 	fixtures.append(preload("res://Scripts/Kitchen/PlateSink.gd").new())
 	fixtures.append(preload("res://Scripts/Kitchen/TrashBin.gd").new())

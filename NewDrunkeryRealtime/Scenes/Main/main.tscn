@@ -10,7 +10,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/Restaurant/cooking_station.tscn" id="8_test_cooker"]
 [ext_resource type="Script" uid="uid://p4ib7qlpoys7" path="res://Scripts/Player/DashCooldownIndicator.gd" id="9_dash_indicator"]
 [ext_resource type="Texture2D" uid="uid://8e3ql32dqdnr" path="res://ArtResource/Generated/Ingredient/meat_red.svg" id="10_test_meat"]
-[ext_resource type="PackedScene" uid="uid://dnm03u54ij7eg" path="res://Scenes/Restaurant/test_table.tscn" id="11_test_table"]
+[ext_resource type="PackedScene" uid="uid://dnm03u54ij7eg" path="res://Scenes/Restaurant/prep_table.tscn" id="11_test_table"]
 [ext_resource type="Script" uid="uid://d2w48i1qlxkld" path="res://Scripts/Player/ItemPushDebug.gd" id="12_item_push_debug"]
 [ext_resource type="Script" uid="uid://dqeivw7565tt" path="res://Scripts/Player/InteractionProgressBar.gd" id="13_progress_bar"]
 [ext_resource type="PackedScene" uid="uid://16lhh5n3w0a0" path="res://Scenes/Restaurant/assembly_station.tscn" id="14_assembly_station"]
@@ -180,7 +180,7 @@ position = Vector2(2112, 1216)
 position = Vector2(2624, 832)
 scale = Vector2(0.17, 0.17)
 
-[node name="TestTable" parent="." unique_id=302630013 instance=ExtResource("11_test_table")]
+[node name="PrepTable" parent="." unique_id=302630013 instance=ExtResource("11_test_table")]
 position = Vector2(1856, 1216)
 scale = Vector2(0.21, 0.21)
 

@@ -31,7 +31,7 @@ func _run() -> void:
 	var station: Node = load("res://Scenes/Restaurant/assembly_station.tscn").instantiate()
 	main.add_child(station)
 	_stop_ticks(station)
-	var table: Node = load("res://Scenes/Restaurant/test_table.tscn").instantiate()
+	var table: Node = load("res://Scenes/Restaurant/prep_table.tscn").instantiate()
 	main.add_child(table)
 	_stop_ticks(table)
 	table.reset_state()

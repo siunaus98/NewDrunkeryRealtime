@@ -7,7 +7,7 @@ const EQUIPMENT_SCENES: Dictionary = {
 	&"cut_station": preload("res://Scenes/Restaurant/cooking_station.tscn"),
 	&"roast_station": preload("res://Scenes/Restaurant/bake_cooker.tscn"),
 	&"grind_station": preload("res://Scenes/Restaurant/grind_cooker.tscn"),
-	&"prep_table": preload("res://Scenes/Restaurant/test_table.tscn")
+	&"prep_table": preload("res://Scenes/Restaurant/prep_table.tscn")
 }
 
 static func purchase(

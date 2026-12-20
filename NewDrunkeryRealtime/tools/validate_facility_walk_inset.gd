@@ -27,7 +27,7 @@ func fixture(kind: String) -> Node2D:
 		"cabinet": return load("res://Scenes/Restaurant/ingredient_storage_cabinet.tscn").instantiate()
 		"barrel": return load("res://Scenes/Restaurant/fixed_barrel_blocker.tscn").instantiate()
 		"table":
-			var table: Node2D = load("res://Scenes/Restaurant/test_table.tscn").instantiate()
+			var table: Node2D = load("res://Scenes/Restaurant/prep_table.tscn").instantiate()
 			table.scale = Vector2.ONE * 0.21
 			return table
 		"lamp":

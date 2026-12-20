@@ -39,7 +39,7 @@ func _run() -> void:
 	var player: Node = main.get_node("Player")
 	var probe := PickupProbe.new()
 	main.add_child(probe)
-	var table: Node = load("res://Scenes/Restaurant/test_table.tscn").instantiate()
+	var table: Node = load("res://Scenes/Restaurant/prep_table.tscn").instantiate()
 	main.add_child(table)
 	_stop_ticks(table)
 	table.reset_state()

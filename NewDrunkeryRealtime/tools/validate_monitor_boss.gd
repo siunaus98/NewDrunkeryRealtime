@@ -22,7 +22,7 @@ func stop_ticks(node: Node) -> void:
 		stop_ticks(child)
 
 func table_at(point: Vector2, id: StringName = Items.MEAT_RED_ID, payload: Dictionary = {}) -> Node2D:
-	var table: Node2D = load("res://Scenes/Restaurant/test_table.tscn").instantiate()
+	var table: Node2D = load("res://Scenes/Restaurant/prep_table.tscn").instantiate()
 	main.add_child(table)
 	table.global_position = point
 	table.item_id = id

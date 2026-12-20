@@ -143,7 +143,7 @@ func run() -> void:
 	player.move_speed = saved_speed
 	# A blocked outlet never embeds the player or cargo; stepping sideways
 	# remains possible after resting against the obstacle for many ticks.
-	var table: Node2D = load("res://Scenes/Restaurant/test_table.tscn").instantiate()
+	var table: Node2D = load("res://Scenes/Restaurant/prep_table.tscn").instantiate()
 	table.position = Vector2(2752,1152)
 	table.scale = Vector2.ONE * .21
 	main.add_child(table)

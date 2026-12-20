@@ -309,7 +309,7 @@ func run() -> void:
 
 	# Multiple incoming items must queue rather than overwrite occupied stations.
 	belt()
-	var queue_table := facility("test_table", CENTRE + Vector2(192, 0), .21)
+	var queue_table := facility("prep_table", CENTRE + Vector2(192, 0), .21)
 	var queue: Array[Node2D] = []
 	for distance in [72, 16, -40]: queue.append(loose(CENTRE + Vector2(distance, 0), Items.VEG_LEAF_ID))
 	await settle()

@@ -33,7 +33,7 @@ func run() -> void:
 	paused = false
 	var initial_tables := 0
 	for child: Node in main.get_children():
-		if child.get_script() == load("res://Scripts/Kitchen/TestTable.gd"): initial_tables += 1
+		if child.get_script() == load("res://Scripts/Kitchen/PrepTable.gd"): initial_tables += 1
 	check(initial_tables == 3, "Initial kitchen contains exactly three prep tables")
 	var shop: Node = flow.night_shop_controller
 	check(shop._facility_shop_limit(&"prep_table") == 3 and shop._facility_shop_limit(&"conveyor") == 20 and shop._facility_shop_limit(&"lamp") == 2, "Requested manual purchase caps")

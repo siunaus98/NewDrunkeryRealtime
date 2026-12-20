@@ -122,7 +122,7 @@ func run() -> void:
 	var table: Node = main.get_node("TutorialPrepTableA")
 	player.global_position = table.global_position + Vector2(0, 80)
 	check(table.receive_item_from_player(player), "Core can be set aside to serve first courses")
-	for name: String in ["TestTable", "TutorialDishTable"]:
+	for name: String in ["PrepTable", "TutorialDishTable"]:
 		player.global_position = main.get_node(name).global_position + Vector2(0, 80)
 		check(main.get_node(name).take_item_to_player(player), "Prepared course can be picked up: " + name)
 		var counter: Node = main.get_node("TestServingCounter")

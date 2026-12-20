@@ -271,7 +271,7 @@ func cook(order: Dictionary) -> bool:
 				if player.is_holding_item():
 					var parked := false
 					for table: Node in get_nodes_in_group("table_facilities"):
-						if table.get_script() == preload("res://Scripts/Kitchen/TestTable.gd") and not table.has_item:
+						if table.get_script() == preload("res://Scripts/Kitchen/PrepTable.gd") and not table.has_item:
 							parked = await put(table)
 							break
 					if not parked: return false

@@ -28,7 +28,7 @@ func _init() -> void:
 	parent.position = Vector2(113, -71)
 	parent.rotation = 0.31
 	parent.scale = Vector2(1.7, 0.8)
-	for path in ["Kitchen/TestTable", "Kitchen/CookingStation", "Kitchen/AssemblyStation", "Kitchen/IngredientStorageCabinet", "Kitchen/LooseItem", "Restaurant/NightRestInteractable", "Restaurant/FixedBarrelBlocker", "Forage/ForagePoint"]:
+	for path in ["Kitchen/PrepTable", "Kitchen/CookingStation", "Kitchen/AssemblyStation", "Kitchen/IngredientStorageCabinet", "Kitchen/LooseItem", "Restaurant/NightRestInteractable", "Restaurant/FixedBarrelBlocker", "Forage/ForagePoint"]:
 		var node: Node2D = load("res://Scripts/%s.gd" % path).new()
 		parent.add_child(node)
 		node.interaction_area_center = center

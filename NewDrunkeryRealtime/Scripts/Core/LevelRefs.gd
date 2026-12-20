@@ -23,7 +23,7 @@ extends Node
 	NodePath("../FrontlineSpawnE")
 ]
 @export var station_paths: Array[NodePath] = [
-	NodePath("../TestTable"),
+	NodePath("../PrepTable"),
 	NodePath("../CuttingStation"),
 	NodePath("../BakeCooker"),
 	NodePath("../GrindCooker"),

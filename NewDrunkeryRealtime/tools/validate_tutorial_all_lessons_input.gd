@@ -157,7 +157,7 @@ func run() -> void:
 	check(not tutorial.ready_to_advance, "L2 washing alone is not enough")
 	check(await take_from(sink.rack), "L2 J collects the clean plate")
 	# Deliberately put the clean plate on a spare table. This must not pass.
-	var spare: Node = load("res://Scenes/Restaurant/test_table.tscn").instantiate()
+	var spare: Node = load("res://Scenes/Restaurant/prep_table.tscn").instantiate()
 	spare.position = Vector2(960, 832)
 	main.add_child(spare)
 	Geometry.refresh_footprint(spare)
@@ -213,7 +213,7 @@ func run() -> void:
 	# Lesson 5: dessert is served with J and leaves the original order.
 	await reset_lesson(4)
 	counter = main.get_node("TestServingCounter")
-	var dessert_table: Node = main.get_node("TestTable")
+	var dessert_table: Node = main.get_node("PrepTable")
 	actor.global_position = counter.global_position + Vector2(0, -100); actor.aim_direction = Vector2.DOWN
 	await hold(&"interact", 90)
 	check(not flow.order_manager.get_active_orders().is_empty(), "L5 K accepts original order")
@@ -226,7 +226,7 @@ func run() -> void:
 	counter = main.get_node("TestServingCounter")
 	actor.global_position = counter.global_position + Vector2(0, -100); actor.aim_direction = Vector2.DOWN
 	await hold(&"interact", 90)
-	for table_name: String in ["TestTable", "TutorialDishTable", "TutorialMainTable"]:
+	for table_name: String in ["PrepTable", "TutorialDishTable", "TutorialMainTable"]:
 		var table: Node = main.get_node(table_name)
 		check(await take_from(table), "L6 J takes sequential course from " + table_name)
 		actor.global_position = counter.global_position + Vector2(0, -100); actor.aim_direction = Vector2.DOWN

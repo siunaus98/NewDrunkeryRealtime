@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dnm03u54ij7eg"]
 
 [ext_resource type="Texture2D" uid="uid://deqxdl0raq4od" path="res://ArtResource/Restaurant/prep_table.svg" id="1_table"]
-[ext_resource type="Script" uid="uid://bwpkcsjvi4v62" path="res://Scripts/Kitchen/TestTable.gd" id="2_table_script"]
+[ext_resource type="Script" uid="uid://bwpkcsjvi4v62" path="res://Scripts/Kitchen/PrepTable.gd" id="2_table_script"]
 [ext_resource type="Texture2D" uid="uid://8e3ql32dqdnr" path="res://ArtResource/Generated/Ingredient/meat_red.svg" id="3_meat"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_table"]
@@ -10,7 +10,7 @@ size = Vector2(606, 471)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_table_item_blocker"]
 size = Vector2(606, 555)
 
-[node name="TestTable" type="StaticBody2D" unique_id=2090100106]
+[node name="PrepTable" type="StaticBody2D" unique_id=2090100106]
 collision_layer = 4
 collision_mask = 0
 script = ExtResource("2_table_script")

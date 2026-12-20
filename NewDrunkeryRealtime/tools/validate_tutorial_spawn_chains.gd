@@ -35,7 +35,7 @@ func test_chains() -> void:
 	a.position = tutorial.CONTINUOUS_LAYOUT.CuttingStation
 	a.rotation = PI / 2
 	a.set_meta("facility_quarter_turn", 1)
-	b.position = tutorial.CONTINUOUS_LAYOUT.TestTable
+	b.position = tutorial.CONTINUOUS_LAYOUT.PrepTable
 	actor.pick_up_item(Items.VEG_LEAF_ID, Items.get_item_texture(Items.VEG_LEAF_ID))
 	check(b.receive_item_from_player(actor), "Fixture holds ingredient before being returned home")
 	sink.position = tutorial.CONTINUOUS_LAYOUT.TutorialDishTable
@@ -54,7 +54,7 @@ func test_chains() -> void:
 	check(b.has_item and b.item_id == Items.VEG_LEAF_ID, "Returned facility retains its stored ingredient")
 	check(sink.position == tutorial.CONTINUOUS_LAYOUT.PlateSink and is_zero_approx(sink.rotation), "Rotated two-cell sink is restored before a table appears")
 	check(barrel.position == barrel_before, "Unrelated player placement survives normal progression")
-	check(main.get_node("TestTable").position == tutorial.CONTINUOUS_LAYOUT.TestTable and main.get_node("TutorialDishTable").position == tutorial.CONTINUOUS_LAYOUT.TutorialDishTable, "New facilities use authored homes")
+	check(main.get_node("PrepTable").position == tutorial.CONTINUOUS_LAYOUT.PrepTable and main.get_node("TutorialDishTable").position == tutorial.CONTINUOUS_LAYOUT.TutorialDishTable, "New facilities use authored homes")
 	check(actor._is_player_position_safe_after_facility_place(actor.global_position), "Returning fixtures eject an overlapping player to safety")
 	actor.pick_up_item(Items.DIRTY_PLATE_ID, Items.get_item_texture(Items.DIRTY_PLATE_ID))
 	check(sink.get_interaction_button_prompt(actor) == "J 放入", "Dirty plate insertion prompt has two characters")
@@ -71,7 +71,7 @@ func test_chains() -> void:
 	check(tutorial.step == 3 and barrel.position == barrel_before, "Previous button moves back one chapter while retaining layout")
 	check(actor.global_position == player_before, "Backward navigation preserves a safe player position")
 	tutorial._skip_to_next()
-	check(main.get_node("TestTable").name == &"TestTable" and tutorial.lesson_nodes.size() == tutorial.built_lesson_names.size(), "Returning forward does not duplicate fixtures")
+	check(main.get_node("PrepTable").name == &"PrepTable" and tutorial.lesson_nodes.size() == tutorial.built_lesson_names.size(), "Returning forward does not duplicate fixtures")
 	var flow: Node = main.get_node("LevelFlowController")
 	check(flow.purchase_support_facility({"facility_type": &"prep_table"}), "Tutorial can purchase a prep table with a reserved safe home")
 	tutorial._register_purchased_facilities(0)

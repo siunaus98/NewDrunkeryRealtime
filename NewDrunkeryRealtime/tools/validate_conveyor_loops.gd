@@ -168,7 +168,7 @@ func _run() -> void:
 		sink.clean_plates = 6
 		sink.dirty_plates = 4
 		sink._refresh()
-		var table: Node2D = load("res://Scenes/Restaurant/test_table.tscn").instantiate()
+		var table: Node2D = load("res://Scenes/Restaurant/prep_table.tscn").instantiate()
 		table.position = sink.position + Vector2(0, 128)
 		table.scale = Vector2.ONE * 0.21
 		main.add_child(table)

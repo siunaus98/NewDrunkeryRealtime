@@ -440,7 +440,7 @@ func _integration_behaviors() -> void:
 	old_stock = storage.get_stock(base_id)
 	check(runtime.try_dispose_trash(assembly), "Trash can be disposed in assembly empty-handed")
 	check(assembly.stored_items.is_empty() and storage.get_stock(base_id) == old_stock + 1, "Trash returns half eligible ingredients, excludes beverage")
-	var table: Node = main.get_node("TestTable")
+	var table: Node = main.get_node("PrepTable")
 	table.has_item = true
 	table.item_id = Items.TRASH_ID
 	table.item_payload = {"uses_plate": true, "trash_ingredients": [{"item_id": base_id}, {"item_id": base_id}]}

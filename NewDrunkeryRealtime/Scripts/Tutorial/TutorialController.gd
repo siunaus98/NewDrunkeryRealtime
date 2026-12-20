@@ -47,7 +47,7 @@ const CONTINUOUS_LAYOUT = {
 	"StorageCabinetSunnyBerry": Vector2(2624, 1600), "GrindCooker": Vector2(2624, 1728),
 	"TutorialPrepTableA": Vector2(2112, 1600), "TutorialPrepTableB": Vector2(2368, 1600),
 	"TrashBin": Vector2(2496, 960), "FixedBarrelLeftA": Vector2(1344, 1216),
-	"TestTable": Vector2(1472, 1088),
+	"PrepTable": Vector2(1472, 1088),
 	"TutorialDishTable": Vector2(1728, 1088), "TutorialMainTable": Vector2(1984, 1088),
 	"NightMerchant": Vector2(2304, 320), "BlessingStatue": Vector2(2240, 704)
 }
@@ -81,10 +81,10 @@ const LAYOUTS = [
 	{"AssemblyStation": Vector2(384, 512), "PlateSink": Vector2(768, 768), "TestServingCounter": Vector2(1152, 384), "TrashBin": Vector2(1152, 768)},
 	{"StorageCabinetGoldenWheat": Vector2(384, 384), "BakeCooker": Vector2(640, 384), "StorageCabinetSunnyBerry": Vector2(896, 384), "GrindCooker": Vector2(1152, 384), "TutorialPrepTableA": Vector2(384, 704), "TutorialPrepTableB": Vector2(640, 704), "TrashBin": Vector2(1152, 768)},
 	{"StorageCabinetCrispSprout": Vector2(384, 384), "FixedBarrelLeftA": Vector2(704, 384), "TestServingCounter": Vector2(1088, 384)},
-	{"TestTable": Vector2(384, 384), "TestServingCounter": Vector2(1088, 384), "PlateSink": Vector2(768, 768), "TutorialDishTable": Vector2(384, 768)},
-	{"TestTable": Vector2(384, 384), "TutorialDishTable": Vector2(640, 384), "TutorialMainTable": Vector2(896, 384), "TestServingCounter": Vector2(1216, 512), "PlateSink": Vector2(768, 768)},
+	{"PrepTable": Vector2(384, 384), "TestServingCounter": Vector2(1088, 384), "PlateSink": Vector2(768, 768), "TutorialDishTable": Vector2(384, 768)},
+	{"PrepTable": Vector2(384, 384), "TutorialDishTable": Vector2(640, 384), "TutorialMainTable": Vector2(896, 384), "TestServingCounter": Vector2(1216, 512), "PlateSink": Vector2(768, 768)},
 	{"NightMerchant": Vector2(512, 384)}, {}, {},
-	{"StorageCabinetCrispSprout": Vector2(384, 384), "CuttingStation": Vector2(640, 384), "TestTable": Vector2(896, 384)},
+	{"StorageCabinetCrispSprout": Vector2(384, 384), "CuttingStation": Vector2(640, 384), "PrepTable": Vector2(896, 384)},
 	{"BlessingStatue": Vector2(640, 384), "BakeCooker": Vector2(1024, 384)},
 	{}
 ]
@@ -116,11 +116,11 @@ func setup(scene: Node) -> void:
 	flow.support_facility_spawn_origin = Vector2(2624, 1728)
 	flow.order_manager.set_process(false)
 	main.get_node("PrototypeLabel").hide()
-	var keep = ["PrototypeMap", "Player", "Camera2D", "OrderHud", "RunStatusHud", "OrderManager", "StorageManager", "BattleManager", "ScarabMechanismController", "QuicksandMechanismController", "WindSandMechanismController", "LevelFlowController", "LevelRefs", "CuttingStation", "BakeCooker", "GrindCooker", "AssemblyStation", "TestTable", "FixedBarrelLeftA", "TestServingCounter", "NightMerchant", "BlessingStatue", "PlateSink", "TrashBin", "StorageCabinetCrispSprout", "StorageCabinetGoldenWheat", "StorageCabinetSunnyBerry", "TutorialController"]
+	var keep = ["PrototypeMap", "Player", "Camera2D", "OrderHud", "RunStatusHud", "OrderManager", "StorageManager", "BattleManager", "ScarabMechanismController", "QuicksandMechanismController", "WindSandMechanismController", "LevelFlowController", "LevelRefs", "CuttingStation", "BakeCooker", "GrindCooker", "AssemblyStation", "PrepTable", "FixedBarrelLeftA", "TestServingCounter", "NightMerchant", "BlessingStatue", "PlateSink", "TrashBin", "StorageCabinetCrispSprout", "StorageCabinetGoldenWheat", "StorageCabinetSunnyBerry", "TutorialController"]
 	for child: Node in main.get_children():
 		if child is Node2D and child.name not in keep:
 			child.free()
-	for name: String in ["StorageCabinetCrispSprout", "StorageCabinetGoldenWheat", "StorageCabinetSunnyBerry", "CuttingStation", "BakeCooker", "GrindCooker", "AssemblyStation", "TestTable", "FixedBarrelLeftA", "PlateSink", "TrashBin", "NightMerchant", "BlessingStatue", "TestServingCounter"]:
+	for name: String in ["StorageCabinetCrispSprout", "StorageCabinetGoldenWheat", "StorageCabinetSunnyBerry", "CuttingStation", "BakeCooker", "GrindCooker", "AssemblyStation", "PrepTable", "FixedBarrelLeftA", "PlateSink", "TrashBin", "NightMerchant", "BlessingStatue", "TestServingCounter"]:
 		var original: Node = main.get_node(name)
 		var template := PackedScene.new()
 		template.pack(original)
@@ -287,7 +287,7 @@ func record_facility_action(facility: Node, action: StringName) -> void:
 		events[&"layout_place"] = true
 
 func record_table_storage(table: Node, id: StringName, state_value: StringName) -> void:
-	if step == SKILLS and table == main.get_node_or_null("TestTable") and events.has(&"skill_cut_before") and id == Items.VEG_LEAF_ID and state_value == Items.PROCESS_STATE_CUT:
+	if step == SKILLS and table == main.get_node_or_null("PrepTable") and events.has(&"skill_cut_before") and id == Items.VEG_LEAF_ID and state_value == Items.PROCESS_STATE_CUT:
 		events[&"skill_cut_stored"] = true
 	if step == BOSS and table.name in [&"TutorialPrepTableA", &"TutorialPrepTableB"] and id == Items.SANDWORM_CORE_ID:
 		events[&"boss_core_stored"] = true
@@ -400,7 +400,7 @@ func _update_objectives() -> void:
 			if not events.has(&"forage") and (not is_instance_valid(forage) or forage.is_queued_for_deletion()): _spawn_forage()
 		COMBAT: checks = [_check("冲刺", events.has(&"dash")), _check("击败沙原禽", events.has(&"kill")), _check("触碰掉落入库", events.has(&"kill") and flow.storage_manager.get_stock(Items.MEAT_WHITE_ID) > drop_stock_before)]
 		SKILLS:
-			if events.has(&"skill_cut_before") and _item_on_table("TestTable", Items.VEG_LEAF_ID, Items.PROCESS_STATE_CUT): events[&"skill_cut_stored"] = true
+			if events.has(&"skill_cut_before") and _item_on_table("PrepTable", Items.VEG_LEAF_ID, Items.PROCESS_STATE_CUT): events[&"skill_cut_stored"] = true
 			if player.skill_controller.get_small_skill_remaining() > 0: events[&"small"] = true
 			if player.skill_controller.is_big_skill_buff_active(): events[&"big"] = true
 			checks = [_check("普通切配", events.has(&"skill_cut_before")), _check("切芽存到指定桌", events.has(&"skill_cut_stored")), _check("小技能", events.has(&"small")), _check("大招切配", events.has(&"skill_cut_after"))]
@@ -496,7 +496,7 @@ func _update_current_instruction() -> void:
 		4:
 			if not events.has(&"order"): _guide("甜品是额外招待，不会出现在普通点单里。先面对客人按住 K 接单。", ["TestServingCounter"])
 			elif not events.has(&"dessert"):
-				_guide("J 取桌上的晴梅甜羹，再 J 招待客人：增加金币和经验，并恢复部分耐心，每客限一次。", ["TestServingCounter"] if _holds(Items.DISH_QINGMEI_SWEET_BOWL_ID) else ["TestTable"])
+				_guide("J 取桌上的晴梅甜羹，再 J 招待客人：增加金币和经验，并恢复部分耐心，每客限一次。", ["TestServingCounter"] if _holds(Items.DISH_QINGMEI_SWEET_BOWL_ID) else ["PrepTable"])
 			elif _holds(Items.DIRTY_PLATE_ID): _guide("甜品没有抵消原订单，客人仍在等冷盘。先把脏盘 J 放入净化池腾出双手。", ["PlateSink"])
 			else: _guide("取另一张桌上的脆芽冷盘，再 J 交给客人，完成原订单。", ["TestServingCounter"] if _holds(Items.DISH_CRISP_PLATE_ID) else ["TutorialDishTable"])
 		5:
@@ -505,7 +505,7 @@ func _update_current_instruction() -> void:
 			else:
 				var course: int = int(events.get(&"courses", 0))
 				var ids = [Items.DRINK_OASIS_WINE_ID, Items.DISH_CRISP_PLATE_ID, Items.DISH_WHITE_PLATE_ID]
-				var tables = ["TestTable", "TutorialDishTable", "TutorialMainTable"]
+				var tables = ["PrepTable", "TutorialDishTable", "TutorialMainTable"]
 				course = clampi(course, 0, ids.size() - 1)
 				var dish_target: Node2D = _find_dish_target(ids[course], tables[course])
 				_guide("按“酒水 → 小菜 → 主菜”上菜。当前：%s；看，上菜会恢复部分耐心。" % Items.get_item_display_name(ids[course]), ["TestServingCounter"] if _holds(ids[course]) else [dish_target])
@@ -607,7 +607,7 @@ func _guide_boss_service() -> void:
 	elif int(events.get(&"courses", 0)) < 2:
 		var course := int(events.get(&"courses", 0))
 		var id: StringName = Items.DRINK_OASIS_WINE_ID if course == 0 else Items.DISH_STONEFLOWER_COLD_PLATE_ID
-		var table := "TestTable" if course == 0 else "TutorialDishTable"
+		var table := "PrepTable" if course == 0 else "TutorialDishTable"
 		if player.is_holding_item() and not _holds(id):
 			var empty_table: Node = main.get_node("TutorialPrepTableA") if not main.get_node("TutorialPrepTableA").has_item else main.get_node("TutorialPrepTableB")
 			_guide("先 J 把手里的物品放到备料桌，腾出手来上当前这道菜；晶髓留着做主菜。", [empty_table])
@@ -764,7 +764,7 @@ func _guide_skills() -> void:
 	if not events.has(&"skill_cut_before"):
 		_guide("小技能会用了！接下来先不开大招，普通速度切一份脆芽：箱子 J 取料→切台 J 放入→连按 K。", ["CuttingStation"] if player.is_holding_item() or main.get_node("CuttingStation").has_item else ["StorageCabinetCrispSprout"])
 	elif not events.has(&"skill_cut_stored"):
-		_guide("大技能效果强力，上菜、采集与强敌按价值充能。先 J 取走切芽，放到发光的指定备料桌，再准备第二份来对比。", ["TestTable"] if _holds(Items.VEG_LEAF_ID, Items.PROCESS_STATE_CUT) else [_find_dish_target(Items.VEG_LEAF_ID, "CuttingStation")])
+		_guide("大技能效果强力，上菜、采集与强敌按价值充能。先 J 取走切芽，放到发光的指定备料桌，再准备第二份来对比。", ["PrepTable"] if _holds(Items.VEG_LEAF_ID, Items.PROCESS_STATE_CUT) else [_find_dish_target(Items.VEG_LEAF_ID, "CuttingStation")])
 	elif not main.get_node("CuttingStation").has_item:
 		_guide("再取一份生脆芽 J 放切台。准备好再开大招，就不会把强力时间花在找菜上啦。", ["CuttingStation"] if _holds(Items.VEG_LEAF_ID) else ["StorageCabinetCrispSprout"])
 	elif not player.skill_controller.is_big_skill_buff_active():
@@ -814,7 +814,7 @@ func _build_lesson_map() -> void:
 			if name == "NightMerchant" and step != SHOP: continue
 			if built_lesson_names.has(name):
 				continue
-			var template_name: String = "TestTable" if name in ["TutorialDishTable", "TutorialMainTable", "TutorialPrepTableA", "TutorialPrepTableB"] else name
+			var template_name: String = "PrepTable" if name in ["TutorialDishTable", "TutorialMainTable", "TutorialPrepTableA", "TutorialPrepTableB"] else name
 			var node: Node2D = facility_templates[template_name].instantiate()
 			node.name = name
 			node.position = CONTINUOUS_LAYOUT[name]
@@ -1194,10 +1194,10 @@ func _reset_practice(continuing: bool = false, restore_layout: bool = true) -> v
 		3: _add_customer([Items.DRINK_OASIS_WINE_ID])
 		4:
 			_add_customer([Items.DISH_CRISP_PLATE_ID])
-			_stage_dish("TestTable", Items.DISH_QINGMEI_SWEET_BOWL_ID)
+			_stage_dish("PrepTable", Items.DISH_QINGMEI_SWEET_BOWL_ID)
 		5:
 			_add_customer([Items.DRINK_OASIS_WINE_ID, Items.DISH_CRISP_PLATE_ID, Items.DISH_WHITE_PLATE_ID], true)
-			_stage_dish("TestTable", Items.DRINK_OASIS_WINE_ID)
+			_stage_dish("PrepTable", Items.DRINK_OASIS_WINE_ID)
 			_stage_dish("TutorialDishTable", Items.DISH_CRISP_PLATE_ID)
 			_stage_dish("TutorialMainTable", Items.DISH_WHITE_PLATE_ID)
 		SHOP:
@@ -1208,7 +1208,7 @@ func _reset_practice(continuing: bool = false, restore_layout: bool = true) -> v
 		SKILLS:
 			player.skill_controller.ultimate_energy = 0.0
 			main.get_node("CuttingStation").reset_state()
-			main.get_node("TestTable").reset_state()
+			main.get_node("PrepTable").reset_state()
 		NIGHT:
 			flow.run_context.state = Context.LevelState.NIGHT_REST
 			flow.progression_state.day_index = 1
@@ -1239,14 +1239,14 @@ func _spawn_boss_practice() -> void:
 	player.push_controller.last_playable_position = player.global_position
 	for loose: Node in get_tree().get_nodes_in_group("loose_items"):
 		if loose.has_meta("tutorial_phantom_loot"): loose.queue_free()
-	for name: String in ["TestTable", "TutorialDishTable", "TutorialMainTable", "TutorialPrepTableA", "TutorialPrepTableB", "BakeCooker", "AssemblyStation"]:
+	for name: String in ["PrepTable", "TutorialDishTable", "TutorialMainTable", "TutorialPrepTableA", "TutorialPrepTableB", "BakeCooker", "AssemblyStation"]:
 		main.get_node(name).reset_state()
 	var assembly: Node = main.get_node("AssemblyStation")
 	for ingredient: Dictionary in Items.get_recipe_for_dish(Items.DISH_SANDWORM_ROYAL_HEAT_PLATE_ID):
 		if ingredient.item_id != Items.SANDWORM_CORE_ID:
 			assembly.stored_items.append({"item_id": ingredient.item_id, "texture": Items.get_item_texture(ingredient.item_id), "process_state": ingredient.process_state})
 	assembly._update_item_visual()
-	_stage_dish("TestTable", Items.DRINK_OASIS_WINE_ID)
+	_stage_dish("PrepTable", Items.DRINK_OASIS_WINE_ID)
 	_stage_dish("TutorialDishTable", Items.DISH_STONEFLOWER_COLD_PLATE_ID)
 	enemy = load("res://Scenes/Enemies/sandworm_boss.tscn").instantiate()
 	enemy.contact_damage = 2

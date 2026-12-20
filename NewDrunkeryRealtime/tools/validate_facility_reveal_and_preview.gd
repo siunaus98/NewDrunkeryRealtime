@@ -57,8 +57,8 @@ func run() -> void:
 	clear_runtime()
 
 	# Keep the original geometry and textures frozen through all rotations.
-	for scene: String in ["test_table", "cooking_station"]:
-		var fixture := facility(scene, CENTRE, .21 if scene == "test_table" else .17)
+	for scene: String in ["prep_table", "cooking_station"]:
+		var fixture := facility(scene, CENTRE, .21 if scene == "prep_table" else .17)
 		check(player.facility_carry_controller.pick_up(fixture), "Pick up split-art fixture %s" % scene)
 		var carry: RefCounted = player.facility_carry_controller
 		var original: Array = carry.get_original_sprite_previews().duplicate(true)
@@ -101,7 +101,7 @@ func run() -> void:
 	box_b.stored_item_id = Items.RICE_ID
 	reveal.sync(flow, [])
 	var blocking_belt := belt(CENTRE)
-	var table := facility("test_table", CENTRE + Vector2(0, 128), .21)
+	var table := facility("prep_table", CENTRE + Vector2(0, 128), .21)
 	player.global_position = CENTRE + Vector2(0, -128) - player.collision_shape.position
 	await settle()
 	var ids: Array[StringName] = [Items.VEG_LEAF_ID, Items.RICE_ID]
@@ -180,7 +180,7 @@ func run() -> void:
 	flow._set_runtime_facility_visible(pocket_box, false)
 	var walls: Array[Node] = []
 	for offset: Vector2 in [Vector2(-128, 0), Vector2(128, 0), Vector2(0, -128)]:
-		walls.append(facility("test_table", CENTRE + offset, .21))
+		walls.append(facility("prep_table", CENTRE + offset, .21))
 	player.global_position = CENTRE - player.collision_shape.position
 	await settle()
 	check(spawn.is_clear(pocket_box, map, CENTRE + Vector2(0, 128)), "Spawn accepts a clear nearby cell even when the player currently occupies its escape route")

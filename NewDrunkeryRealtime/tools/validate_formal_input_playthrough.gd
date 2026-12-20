@@ -180,12 +180,12 @@ func _wait_input_ready(max_frames: int = 120) -> bool:
 func layout_and_access() -> void:
 	stage("night_walk_and_facility_handling")
 	var targets: Array[Node] = []
-	for name: String in ["TestTable","CuttingStation","BakeCooker","GrindCooker","FixedBarrelLeftA","AssemblyStation","BlessingStatue","NightMerchant","PlateSink","TrashBin"]:
+	for name: String in ["PrepTable","CuttingStation","BakeCooker","GrindCooker","FixedBarrelLeftA","AssemblyStation","BlessingStatue","NightMerchant","PlateSink","TrashBin"]:
 		var target := main.get_node_or_null(name)
 		if target != null and target.is_visible_in_tree(): targets.append(target)
 	for target: Node2D in targets:
 		if not check(await bot.face(target),"access_"+target.name,"Walk to initial fixture " + target.name,{"nav":bot.nav_error}): continue
-		if target.name == &"TestTable":
+		if target.name == &"PrepTable":
 			await bot.tap(&"interact")
 			if check(player.is_carrying_facility(),"carry","K lifts the empty prep table"):
 				await bot.tap(&"primary_attack")
@@ -457,7 +457,7 @@ func cook(order: Dictionary) -> bool:
 					# Surplus ground seasoning belongs on a real preparation table.
 					var parked := false
 					for table: Node in get_nodes_in_group("table_facilities"):
-						if table.get_script() == preload("res://Scripts/Kitchen/TestTable.gd") and not table.has_item:
+						if table.get_script() == preload("res://Scripts/Kitchen/PrepTable.gd") and not table.has_item:
 							parked = await put(table)
 							break
 					if not parked: return false

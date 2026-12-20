@@ -51,7 +51,7 @@ func run() -> void:
 	# A fixed obstruction behind cargo makes pushing impossible; sideways escape
 	# remains available, rather than putting player in an overlap or input lock.
 	belt()
-	var table := facility("test_table", CENTRE + Vector2(-192, 0), .21)
+	var table := facility("prep_table", CENTRE + Vector2(-192, 0), .21)
 	player.global_position = CENTRE + Vector2(80, 0) - player.collision_shape.position
 	player.push_controller.last_playable_position = player.position
 	player.conveyor_transport_state.clear()

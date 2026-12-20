@@ -62,7 +62,7 @@ func run() -> void:
 	assembly = main.get_node("AssemblyStation")
 	sink = main.get_node("PlateSink")
 	check(assembly.clean_plates == 3 and sink.clean_plates == 0, "Fresh run starts with exactly three plates")
-	var table: Node2D = main.get_node("TestTable")
+	var table: Node2D = main.get_node("PrepTable")
 	for data: Dictionary in [{"id": Items.DRINK_OASIS_WINE_ID, "state": &""}, {"id": Items.VEG_LEAF_ID, "state": Items.PROCESS_STATE_CUT}, {"id": Items.PLATE_ID, "state": &""}]:
 		actor.pick_up_item(data.id, Items.get_item_texture(data.id), data.state, "held", {"test": 7})
 		actor.interaction_controller._set_current_interaction_target(table)
