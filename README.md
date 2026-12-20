@@ -93,6 +93,14 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 
 项目在 `tools/` 中提供独立的 Godot 验证脚本。在仓库根目录运行，例如：
 
+Windows统一回归入口（维护中的22项套件，日志与JSON报告写入工程的`_artifact_work/regressions/`）：
+
+```powershell
+& .\NewDrunkeryRealtime\tools\run_regressions.ps1 -Godot 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe'
+```
+
+实际模块清单、历史命名迁移表和阶段A验证范围见[阶段A工程基线](NewDrunkeryRealtime/Docs/代码命名映射表_阶段A.md)。专项验证示例：
+
 ```powershell
 & $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_banquet_and_popular.gd
 & $godotExe --headless --path .\NewDrunkeryRealtime --script res://tools/validate_popular_recipe_hud.gd

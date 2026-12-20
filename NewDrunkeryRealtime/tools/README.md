@@ -13,6 +13,32 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 
 `audit_resources.gd` 实际加载所有美术、音频、场景和着色器，并检查物品目录、动态设施脚本及音频目录，防止清理资源时漏掉格式化路径加载。
 
+## 统一回归入口
+
+Windows成员优先使用不依赖Python的PowerShell入口。它默认运行维护中的22个回归套件，逐项设置超时、保存日志、检查错误并写入`_artifact_work/regressions/report.json`：
+
+```powershell
+& .\tools\run_regressions.ps1 -Godot 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe'
+```
+
+只运行指定套件时传入`-Suites`：
+
+```powershell
+& .\tools\run_regressions.ps1 -Godot $godotExe -Suites validate_facility_item_inputs,validate_conveyor_routes
+```
+
+Python调度器`run_playtest_regressions.py`保留给已经配置Python 3的环境；它与PowerShell入口读取同一份`regression_suites.json`。两个入口都不自动发现历史专项脚本，避免把未纳入维护范围的旧测试误算为正式回归。
+
+使用`-List`（Python为`--list`）查看分类清单。类别为`resources`、`flow`、`orders`、`boss`、`kitchen`，专项脚本仍可显式运行。新增默认套件只修改`regression_suites.json`。默认顺序执行，避免教学和按键套件共享输入或配置时互相干扰；Python的`--workers`仅用于已确认可并行的独立套件。
+
+如果Windows自带PowerShell提示禁止运行脚本，可对本次进程执行（不修改全局执行策略）：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\run_regressions.ps1 -Godot 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe'
+```
+
+失败判定同时检查退出码和日志里的`SCRIPT ERROR:`、`ERROR:`、`FAIL:`、`Assertion failed`；超时、缺失套件也返回非零。已知退出时资源释放警告单独记录，不算功能通过的证据。PowerShell支持Windows PowerShell 5.1及PowerShell 7，报告和日志路径相对于工程目录。
+
 ## 默认回归组
 
 `run_playtest_regressions.py` 默认选择已维护的22个资源、开局、订单、宴会、设施、教学、按键与音频套件。依赖Python 3，无第三方包：
@@ -32,5 +58,6 @@ python tools/run_playtest_regressions.py --godot $godotExe --suites validate_con
 - `report_dish_balance.gd`、`estimate_daily_income.gd`：读取当前菜品数据的数值检查；估算不等于实际游玩收入。
 - `validate_godot.sh`：基础加载检查，可用`GODOT_BIN`指定引擎路径。
 - `run_formal_playtest.ps1`：显式运行正式输入游玩测试。
+- `build_code_inventory.py`：重建`Docs/阶段A清单/`的正式脚本/场景/工具清单和历史命名引用行号，使用Python标准库。统计范围和重命名计划见[阶段A映射](../Docs/代码命名映射表_阶段A.md)。
 
 一次性截图、画面原型、旧素材覆盖生成器和已被替代的验收脚本已清理。当前SVG是直接维护的源资源；历史工具可从提交`d31fa35`恢复。

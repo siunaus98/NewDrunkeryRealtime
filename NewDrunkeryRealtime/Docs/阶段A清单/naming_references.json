@@ -1,0 +1,3193 @@
+{
+  "scope": "Literal, case-sensitive symbol matches in Scripts/**/*.gd, Scenes/**/*.tscn and tools/**/*.gd; includes defining files; excludes docs and caches.",
+  "runtime_scripts": 228,
+  "scenes": 35,
+  "validation_scripts": 180,
+  "maintained_suites": [
+    {
+      "suite": "audit_resources",
+      "category": "resources"
+    },
+    {
+      "suite": "validate_normal_demo_entry",
+      "category": "flow"
+    },
+    {
+      "suite": "validate_banquet_and_popular",
+      "category": "orders"
+    },
+    {
+      "suite": "validate_boss_patience_rewards",
+      "category": "boss"
+    },
+    {
+      "suite": "validate_proc_orders_and_tables",
+      "category": "orders"
+    },
+    {
+      "suite": "validate_automatic_water",
+      "category": "kitchen"
+    },
+    {
+      "suite": "validate_playtest_bugfixes",
+      "category": "kitchen"
+    },
+    {
+      "suite": "validate_assembly_bays",
+      "category": "kitchen"
+    },
+    {
+      "suite": "validate_boss_assembly_revision",
+      "category": "boss"
+    },
+    {
+      "suite": "validate_assembly_plate_storage",
+      "category": "kitchen"
+    },
+    {
+      "suite": "validate_fourth_batch_kitchen",
+      "category": "kitchen"
+    },
+    {
+      "suite": "validate_tutorial_all_lessons_input",
+      "category": "flow"
+    },
+    {
+      "suite": "validate_tutorial_continuity",
+      "category": "flow"
+    },
+    {
+      "suite": "validate_audio",
+      "category": "resources"
+    },
+    {
+      "suite": "validate_facility_purchase_service",
+      "category": "kitchen"
+    },
+    {
+      "suite": "validate_bottom_row_facility_placement",
+      "category": "kitchen"
+    },
+    {
+      "suite": "validate_service_iteration",
+      "category": "orders"
+    },
+    {
+      "suite": "validate_fifth_batch_bindings",
+      "category": "flow"
+    },
+    {
+      "suite": "validate_service_difficulty_revision",
+      "category": "orders"
+    },
+    {
+      "suite": "validate_conveyor_auto_feed",
+      "category": "kitchen"
+    },
+    {
+      "suite": "validate_facility_item_inputs",
+      "category": "kitchen"
+    },
+    {
+      "suite": "validate_dish_presentation",
+      "category": "resources"
+    }
+  ],
+  "migrations": [
+    {
+      "symbol": "TestItemDefs",
+      "path": "Scripts/Kitchen/TestItemDefs.gd",
+      "target": "ItemDefinitions",
+      "risk": "high",
+      "counts": {
+        "runtime": 70,
+        "scenes": 0,
+        "tools": 99
+      },
+      "references": [
+        {
+          "path": "Scripts/Battle/BattleDrop.gd",
+          "lines": [
+            5,
+            72,
+            73
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Battle/BattleManager.gd",
+          "lines": [
+            5,
+            105,
+            113,
+            470,
+            472,
+            474,
+            475,
+            476,
+            566,
+            580,
+            582,
+            584,
+            586,
+            588,
+            592,
+            593,
+            594,
+            595,
+            620,
+            621
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Battle/DropSpawnPlacement.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Core/IngredientSourceDefs.gd",
+          "lines": [
+            6,
+            23,
+            24,
+            25,
+            31,
+            32,
+            35,
+            36,
+            37,
+            40,
+            41,
+            42,
+            43,
+            64,
+            66,
+            68,
+            69,
+            145
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Core/LevelFlowController.gd",
+          "lines": [
+            21,
+            1232,
+            1313,
+            1822,
+            2033,
+            2034,
+            2035,
+            2051,
+            2062,
+            2153
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Core/MenuPlanRules.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Core/MenuRequirementsQuery.gd",
+          "lines": [
+            3,
+            17,
+            19,
+            20,
+            22,
+            28,
+            31,
+            32,
+            33
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Core/RunProgressionState.gd",
+          "lines": [
+            4,
+            26,
+            27,
+            28,
+            29,
+            33,
+            34,
+            35,
+            118,
+            119,
+            120,
+            123,
+            124,
+            125,
+            126,
+            496,
+            505,
+            507,
+            528,
+            530,
+            550,
+            551,
+            559,
+            573,
+            574,
+            579,
+            580,
+            598,
+            625,
+            627,
+            646,
+            690,
+            696,
+            742,
+            749,
+            750,
+            751,
+            753,
+            774,
+            775,
+            789,
+            791,
+            798,
+            800,
+            807,
+            810,
+            811,
+            812,
+            813
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Core/RunSetupController.gd",
+          "lines": [
+            3,
+            89,
+            91,
+            137,
+            138,
+            139,
+            141,
+            143,
+            144,
+            145,
+            146,
+            147,
+            184,
+            221,
+            257,
+            260,
+            261,
+            262,
+            263,
+            264,
+            265,
+            266,
+            267
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Core/ScarabMechanismController.gd",
+          "lines": [
+            6
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Core/ScarabTargetQuery.gd",
+          "lines": [
+            3,
+            14,
+            22
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Enemies/BasicEnemy.gd",
+          "lines": [
+            5,
+            23
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Enemies/BulletHellEnemy.gd",
+          "lines": [
+            5,
+            30
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Enemies/DashEnemy.gd",
+          "lines": [
+            5,
+            26
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Enemies/MonitorFoodAccess.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Enemies/RangedEnemy.gd",
+          "lines": [
+            5,
+            26
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Enemies/SlamEnemy.gd",
+          "lines": [
+            5,
+            24
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Facilities/FacilityItems.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Forage/BattleSourceSign.gd",
+          "lines": [
+            3,
+            51,
+            67
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Forage/ForagePoint.gd",
+          "lines": [
+            10,
+            22,
+            23,
+            24,
+            265,
+            289,
+            325,
+            363,
+            547,
+            548
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Forage/ForageRegion.gd",
+          "lines": [
+            3,
+            12
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Kitchen/AssemblyStation.gd",
+          "lines": [
+            8,
+            122,
+            125,
+            136,
+            138,
+            152,
+            154,
+            158,
+            160,
+            162,
+            174,
+            176,
+            188,
+            205,
+            226,
+            233,
+            234,
+            238,
+            247,
+            249,
+            251,
+            297,
+            299,
+            303,
+            316,
+            334,
+            344,
+            383,
+            475,
+            479,
+            492,
+            496,
+            502,
+            514,
+            517,
+            521,
+            522,
+            523,
+            541,
+            547,
+            555,
+            556,
+            569,
+            584,
+            586
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Kitchen/CarryItemRules.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Kitchen/CookerProcessRules.gd",
+          "lines": [
+            3,
+            9,
+            10,
+            13,
+            14,
+            15,
+            22,
+            25,
+            30,
+            31,
+            33,
+            34,
+            37,
+            38,
+            39,
+            43,
+            44,
+            47,
+            49,
+            51,
+            57,
+            60,
+            61,
+            62,
+            64,
+            66,
+            68,
+            70,
+            71,
+            73,
+            75,
+            77
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Kitchen/CookerProgressView.gd",
+          "lines": [
+            4,
+            42
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Kitchen/CookerWorkArt.gd",
+          "lines": [
+            31
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Kitchen/DishPresentation.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Kitchen/IngredientStorageCabinet.gd",
+          "lines": [
+            6,
+            10,
+            109,
+            121,
+            155,
+            169,
+            170,
+            224,
+            299,
+            300,
+            315,
+            335
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Kitchen/LooseItem.gd",
+          "lines": [
+            8,
+            13,
+            63,
+            113,
+            117,
+            143,
+            155,
+            172,
+            182,
+            183,
+            184,
+            191,
+            203,
+            282,
+            285
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Kitchen/PlateRack.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Kitchen/PlateSink.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Kitchen/ProcessStateMark.gd",
+          "lines": [
+            4,
+            6,
+            22,
+            23,
+            29,
+            30,
+            31,
+            40,
+            46,
+            48,
+            50,
+            58,
+            59,
+            64,
+            67,
+            69,
+            70,
+            84,
+            86,
+            90
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Kitchen/StorageManager.gd",
+          "lines": [
+            6,
+            22,
+            41,
+            48
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Kitchen/TestCooker.gd",
+          "lines": [
+            8,
+            35,
+            77,
+            78,
+            184,
+            185,
+            201,
+            218,
+            220,
+            222,
+            223,
+            237,
+            247,
+            248,
+            250,
+            256,
+            263,
+            279,
+            289,
+            290,
+            291,
+            293,
+            305,
+            328,
+            346,
+            363,
+            401,
+            410,
+            411,
+            413,
+            422,
+            452,
+            460,
+            463,
+            482,
+            493,
+            494,
+            517,
+            526,
+            528,
+            537,
+            554,
+            557,
+            568,
+            573,
+            581,
+            600,
+            605,
+            610,
+            612,
+            629,
+            642,
+            661,
+            665,
+            669,
+            670,
+            732,
+            737,
+            740
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Kitchen/TestItemDefs.gd",
+          "lines": [
+            1
+          ],
+          "definition": true
+        },
+        {
+          "path": "Scripts/Kitchen/TestTable.gd",
+          "lines": [
+            6,
+            42,
+            44,
+            117,
+            134,
+            136,
+            156,
+            158,
+            160,
+            191,
+            193,
+            231,
+            234
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Kitchen/TrashBin.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Orders/BossBanquetDefs.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Orders/CustomerArrivalController.gd",
+          "lines": [
+            6,
+            66,
+            68,
+            88,
+            89
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Orders/DailyPopularDishes.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Orders/OrderGroupDefs.gd",
+          "lines": [
+            4,
+            18,
+            34,
+            35,
+            36,
+            37,
+            39,
+            40,
+            41,
+            42,
+            44,
+            45,
+            46,
+            47,
+            49,
+            50,
+            51,
+            52,
+            54,
+            55,
+            56,
+            57,
+            59,
+            60,
+            61,
+            63,
+            64,
+            65,
+            67,
+            68,
+            69,
+            71,
+            72,
+            73,
+            75,
+            76,
+            77,
+            79,
+            80,
+            81,
+            83,
+            84,
+            85,
+            87,
+            88,
+            89,
+            91,
+            92,
+            93,
+            95,
+            96,
+            97,
+            115,
+            117,
+            120,
+            121,
+            122,
+            187,
+            199,
+            267,
+            273,
+            283,
+            294,
+            297,
+            300,
+            303,
+            314,
+            317,
+            325,
+            344,
+            362,
+            379,
+            400,
+            480,
+            486,
+            488,
+            489,
+            490,
+            492,
+            498,
+            502,
+            506,
+            516,
+            517,
+            518,
+            519
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Orders/OrderManager.gd",
+          "lines": [
+            5,
+            49,
+            51,
+            247,
+            289,
+            322,
+            326,
+            439,
+            481,
+            600,
+            601,
+            602,
+            614,
+            615,
+            623,
+            624
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Orders/TestServingCounter.gd",
+          "lines": [
+            6,
+            213,
+            222,
+            256,
+            288,
+            295,
+            319,
+            489
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Player/PlayerInteractionController.gd",
+          "lines": [
+            11,
+            21,
+            71,
+            74,
+            76,
+            78,
+            81,
+            87,
+            103,
+            106,
+            107,
+            116,
+            137,
+            202,
+            206,
+            240,
+            241,
+            275,
+            381,
+            383
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Player/PlayerSkillController.gd",
+          "lines": [
+            7,
+            111,
+            112
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Player/RealtimePlayer.gd",
+          "lines": [
+            9,
+            708,
+            711,
+            732
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Player/UltimateEnergyRules.gd",
+          "lines": [
+            16
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Progression/BlessingRuntimeController.gd",
+          "lines": [
+            3,
+            245,
+            258,
+            461,
+            484,
+            488,
+            492,
+            495,
+            579,
+            582,
+            596,
+            612,
+            619,
+            620,
+            624,
+            671,
+            673,
+            674,
+            684,
+            688,
+            689,
+            695,
+            696,
+            698,
+            705,
+            708,
+            710,
+            725,
+            726
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Progression/DailyRecipeRewards.gd",
+          "lines": [
+            13
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Progression/NightEventController.gd",
+          "lines": [
+            8
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Progression/NightShopController.gd",
+          "lines": [
+            12,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            625,
+            626,
+            635
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Restaurant/FixedBarrelBlocker.gd",
+          "lines": [
+            8,
+            65,
+            109,
+            118,
+            119,
+            136,
+            222,
+            245,
+            258,
+            259,
+            275,
+            279
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Tutorial/TutorialController.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/CabinetSpawnNotice.gd",
+          "lines": [
+            24
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/CodexCatalog.gd",
+          "lines": [
+            4,
+            59,
+            63,
+            67,
+            69,
+            95,
+            96,
+            97,
+            107,
+            108,
+            111,
+            112,
+            128,
+            129,
+            130,
+            131,
+            135,
+            137,
+            139,
+            144,
+            146,
+            148,
+            157,
+            160,
+            161,
+            162,
+            165,
+            171,
+            178,
+            182,
+            185,
+            186
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/CodexController.gd",
+          "lines": [
+            6,
+            413,
+            439,
+            447,
+            514,
+            516,
+            518,
+            520,
+            528
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/DailyMenuPlanner.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/DishBaseRewards.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/HeldItemBubbleView.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/IngredientReturnFlyout.gd",
+          "lines": [
+            21
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/MenuDishSelectController.gd",
+          "lines": [
+            3,
+            94,
+            288,
+            298,
+            372,
+            418,
+            511,
+            523,
+            535,
+            536,
+            598,
+            600,
+            602
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/MenuRecipeCard.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/NightPlanningController.gd",
+          "lines": [
+            3,
+            44,
+            156
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/OrderGroupSelectController.gd",
+          "lines": [
+            3,
+            50,
+            239,
+            244,
+            248,
+            257
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/OrderHud.gd",
+          "lines": [
+            3,
+            341,
+            365,
+            366,
+            377,
+            402,
+            409,
+            410,
+            413,
+            421,
+            423,
+            432,
+            452,
+            453,
+            454,
+            455,
+            456,
+            464,
+            465,
+            469,
+            474,
+            519,
+            523,
+            632
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/PopularDishesStrip.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/RecipePresentation.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/RunOverlayController.gd",
+          "lines": [
+            6,
+            499
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/RunStatusHud.gd",
+          "lines": [
+            6
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/UI/ShopItemVisuals.gd",
+          "lines": [
+            15
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/audit_resources.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/estimate_daily_income.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/report_dish_balance.gd",
+          "lines": [
+            3,
+            6,
+            7,
+            9,
+            17,
+            18
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_adversarial_input_matrix.gd",
+          "lines": [
+            12
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_adversarial_playthrough.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_all_boss_encounters.gd",
+          "lines": [
+            7
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_all_recipes_playtest.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_assembly_bays.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_assembly_maturity.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_assembly_plate_storage.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_assembly_rules.gd",
+          "lines": [
+            3,
+            7,
+            20,
+            43,
+            47,
+            49,
+            51,
+            52,
+            54,
+            58,
+            59,
+            61,
+            65,
+            66,
+            68,
+            71,
+            72,
+            74,
+            76,
+            77,
+            108,
+            123,
+            124,
+            125,
+            126,
+            127,
+            128,
+            129
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_assembly_transfer.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_audio.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_automatic_water.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_boss_assembly_revision.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_boss_extended_service.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_boss_kitchen_pressure.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_boss_mechanism_shutdown.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_boss_menu_selection.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_boss_patience_rewards.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_business_time_bar.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_codex_enemies.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_conveyor_auto_feed.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_conveyor_loops.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_conveyor_routes.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_conveyor_serving.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_cooker_process_rules.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_cooker_progress_view.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_customer_arrival_controller.gd",
+          "lines": [
+            7
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_customer_orders.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_customer_queue.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_daily_menu_planner.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_daily_recipe_rewards.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_dec10_fixes.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_december_facility_regressions.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_dessert_recipe_hud.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_diagonal_assembly_focus.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_dish_presentation.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_downed_forage_and_day_length.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_economy_and_cabinet_revision.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_elite_customers_and_desserts.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_facilities.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_facility_capacity.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_fifth_batch_facilities_and_shop.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_final_menu_incentives.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_forage_ui.gd",
+          "lines": [
+            4,
+            30
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_formal_input_playthrough.gd",
+          "lines": [
+            7
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_hare_contact_and_order_hud.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_held_item_bubble.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_hud_layout_events.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_ingredient_economy.gd",
+          "lines": [
+            3,
+            7,
+            8,
+            12,
+            13,
+            14,
+            15,
+            27,
+            34,
+            35,
+            37,
+            38,
+            40,
+            45,
+            47,
+            48,
+            50
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_interaction_focus.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_interaction_prompt.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_kitchen_redesign.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_level_flow_input.gd",
+          "lines": [
+            48,
+            131
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_mana_and_tutorial_finale.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_menu_region_progression.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_menu_requirements.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_monitor_boss.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_monitor_feeding.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_monitor_saliva.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_night_events.gd",
+          "lines": [
+            6
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_night_modifiers.gd",
+          "lines": [
+            119
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_onboarding_revision.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_order_flow.gd",
+          "lines": [
+            3,
+            14,
+            25,
+            28,
+            70,
+            71,
+            72,
+            73,
+            74,
+            81,
+            93,
+            94,
+            95,
+            96,
+            97,
+            110,
+            120,
+            122,
+            144,
+            145,
+            153,
+            187,
+            196,
+            203,
+            204,
+            223,
+            258,
+            259,
+            264,
+            265,
+            273,
+            274,
+            279,
+            280,
+            283,
+            291,
+            302,
+            305,
+            306,
+            318,
+            322,
+            325,
+            340,
+            343,
+            344,
+            357,
+            360,
+            373,
+            374,
+            376,
+            378,
+            399
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_order_hud.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_order_scroll_window.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_pickup_commit.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_plate_station_focus.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_plate_workflow.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_playtest_bugfixes.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_popular_recipe_hud.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_post_result_menu_flow.gd",
+          "lines": [
+            7
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_quality_and_boss_hospitality.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_real_run_playthrough.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_recipe_catalog_revision.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_recipe_region_assembly.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_recipe_workload_economy.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_region_enemy_health.gd",
+          "lines": [
+            87,
+            88
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_scarab_targets.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_second_batch_hud.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_second_night_events.gd",
+          "lines": [
+            5
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_service_closing.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_service_iteration.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_service_rewards_and_recipe_icons.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_serving_prompt_reuse.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_shop_scroll.gd",
+          "lines": [
+            159
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_sixth_batch_practice_and_scarabs.gd",
+          "lines": [
+            9
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_small_skill_variants.gd",
+          "lines": [
+            6
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_third_batch_menus.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_all_lessons_input.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_input_playthrough.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_layout_lesson.gd",
+          "lines": [
+            90
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_order_acceptance.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_polish.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_spawn_chains.gd",
+          "lines": [
+            6
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_storage_and_spawn.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_ui_gameplay_revision.gd",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_ultimate_energy.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        }
+      ]
+    },
+    {
+      "symbol": "TestCooker",
+      "path": "Scripts/Kitchen/TestCooker.gd",
+      "target": "CookingStation",
+      "risk": "high",
+      "counts": {
+        "runtime": 3,
+        "scenes": 4,
+        "tools": 22
+      },
+      "references": [
+        {
+          "path": "Scripts/Core/LevelRefs.gd",
+          "lines": [
+            27
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Enemies/MonitorFoodAccess.gd",
+          "lines": [
+            8
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Tutorial/TutorialController.gd",
+          "lines": [
+            44,
+            80,
+            87,
+            119,
+            123,
+            643,
+            658,
+            659,
+            660,
+            687,
+            688,
+            690,
+            752,
+            765,
+            767,
+            768,
+            769,
+            774,
+            1210
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scenes/Main/main.tscn",
+          "lines": [
+            187
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scenes/Restaurant/bake_cooker.tscn",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scenes/Restaurant/grind_cooker.tscn",
+          "lines": [
+            4
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scenes/Restaurant/test_cooker.tscn",
+          "lines": [
+            4,
+            12
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_additive_attributes.gd",
+          "lines": [
+            69
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_adversarial_input_matrix.gd",
+          "lines": [
+            224,
+            238
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_adversarial_playthrough.gd",
+          "lines": [
+            111,
+            206
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_blessing_revision.gd",
+          "lines": [
+            577
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_facility_above_interaction.gd",
+          "lines": [
+            31,
+            34
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_facility_capacity.gd",
+          "lines": [
+            43
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_facility_preview_alignment.gd",
+          "lines": [
+            106
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_formal_input_playthrough.gd",
+          "lines": [
+            183,
+            391
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_interaction_geometry.gd",
+          "lines": [
+            31
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_onboarding_revision.gd",
+          "lines": [
+            125
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_order_flow.gd",
+          "lines": [
+            6,
+            257,
+            263,
+            271,
+            272,
+            278,
+            288,
+            300,
+            301,
+            320,
+            321,
+            338,
+            339,
+            397
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_plate_workflow.gd",
+          "lines": [
+            225
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_real_run_playthrough.gd",
+          "lines": [
+            43
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_sixth_batch_practice_and_scarabs.gd",
+          "lines": [
+            47,
+            140
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_small_skill_variants.gd",
+          "lines": [
+            99
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_all_lessons_input.gd",
+          "lines": [
+            119
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_continuity.gd",
+          "lines": [
+            39
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_input_playthrough.gd",
+          "lines": [
+            68
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_mistake_recovery.gd",
+          "lines": [
+            30
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_production_map.gd",
+          "lines": [
+            92
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_spawn_chains.gd",
+          "lines": [
+            32,
+            35,
+            52,
+            65,
+            68
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_ultimate_energy.gd",
+          "lines": [
+            106,
+            172
+          ],
+          "definition": false
+        }
+      ]
+    },
+    {
+      "symbol": "TestTable",
+      "path": "Scripts/Kitchen/TestTable.gd",
+      "target": "PrepTable",
+      "risk": "high",
+      "counts": {
+        "runtime": 3,
+        "scenes": 2,
+        "tools": 11
+      },
+      "references": [
+        {
+          "path": "Scripts/Core/LevelRefs.gd",
+          "lines": [
+            26
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Enemies/MonitorFoodAccess.gd",
+          "lines": [
+            7
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Tutorial/TutorialController.gd",
+          "lines": [
+            50,
+            84,
+            85,
+            87,
+            119,
+            123,
+            290,
+            403,
+            499,
+            508,
+            610,
+            767,
+            817,
+            1197,
+            1200,
+            1211,
+            1242,
+            1249
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scenes/Main/main.tscn",
+          "lines": [
+            183
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scenes/Restaurant/test_table.tscn",
+          "lines": [
+            4,
+            13
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_blessing_revision.gd",
+          "lines": [
+            443
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_campaign_input.gd",
+          "lines": [
+            274
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_facility_capacity.gd",
+          "lines": [
+            36
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_formal_input_playthrough.gd",
+          "lines": [
+            183,
+            188,
+            460
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_interaction_geometry.gd",
+          "lines": [
+            31
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_mana_and_tutorial_finale.gd",
+          "lines": [
+            125
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_playtest_bugfixes.gd",
+          "lines": [
+            65
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_all_lessons_input.gd",
+          "lines": [
+            216,
+            229
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_continuity.gd",
+          "lines": [
+            44
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_polish.gd",
+          "lines": [
+            120,
+            123,
+            125
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_spawn_chains.gd",
+          "lines": [
+            38,
+            57,
+            74
+          ],
+          "definition": false
+        }
+      ]
+    },
+    {
+      "symbol": "TestServingCounter",
+      "path": "Scripts/Orders/TestServingCounter.gd",
+      "target": "ServingCounter",
+      "risk": "high",
+      "counts": {
+        "runtime": 2,
+        "scenes": 2,
+        "tools": 25
+      },
+      "references": [
+        {
+          "path": "Scripts/Core/LevelRefs.gd",
+          "lines": [
+            16,
+            35,
+            36,
+            37,
+            38,
+            39
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Tutorial/TutorialController.gd",
+          "lines": [
+            45,
+            81,
+            83,
+            84,
+            85,
+            119,
+            123,
+            455,
+            467,
+            491,
+            492,
+            497,
+            499,
+            501,
+            503,
+            511,
+            599,
+            615,
+            624,
+            827,
+            833,
+            1077
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scenes/Main/main.tscn",
+          "lines": [
+            211,
+            221,
+            232,
+            243,
+            255
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scenes/Restaurant/test_serving_counter.tscn",
+          "lines": [
+            4,
+            13
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_adversarial_input_matrix.gd",
+          "lines": [
+            238
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_adversarial_playthrough.gd",
+          "lines": [
+            108
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_assembly_transfer.gd",
+          "lines": [
+            30
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_automatic_water.gd",
+          "lines": [
+            48
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_banquet_and_popular.gd",
+          "lines": [
+            161
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_conveyor_serving.gd",
+          "lines": [
+            95,
+            144,
+            262
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_customer_orders.gd",
+          "lines": [
+            189
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_dec10_fixes.gd",
+          "lines": [
+            140
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_december_facility_regressions.gd",
+          "lines": [
+            201
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_elite_customers_and_desserts.gd",
+          "lines": [
+            102
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_lucky_dice.gd",
+          "lines": [
+            92,
+            126
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_mana_and_tutorial_finale.gd",
+          "lines": [
+            128,
+            152
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_monitor_boss.gd",
+          "lines": [
+            154
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_onboarding_revision.gd",
+          "lines": [
+            92
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_plate_workflow.gd",
+          "lines": [
+            65
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_real_run_playthrough.gd",
+          "lines": [
+            86
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_recipe_workload_economy.gd",
+          "lines": [
+            148
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_serving_prompt_reuse.gd",
+          "lines": [
+            42
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_small_skill_variants.gd",
+          "lines": [
+            155
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_all_lessons_input.gd",
+          "lines": [
+            130,
+            196,
+            215,
+            226
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_input_playthrough.gd",
+          "lines": [
+            122
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_mistake_recovery.gd",
+          "lines": [
+            130
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_polish.gd",
+          "lines": [
+            154
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_production_map.gd",
+          "lines": [
+            80
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_ultimate_energy.gd",
+          "lines": [
+            258
+          ],
+          "definition": false
+        }
+      ]
+    },
+    {
+      "symbol": "FixedBarrelBlocker",
+      "path": "Scripts/Restaurant/FixedBarrelBlocker.gd",
+      "target": "DrinkBarrel",
+      "risk": "medium",
+      "counts": {
+        "runtime": 0,
+        "scenes": 1,
+        "tools": 2
+      },
+      "references": [
+        {
+          "path": "Scenes/Restaurant/fixed_barrel_blocker.tscn",
+          "lines": [
+            3,
+            9
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_interaction_geometry.gd",
+          "lines": [
+            31,
+            40
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_order_flow.gd",
+          "lines": [
+            7,
+            356
+          ],
+          "definition": false
+        }
+      ]
+    },
+    {
+      "symbol": "PrototypeMap",
+      "path": "Scripts/Core/PrototypeMap.gd",
+      "target": "WorldMap",
+      "risk": "high",
+      "counts": {
+        "runtime": 4,
+        "scenes": 1,
+        "tools": 56
+      },
+      "references": [
+        {
+          "path": "Scripts/Core/LevelRefs.gd",
+          "lines": [
+            6
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Core/WorldSurfaceArt.gd",
+          "lines": [
+            3
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Player/RealtimePlayer.gd",
+          "lines": [
+            484
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scripts/Tutorial/TutorialController.gd",
+          "lines": [
+            119,
+            810,
+            892,
+            912,
+            1069,
+            1256,
+            1257,
+            1307
+          ],
+          "definition": false
+        },
+        {
+          "path": "Scenes/Main/main.tscn",
+          "lines": [
+            4,
+            49
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_adversarial_input_matrix.gd",
+          "lines": [
+            142,
+            252,
+            276,
+            288,
+            367
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_adversarial_playthrough.gd",
+          "lines": [
+            239
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_all_boss_encounters.gd",
+          "lines": [
+            71
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_blessing_points.gd",
+          "lines": [
+            70
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_blessing_revision.gd",
+          "lines": [
+            469,
+            496
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_boss_balance_and_quicksand.gd",
+          "lines": [
+            30
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_boss_combat_movement.gd",
+          "lines": [
+            161
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_boss_kitchen_pressure.gd",
+          "lines": [
+            25
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_boss_storm_revision.gd",
+          "lines": [
+            25
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_bottom_row_facility_placement.gd",
+          "lines": [
+            38
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_campaign_input.gd",
+          "lines": [
+            50,
+            148
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_contact_push.gd",
+          "lines": [
+            16
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_conveyor_counterflow.gd",
+          "lines": [
+            26
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_conveyor_loops.gd",
+          "lines": [
+            62
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_conveyor_obstacle_push.gd",
+          "lines": [
+            131,
+            156
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_december_facility_regressions.gd",
+          "lines": [
+            128
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_facilities.gd",
+          "lines": [
+            242
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_facility_capacity.gd",
+          "lines": [
+            29
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_facility_carry_lifecycle.gd",
+          "lines": [
+            27
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_facility_edge_drop.gd",
+          "lines": [
+            130
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_facility_placement_safety.gd",
+          "lines": [
+            27
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_facility_purchase_service.gd",
+          "lines": [
+            56
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_facility_reveal_and_preview.gd",
+          "lines": [
+            24
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_facility_walk_inset.gd",
+          "lines": [
+            58
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_formal_input_playthrough.gd",
+          "lines": [
+            112,
+            197,
+            270,
+            378,
+            554
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_fourth_batch_kitchen.gd",
+          "lines": [
+            18,
+            77
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_hare_contact_and_order_hud.gd",
+          "lines": [
+            34
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_health_bars.gd",
+          "lines": [
+            35
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_item_boundaries_and_wall_slide.gd",
+          "lines": [
+            39
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_kitchen_redesign.gd",
+          "lines": [
+            33,
+            292,
+            388
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_mechanism_bosses.gd",
+          "lines": [
+            43
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_monitor_dual_heads.gd",
+          "lines": [
+            31
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_monitor_feeding.gd",
+          "lines": [
+            136
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_night_harvest_drops_and_skills.gd",
+          "lines": [
+            153
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_npc_spawn_safety.gd",
+          "lines": [
+            4,
+            59
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_onboarding_revision.gd",
+          "lines": [
+            111
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_plate_workflow.gd",
+          "lines": [
+            134,
+            208
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_playtest_bugfixes.gd",
+          "lines": [
+            82
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_proc_orders_and_tables.gd",
+          "lines": [
+            136
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_real_run_playthrough.gd",
+          "lines": [
+            95
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_safety_and_settlement.gd",
+          "lines": [
+            60,
+            130,
+            164
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_scarab_escape_unblocking.gd",
+          "lines": [
+            67
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_scarab_live_wave.gd",
+          "lines": [
+            31
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_scarab_loot_recovery.gd",
+          "lines": [
+            14
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_scarab_runtime.gd",
+          "lines": [
+            11
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_scarab_target_lifecycle.gd",
+          "lines": [
+            86
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_scarab_targets.gd",
+          "lines": [
+            50
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_scorpion_skills.gd",
+          "lines": [
+            23
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_second_batch_hud.gd",
+          "lines": [
+            173
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_service_difficulty_revision.gd",
+          "lines": [
+            23
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_service_iteration.gd",
+          "lines": [
+            155
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_serving_counter_layout.gd",
+          "lines": [
+            26
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_small_skill_variants.gd",
+          "lines": [
+            334
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_continuity.gd",
+          "lines": [
+            36,
+            94
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_polish.gd",
+          "lines": [
+            66
+          ],
+          "definition": false
+        },
+        {
+          "path": "tools/validate_tutorial_production_map.gd",
+          "lines": [
+            4,
+            7,
+            61
+          ],
+          "definition": false
+        }
+      ]
+    },
+    {
+      "symbol": "ItemPushDebug",
+      "path": "Scripts/Player/ItemPushDebug.gd",
+      "target": "ItemPushDebug",
+      "risk": "keep",
+      "counts": {
+        "runtime": 0,
+        "scenes": 1,
+        "tools": 0
+      },
+      "references": [
+        {
+          "path": "Scenes/Main/main.tscn",
+          "lines": [
+            14,
+            318
+          ],
+          "definition": false
+        }
+      ]
+    }
+  ]
+}
