@@ -5,6 +5,7 @@ const CarryItemRules = preload("res://Scripts/Kitchen/CarryItemRules.gd")
 
 const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
+const OrderPromptState = preload("res://Scripts/UI/OrderPromptState.gd")
 
 const SCREEN_EDGE_PROMPT_GROUP := "serving_counter_screen_edge_prompts"
 const SPECIAL_GUEST_PROMPT_COLOR := Color(1.0, 0.25, 0.28, 1.0)
@@ -53,8 +54,13 @@ var slot_marker_positions: Array[Vector2] = []
 var level_refs: LevelRefs
 var prompt_layer: Node2D
 var screen_edge_prompt_layer: CanvasLayer
-var waiting_order_by_slot: Dictionary = {}
-var active_order_by_slot: Dictionary = {}
+var prompt_state: OrderPromptState = OrderPromptState.new()
+var waiting_order_by_slot: Dictionary:
+	get:
+		return prompt_state.waiting_by_slot
+var active_order_by_slot: Dictionary:
+	get:
+		return prompt_state.active_by_slot
 var prompt_fill_by_slot: Dictionary = {}
 var prompt_root_by_slot: Dictionary = {}
 # Active waiting slots stay separate from the bounded per-slot node cache.
@@ -593,28 +599,12 @@ func _ensure_screen_edge_prompt_layer() -> void:
 	add_child(screen_edge_prompt_layer)
 
 func _on_waiting_orders_changed(order_list: Array) -> void:
-	waiting_order_by_slot.clear()
-	for order_data in order_list:
-		if not (order_data is Dictionary):
-			continue
-		var local_slot_index: int = int(order_data.get("target_slot", -1)) - slot_number_offset - 1
-		if local_slot_index >= 0 and local_slot_index < slot_count:
-			var current: Dictionary = waiting_order_by_slot.get(local_slot_index, {})
-			var candidate_index := int(order_data.get("customer_order_index", order_data.get("special_guest_index", 0)))
-			var current_index := int(current.get("customer_order_index", current.get("special_guest_index", 999999)))
-			if current.is_empty() or candidate_index < current_index:
-				waiting_order_by_slot[local_slot_index] = order_data.duplicate(true)
+	prompt_state.replace_waiting(order_list, slot_number_offset, slot_count)
 	_update_prompt_layer()
 	queue_redraw()
 
 func _on_active_orders_changed(order_list: Array) -> void:
-	active_order_by_slot.clear()
-	for order_data in order_list:
-		if not (order_data is Dictionary):
-			continue
-		var local_slot_index: int = int(order_data.get("target_slot", -1)) - slot_number_offset - 1
-		if local_slot_index >= 0 and local_slot_index < slot_count:
-			active_order_by_slot[local_slot_index] = order_data.duplicate(true)
+	prompt_state.replace_active(order_list, slot_number_offset, slot_count)
 	_update_prompt_layer()
 	queue_redraw()
 
@@ -730,19 +720,12 @@ func _get_order_prompt_color(order_data: Dictionary, is_waiting: bool) -> Color:
 	return order_prompt_ready_color if is_waiting else order_prompt_active_color
 
 func _on_customer_progress_changed(customer_id: String, time_remaining: float, patience_duration: float, is_waiting: bool) -> void:
-	var orders_by_slot: Dictionary = waiting_order_by_slot if is_waiting else active_order_by_slot
-	for slot_index in orders_by_slot.keys():
-		if is_waiting and active_order_by_slot.has(slot_index):
-			continue
-		var order_data: Dictionary = orders_by_slot[slot_index]
-		if String(order_data.get("customer_id", "")) != customer_id:
-			continue
-		var remaining_key := "order_take_time_remaining" if is_waiting else "time_remaining"
-		order_data[remaining_key] = time_remaining
-		var fill: ColorRect = prompt_fill_by_slot.get(slot_index, null)
-		if fill != null and is_instance_valid(fill):
-			fill.size.x = order_prompt_bar_size.x * clampf(time_remaining / maxf(patience_duration, 0.001), 0.0, 1.0)
+	var slot_index: int = prompt_state.update_progress(customer_id, time_remaining, is_waiting)
+	if slot_index < 0:
 		return
+	var fill: ColorRect = prompt_fill_by_slot.get(slot_index, null)
+	if fill != null and is_instance_valid(fill):
+		fill.size.x = order_prompt_bar_size.x * clampf(time_remaining / maxf(patience_duration, 0.001), 0.0, 1.0)
 
 func _update_prompt_positions() -> void:
 	if prompt_layer == null:

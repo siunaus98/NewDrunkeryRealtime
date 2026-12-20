@@ -4,6 +4,7 @@ const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 
 const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const OrderGroupDefs = preload("res://Scripts/Orders/OrderGroupDefs.gd")
+const OrderSnapshot = preload("res://Scripts/Orders/OrderSnapshot.gd")
 const SERVED_DRINK_PATIENCE_FRACTION: float = 0.10
 const SERVED_DISH_PATIENCE_FRACTION: float = 0.20
 const WRONG_MATURITY_REWARD_MULTIPLIER: float = 0.75
@@ -504,23 +505,9 @@ func get_waiting_orders() -> Array[Dictionary]:
 	return result
 
 func _order_snapshot(order: Dictionary) -> Dictionary:
-	var result := order.duplicate(true)
 	var customer: Dictionary = customers.get(String(order.get("customer_id", "")), {})
-	for key: String in ["patience_duration", "time_remaining", "order_take_patience_duration", "order_take_time_remaining"]:
-		if customer.has(key):
-			result[key] = customer[key]
-	if bool(order.get("special_guest", false)):
-		result["special_guest_time_remaining"] = special_guest_time_remaining
-		if bool(order.get("banquet_member", false)):
-			result["time_remaining"] = special_guest_time_remaining
-			result["banquet_completed"] = banquet_completed
-	if not customer.is_empty():
-		result["elite_customer"] = bool(customer.get("elite_customer", result.get("elite_customer", false)))
-		result["special_guest"] = bool(customer.get("special_guest", result.get("special_guest", false)))
-	result["customer_order_index"] = _order_sequence_index(order)
-	result["customer_order_total"] = _order_sequence_total(order)
-	result["customer_orders_remaining"] = _get_customer_orders_remaining(order)
-	return result
+	return OrderSnapshot.build(order, customer, special_guest_time_remaining, banquet_completed,
+		_order_sequence_index(order), _order_sequence_total(order), _get_customer_orders_remaining(order))
 
 func _is_sequential_customer(customer: Dictionary) -> bool:
 	return bool(customer.get("special_guest", false)) or bool(customer.get("elite_customer", false)) or bool(customer.get("sequential_guest", false))
