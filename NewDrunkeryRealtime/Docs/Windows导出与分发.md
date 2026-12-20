@@ -28,6 +28,8 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 
 ## 运行范围
 
+阶段B命名迁移后已再次导出并验证：新PCK共72项检查通过，额外覆盖新设施节点、LevelRefs和购买设备；独立EXE/PCK图形启动通过。具体范围及哈希见[阶段B记录](阶段B_正式厨房命名迁移.md)。下方66项是迁移前首次导出的历史验证范围。
+
 本次导出已完成：仅复制根目录EXE与PCK到独立文件夹后，本机Vulkan图形启动与退出检查通过。对新PCK的66项检查通过，覆盖正常标题、第一日100金币、三盘四桶、菜品目录、动态设施与音频，并确认开发测试和文档未混入资源包。
 
 - Windows 64位，默认Forward+。本次在本机NVIDIA Vulkan环境启动验证；尚未在其他组员机器逐一验证。

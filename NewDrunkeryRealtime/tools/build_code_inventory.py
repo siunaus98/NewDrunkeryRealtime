@@ -1,4 +1,4 @@
-"""Generate the phase-A code inventory and literal-reference migration evidence."""
+"""Generate the current code inventory and literal-reference migration evidence."""
 from pathlib import Path
 import argparse
 import csv
@@ -19,7 +19,7 @@ MIGRATIONS = {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", default="Docs/阶段A清单")
+    parser.add_argument("--out", default="Docs/当前代码清单")
     args = parser.parse_args()
     output = ROOT / args.out
     output.mkdir(parents=True, exist_ok=True)
@@ -45,19 +45,24 @@ def main():
             "category": maintained.get(stem, "") if kind == "tool" else "",
         })
     with (output / "code_inventory.tsv").open("w", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(inventory[0]), delimiter="\t")
+        writer = csv.DictWriter(stream, fieldnames=list(inventory[0]), delimiter="\t", lineterminator="\n")
         writer.writeheader()
-        writer.writerows(inventory)
+        writer.writerows({key: value or "-" for key, value in row.items()} for row in inventory)
     migrations = []
     for symbol, (path, target, risk) in MIGRATIONS.items():
+        target_path = str(Path(path).with_name(target + ".gd")).replace("\\", "/")
+        current_path = target_path if (ROOT / target_path).is_file() else path
+        current_symbol = target if current_path == target_path else symbol
         references = []
         for source_path, source in sources.items():
-            lines = [number for number, line in enumerate(source.splitlines(), 1) if symbol in line]
+            lines = [number for number, line in enumerate(source.splitlines(), 1) if current_symbol in line]
             if lines:
-                references.append({"path": source_path, "lines": lines, "definition": source_path == path})
+                references.append({"path": source_path, "lines": lines, "definition": source_path == current_path})
         counts = {key: sum(row["path"].startswith(directory + "/") for row in references)
                   for key, directory in (("runtime", "Scripts"), ("scenes", "Scenes"), ("tools", "tools"))}
         migrations.append({"symbol": symbol, "path": path, "target": target, "risk": risk,
+                           "status": "retained" if risk == "keep" else "renamed" if current_path != path else "pending",
+                           "current_symbol": current_symbol, "current_path": current_path,
                            "counts": counts, "references": references})
     summary = {
         "scope": "Literal, case-sensitive symbol matches in Scripts/**/*.gd, Scenes/**/*.tscn and tools/**/*.gd; includes defining files; excludes docs and caches.",
@@ -71,7 +76,7 @@ def main():
     print(f"INVENTORY: {summary['runtime_scripts']} runtime scripts, {summary['scenes']} scenes, "
           f"{summary['validation_scripts']} validation scripts; {len(manifest)} maintained suites")
     for row in migrations:
-        print(f"{row['symbol']}: {row['counts']}")
+        print(f"{row['symbol']} -> {row['current_symbol']} [{row['status']}]: {row['counts']}")
 
 
 if __name__ == "__main__":

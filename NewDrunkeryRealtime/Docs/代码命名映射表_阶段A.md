@@ -2,6 +2,8 @@
 
 这张表记录当前已经确认的正式运行代码入口，以及后续命名整理的目标。阶段 A 只建立基线，不移动文件、不改类名、不改变玩法。
 
+**后续状态：四个Test前缀入口已在阶段B迁移。本文与`阶段A清单/`保留为迁移前快照，当前名称及验证结果见[阶段B记录](阶段B_正式厨房命名迁移.md)，最新清单见[当前代码清单](当前代码清单/code_inventory.tsv)。**
+
 基于本地提交 `1d14f84` 后的工作树扫描：228个正式GDScript、35个场景、180个`validate_*.gd`，维护中的默认回归为22项（1项审计与21项专项）。完整清单见 [代码清单](阶段A清单/code_inventory.tsv)，逐文件引用及行号见 [命名引用清单](阶段A清单/naming_references.json)。
 
 ## 已确认的正式脚本
@@ -54,7 +56,7 @@
 
 统计口径是区分大小写的符号文本匹配，包含定义文件（若包含符号本身），不包含文档、缓存和小写场景路径；它是迁移线索，不等于完整依赖图。运行时列只扫描 `Scripts/**/*.gd`，场景列只扫描 `Scenes/**/*.tscn`，工具列扫描 `tools/**/*.gd`；同一文件中出现多次仍计为一个文件。JSON清单列出了实际文件与匹配行号。表中的责任范围不是成员分工。
 
-重建清单：在工程目录运行 `python tools/build_code_inventory.py`。重命名时还必须搜索以下实际场景路径并保留`.uid`与场景UID：
+查看当前清单：在工程目录运行 `python tools/build_code_inventory.py`，结果写入`Docs/当前代码清单/`。阶段A清单保留为历史快照，不覆盖。重命名时还必须搜索以下实际场景路径并保留`.uid`与场景UID：
 
 - `Scenes/Restaurant/test_cooker.tscn` → `cooking_station.tscn`；主场景`TestCooker`节点建议另改为`CuttingStation`，区分烤台与磨台。
 - `Scenes/Restaurant/test_table.tscn` → `prep_table.tscn`；主场景`TestTable`节点改为`PrepTable`，已有`PrepTableA/B`保留。
