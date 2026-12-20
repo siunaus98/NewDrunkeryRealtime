@@ -19,6 +19,7 @@ const PROCESS_MODE_TAP: StringName = &"tap"
 const PROCESS_MODE_AUTO: StringName = &"auto"
 const PROCESS_MODE_HOLD: StringName = &"hold"
 const CookerProgressView = preload("res://Scripts/Kitchen/CookerProgressView.gd")
+const CookerItemView = preload("res://Scripts/Kitchen/CookerItemView.gd")
 
 @export var front_lower_z: int = 0
 @export var front_top_z: int = 0
@@ -653,23 +654,14 @@ func reset_state() -> void:
 	set_pickup_drop_highlight(false)
 
 func _update_item_visual() -> void:
-	if item_sprite == null:
-		return
-	item_sprite.visible = has_item
-	item_sprite.texture = item_texture
-	item_sprite.scale = item_highlight_scale if is_highlighted else item_normal_scale
-	var state_modulate: Color = ItemDefinitions.get_item_modulate(item_process_state, item_id)
-	item_sprite.modulate = state_modulate * (highlight_modulate if is_highlighted else normal_modulate)
-	if is_instance_valid(process_state_mark):
-		process_state_mark.scale = item_sprite.scale
-		if ItemDefinitions.get_process_family(item_process_state) == &"grind":
-			var data: Dictionary = CarryItemRules.seasoning(item_id, item_process_state)
-			if batch_servings >= 0:
-				data["servings"] = batch_servings
-			item_sprite.texture = ItemDefinitions.get_item_texture(ItemDefinitions.SEASONING_BOX_ID)
-			process_state_mark.call("set_item_data", ItemDefinitions.SEASONING_BOX_ID, &"", data, has_item)
-		else:
-			process_state_mark.call("set_item_data", item_id, item_process_state, {}, has_item)
+	CookerItemView.update_item(item_sprite, process_state_mark, get_item_visual_data(), {
+		"highlight_scale": item_highlight_scale, "normal_scale": item_normal_scale,
+		"highlight_modulate": highlight_modulate, "normal_modulate": normal_modulate
+	})
+
+func get_item_visual_data() -> Dictionary:
+	return {"has_item": has_item, "item_id": item_id, "process_state": item_process_state,
+		"texture": item_texture, "highlighted": is_highlighted, "batch_servings": batch_servings}
 
 func _draw() -> void:
 	if not show_interaction_debug:
