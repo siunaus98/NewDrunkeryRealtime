@@ -36,7 +36,7 @@ func run() -> void:
 	var kitchen: Rect2 = main.get_node("PrototypeMap").get_region_bounds(&"kitchen")
 	check(main.get_node("AssemblyStation").global_position == Vector2(2368, 1280), "Assembly uses the grid-aligned production island home")
 	await capture_view("opening")
-	for id in ["StorageCabinetCrispSprout", "TestCooker", "AssemblyStation", "TrashBin"]: visible_goal(main.get_node(id), "Opening " + id)
+	for id in ["StorageCabinetCrispSprout", "CuttingStation", "AssemblyStation", "TrashBin"]: visible_goal(main.get_node(id), "Opening " + id)
 	check(not tutorial.target_label.visible and not tutorial.route_active, "On-screen ingredient box uses the circle alone")
 	# Authored finish positions are representative actual interaction sides,
 	# not the following chapter's retry spawn. Advancing must preserve them.

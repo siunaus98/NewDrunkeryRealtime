@@ -108,7 +108,7 @@ func run() -> void:
 		var counter: Node = main.get_node_or_null("TestServingCounter")
 		match lesson:
 			0:
-				var station: Node = main.get_node("TestCooker")
+				var station: Node = main.get_node("CuttingStation")
 				hold(Items.VEG_LEAF_ID)
 				check(station.receive_item_from_player(actor), "Ingredient accepts before guide")
 				check(station.take_item_to_player(actor), "Unfinished cutting can be withdrawn")
@@ -203,7 +203,7 @@ func run() -> void:
 				check(not tutorial.ready_to_advance, "Night/Boss explanations require reading pages")
 		# Rotation followed by retry must release the carried fixture and restore collisions.
 		actor.clear_held_item()
-		var movable: Node2D = main.get_node("TestCooker")
+		var movable: Node2D = main.get_node("CuttingStation")
 		check(actor.facility_carry_controller.pick_up(movable), "Tutorial fixture can be carried")
 		for turn in range(4): actor.facility_carry_controller.rotate_carried_facility()
 		tutorial._reset_practice()

@@ -39,7 +39,7 @@ func fixture(kind: String) -> Node2D:
 			station.scale = Vector2.ONE * 0.4
 			return station
 		_:
-			var cooker: Node2D = load("res://Scenes/Restaurant/test_cooker.tscn").instantiate()
+			var cooker: Node2D = load("res://Scenes/Restaurant/cooking_station.tscn").instantiate()
 			cooker.scale = Vector2.ONE * 0.17
 			return cooker
 

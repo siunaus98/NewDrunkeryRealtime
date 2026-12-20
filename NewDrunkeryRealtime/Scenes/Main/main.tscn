@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://b5i8wgttnvrs6" path="res://Scripts/Core/SmoothFollowCamera.gd" id="5_camera"]
 [ext_resource type="Script" uid="uid://c3inhigfbjmlm" path="res://Scripts/Player/AimIndicator.gd" id="6_indicator"]
 [ext_resource type="Script" uid="uid://bfqptaeeac5wp" path="res://Scripts/Player/AttackVisualizer.gd" id="7_attack_visualizer"]
-[ext_resource type="PackedScene" path="res://Scenes/Restaurant/test_cooker.tscn" id="8_test_cooker"]
+[ext_resource type="PackedScene" path="res://Scenes/Restaurant/cooking_station.tscn" id="8_test_cooker"]
 [ext_resource type="Script" uid="uid://p4ib7qlpoys7" path="res://Scripts/Player/DashCooldownIndicator.gd" id="9_dash_indicator"]
 [ext_resource type="Texture2D" uid="uid://8e3ql32dqdnr" path="res://ArtResource/Generated/Ingredient/meat_red.svg" id="10_test_meat"]
 [ext_resource type="PackedScene" uid="uid://dnm03u54ij7eg" path="res://Scenes/Restaurant/test_table.tscn" id="11_test_table"]
@@ -184,7 +184,7 @@ scale = Vector2(0.17, 0.17)
 position = Vector2(1856, 1216)
 scale = Vector2(0.21, 0.21)
 
-[node name="TestCooker" parent="." unique_id=629397225 instance=ExtResource("8_test_cooker")]
+[node name="CuttingStation" parent="." unique_id=629397225 instance=ExtResource("8_test_cooker")]
 position = Vector2(2752, 1088)
 scale = Vector2(0.17, 0.17)
 

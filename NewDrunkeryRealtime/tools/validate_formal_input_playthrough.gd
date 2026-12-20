@@ -180,7 +180,7 @@ func _wait_input_ready(max_frames: int = 120) -> bool:
 func layout_and_access() -> void:
 	stage("night_walk_and_facility_handling")
 	var targets: Array[Node] = []
-	for name: String in ["TestTable","TestCooker","BakeCooker","GrindCooker","FixedBarrelLeftA","AssemblyStation","BlessingStatue","NightMerchant","PlateSink","TrashBin"]:
+	for name: String in ["TestTable","CuttingStation","BakeCooker","GrindCooker","FixedBarrelLeftA","AssemblyStation","BlessingStatue","NightMerchant","PlateSink","TrashBin"]:
 		var target := main.get_node_or_null(name)
 		if target != null and target.is_visible_in_tree(): targets.append(target)
 	for target: Node2D in targets:
@@ -388,7 +388,7 @@ func process_component(entry: Dictionary) -> bool:
 	var target_state: StringName = entry.get("process_state",&"")
 	if Items.is_raw_state(target_state): return true
 	var family := Items.get_process_family(target_state)
-	var cooker: Node = main.get_node("TestCooker" if family == &"cut" else "BakeCooker" if family == &"roast" else "GrindCooker")
+	var cooker: Node = main.get_node("CuttingStation" if family == &"cut" else "BakeCooker" if family == &"roast" else "GrindCooker")
 	if not await put(cooker): return false
 	if family == &"cut":
 		for press in range(20):

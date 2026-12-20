@@ -103,7 +103,7 @@ func _test_skills() -> void:
 
 func _test_processing() -> void:
 	_zero_energy()
-	var cut: Node = main.get_node("TestCooker")
+	var cut: Node = main.get_node("CuttingStation")
 	var grind: Node = main.get_node("GrindCooker")
 	var roast: Node = main.get_node("BakeCooker")
 	var table: Node = main.get_node("PrepTableA")
@@ -169,7 +169,7 @@ func _test_processing() -> void:
 	teammate.clear_held_item()
 
 func _test_work_speed() -> void:
-	var cut: Node = main.get_node("TestCooker")
+	var cut: Node = main.get_node("CuttingStation")
 	var grind: Node = main.get_node("GrindCooker")
 	var roast: Node = main.get_node("BakeCooker")
 	player.skill_controller.add_energy(Energy.CAPACITY)

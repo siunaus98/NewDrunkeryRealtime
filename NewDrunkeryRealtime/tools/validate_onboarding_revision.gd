@@ -122,7 +122,7 @@ func run() -> void:
 	await settle()
 	var walk: StaticBody2D = cabinet.get_node("WalkFootprint")
 	check(walk.global_scale.is_equal_approx(Vector2.ONE) and walk.get_node("Shape").shape.size == Vector2(124, 108), "Facility walk footprint keeps the inset back edge independent of art scale")
-	var cooker: Node2D = main.get_node("TestCooker")
+	var cooker: Node2D = main.get_node("CuttingStation")
 	var cooker_walk: StaticBody2D = cooker.get_node("WalkFootprint")
 	check(cooker_walk.global_scale.is_equal_approx(Vector2.ONE) and cooker_walk.get_node("Shape").shape.size == Vector2(124, 108), "Small-scale cooker uses the same inset movement footprint")
 	cabinet.hide()

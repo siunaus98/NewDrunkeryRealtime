@@ -27,7 +27,7 @@ func run() -> void:
 	actor = main.get_node("Player")
 	tutorial = main.get_node("TutorialController")
 	var cabinet: Node = main.get_node("StorageCabinetCrispSprout")
-	var cooker: Node = main.get_node("TestCooker")
+	var cooker: Node = main.get_node("CuttingStation")
 	var assembly: Node = main.get_node("AssemblyStation")
 	var bin: Node = main.get_node("TrashBin")
 	check(bin != null and bin.is_visible_in_tree(), "First lesson includes accessible trash bin")

@@ -5,7 +5,7 @@ extends RefCounted
 const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Carry = preload("res://Scripts/Kitchen/CarryItemRules.gd")
 const Table = preload("res://Scripts/Kitchen/TestTable.gd")
-const Cooker = preload("res://Scripts/Kitchen/TestCooker.gd")
+const Cooker = preload("res://Scripts/Kitchen/CookingStation.gd")
 const Assembly = preload("res://Scripts/Kitchen/AssemblyStation.gd")
 const Loose = preload("res://Scripts/Kitchen/LooseItem.gd")
 const Stack = preload("res://Scripts/Facilities/StackFacility.gd")

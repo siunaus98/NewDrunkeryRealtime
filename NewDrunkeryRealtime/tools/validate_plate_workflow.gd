@@ -222,7 +222,7 @@ func _test_hand_to_plate_and_station_storage() -> void:
 	player._handle_pickup_drop()
 	_check(player.get_held_item_id() == Items.EGG_ID and Array(loose.item_payload.items).size() == 6 and not loose.is_queued_for_deletion(), "A full ground plate rejects a seventh portion without losing either item.")
 	loose.queue_free()
-	for station_name: String in ["TestCooker", "GrindCooker"]:
+	for station_name: String in ["CuttingStation", "GrindCooker"]:
 		var station: Node2D = main.get_node(station_name)
 		for state: StringName in [Items.PROCESS_STATE_CUT, Items.PROCESS_STATE_ROAST_MEDIUM, Items.PROCESS_STATE_GRIND_FINE]:
 			station.reset_state()

@@ -44,7 +44,7 @@ func capture(name: String) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out))
 	root.get_texture().get_image().save_png(out + name + ".png")
 func face_station() -> void:
-	var station: Node2D = main.get_node("TestCooker")
+	var station: Node2D = main.get_node("CuttingStation")
 	player.global_position = station.global_position + Vector2(0, 88) - player.collision_shape.position
 	player.aim_direction = Vector2.UP
 func new_scarab(at: Vector2) -> Node2D:
@@ -137,7 +137,7 @@ func run() -> void:
 	player.reset_temporary_state()
 	player.set_big_skill_variant(Big.INSTANT)
 	check(skill.try_activate_big(), "Night instant-work trial starts without charge")
-	var cutter: Node = main.get_node("TestCooker")
+	var cutter: Node = main.get_node("CuttingStation")
 	cutter.reset_state()
 	player.pick_up_item(Items.VEG_LEAF_ID, Items.get_item_texture(Items.VEG_LEAF_ID))
 	check(cutter.receive_item_from_player(player) and cutter.interact_with_player(player), "Night trial can operate an actual cooking station")

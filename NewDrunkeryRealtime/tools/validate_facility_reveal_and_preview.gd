@@ -32,7 +32,7 @@ func run() -> void:
 	Geometry.refresh_footprint(statue)
 	player.global_position = Vector2(3100, 1600)
 	await settle()
-	var cutter := facility("test_cooker", CENTRE + Vector2(-384, 256), .17)
+	var cutter := facility("cooking_station", CENTRE + Vector2(-384, 256), .17)
 	check(player.facility_carry_controller.pick_up(cutter), "Pick up cutter for statue adjacency test")
 	for turns in range(4):
 		statue.rotation = turns * PI / 2
@@ -57,7 +57,7 @@ func run() -> void:
 	clear_runtime()
 
 	# Keep the original geometry and textures frozen through all rotations.
-	for scene: String in ["test_table", "test_cooker"]:
+	for scene: String in ["test_table", "cooking_station"]:
 		var fixture := facility(scene, CENTRE, .21 if scene == "test_table" else .17)
 		check(player.facility_carry_controller.pick_up(fixture), "Pick up split-art fixture %s" % scene)
 		var carry: RefCounted = player.facility_carry_controller

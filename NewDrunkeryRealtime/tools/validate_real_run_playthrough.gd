@@ -40,7 +40,7 @@ func process_component(entry: Dictionary) -> bool:
 	var target_state: StringName = entry.get("process_state", &"")
 	if Items.is_raw_state(target_state): return true
 	var family := Items.get_process_family(target_state)
-	var cooker: Node = main.get_node("TestCooker" if family == &"cut" else "BakeCooker" if family == &"roast" else "GrindCooker")
+	var cooker: Node = main.get_node("CuttingStation" if family == &"cut" else "BakeCooker" if family == &"roast" else "GrindCooker")
 	cooker.reset_state()
 	actor.global_position = cooker.global_position + Vector2(0, 100)
 	check(cooker.receive_item_from_player(actor), "Actual cooker accepts recipe input")

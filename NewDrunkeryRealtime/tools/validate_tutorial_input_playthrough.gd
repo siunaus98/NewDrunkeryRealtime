@@ -65,7 +65,7 @@ func run() -> void:
 	actor = main.get_node("Player")
 	tutorial = main.get_node("TutorialController")
 	var cabinet: Node = main.get_node("StorageCabinetCrispSprout")
-	var cooker: Node = main.get_node("TestCooker")
+	var cooker: Node = main.get_node("CuttingStation")
 	var assembly: Node = main.get_node("AssemblyStation")
 	for portion in range(2):
 		face(cabinet)

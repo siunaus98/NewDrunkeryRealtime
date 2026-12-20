@@ -84,7 +84,7 @@ func _run() -> void:
 	player.global_position = arena.get_center() + Vector2(600, 0)
 	player.quicksand_spawn_motion = Vector2.ZERO
 	player.quicksand_pull_velocity = Vector2.ZERO
-	for scene in ["test_cooker", "grind_cooker"]:
+	for scene in ["cooking_station", "grind_cooker"]:
 		var station: Node = load("res://Scenes/Restaurant/%s.tscn" % scene).instantiate()
 		main.add_child(station)
 		_stop_ticks(station)

@@ -40,7 +40,7 @@ func run() -> void:
 	check(Catalog.definition(&"stack_table").limit == 3 and Catalog.definition(&"ballista").limit == 10, "Requested catalog purchase caps")
 
 	# Work gain sums the bonuses, not the multipliers: 1 + .22 + .22 = 1.44.
-	var station: Node2D = main.get_node("TestCooker")
+	var station: Node2D = main.get_node("CuttingStation")
 	var lamps: Array[Node2D] = []
 	for index in range(2):
 		var lamp: Node2D = load("res://Scenes/Restaurant/support_facility.tscn").instantiate()

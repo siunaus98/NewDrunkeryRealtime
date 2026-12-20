@@ -29,10 +29,10 @@ func stop_ticks(node: Node) -> void:
 
 func test_chains() -> void:
 	var a: Node2D = main.get_node("StorageCabinetCrispSprout")
-	var b: Node2D = main.get_node("TestCooker")
+	var b: Node2D = main.get_node("CuttingStation")
 	var sink: Node2D = main.get_node("PlateSink")
 	var barrel: Node2D = main.get_node("FixedBarrelLeftA")
-	a.position = tutorial.CONTINUOUS_LAYOUT.TestCooker
+	a.position = tutorial.CONTINUOUS_LAYOUT.CuttingStation
 	a.rotation = PI / 2
 	a.set_meta("facility_quarter_turn", 1)
 	b.position = tutorial.CONTINUOUS_LAYOUT.TestTable
@@ -49,7 +49,7 @@ func test_chains() -> void:
 	await settle()
 	stop_ticks(main)
 	check(tutorial.step == 4, "Dessert chapter reveals its fixed tables")
-	check(a.position == tutorial.CONTINUOUS_LAYOUT.StorageCabinetCrispSprout and b.position == tutorial.CONTINUOUS_LAYOUT.TestCooker, "A on B home and B on new C home both return home")
+	check(a.position == tutorial.CONTINUOUS_LAYOUT.StorageCabinetCrispSprout and b.position == tutorial.CONTINUOUS_LAYOUT.CuttingStation, "A on B home and B on new C home both return home")
 	check(is_zero_approx(a.rotation) and int(a.get_meta("facility_quarter_turn")) == 0, "Chain return restores initial orientation")
 	check(b.has_item and b.item_id == Items.VEG_LEAF_ID, "Returned facility retains its stored ingredient")
 	check(sink.position == tutorial.CONTINUOUS_LAYOUT.PlateSink and is_zero_approx(sink.rotation), "Rotated two-cell sink is restored before a table appears")
@@ -62,10 +62,10 @@ func test_chains() -> void:
 	sink.dirty_plates = 1
 	check(sink.get_interaction_button_prompt(actor) == "J 净化 / K 搬起", "Washing prompt has two characters")
 	# A swap must terminate and resolve each fixture exactly once.
-	a.position = tutorial.CONTINUOUS_LAYOUT.TestCooker
+	a.position = tutorial.CONTINUOUS_LAYOUT.CuttingStation
 	b.position = tutorial.CONTINUOUS_LAYOUT.StorageCabinetCrispSprout
 	var affected := Layout.clear_spawn(Layout.footprint_rect(a), tutorial.lesson_nodes, tutorial.CONTINUOUS_LAYOUT)
-	check(affected.size() == 2 and a.position == tutorial.CONTINUOUS_LAYOUT.StorageCabinetCrispSprout and b.position == tutorial.CONTINUOUS_LAYOUT.TestCooker, "Cyclic home occupancy resolves without duplicate moves")
+	check(affected.size() == 2 and a.position == tutorial.CONTINUOUS_LAYOUT.StorageCabinetCrispSprout and b.position == tutorial.CONTINUOUS_LAYOUT.CuttingStation, "Cyclic home occupancy resolves without duplicate moves")
 	var player_before: Vector2 = actor.global_position
 	tutorial.previous_button.pressed.emit()
 	check(tutorial.step == 3 and barrel.position == barrel_before, "Previous button moves back one chapter while retaining layout")

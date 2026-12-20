@@ -574,7 +574,7 @@ func _remaining_behaviors() -> void:
 	furnace.free()
 	player.clear_held_item()
 	equip(["并行意识"])
-	var first: Node2D = main.get_node("TestCooker")
+	var first: Node2D = main.get_node("CuttingStation")
 	var second: Node2D = main.get_node("GrindCooker")
 	first.global_position = player.global_position + Vector2(150, 0)
 	second.global_position = player.global_position + Vector2(0, 150)

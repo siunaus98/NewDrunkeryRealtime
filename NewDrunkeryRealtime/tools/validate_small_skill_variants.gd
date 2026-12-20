@@ -96,7 +96,7 @@ func _test_work() -> void:
 	small.tick(0.5, 1.0)
 	player.on_work_completed(&"forage")
 	_check(small.cooldown_remaining > 0.0 and flow.magic_current == 4, "Forage notification alone does not reset the work skill or generate magic.")
-	var cut: Node = main.get_node("TestCooker")
+	var cut: Node = main.get_node("CuttingStation")
 	cut.reset_state()
 	_hold(Items.VEG_LEAF_ID, &"", {Energy.PROCESS_REWARDED: true})
 	cut.receive_item_from_player(player)

@@ -107,7 +107,7 @@ func run() -> void:
 	check(oven.has_item and oven.item_process_state == Items.PROCESS_STATE_ROAST_RARE and cargo.is_queued_for_deletion(), "Legal half-processed roast can return to oven")
 	clear_runtime()
 	belt()
-	var plate_cooker := facility("test_cooker", CENTRE + Vector2(192, 0), .17)
+	var plate_cooker := facility("cooking_station", CENTRE + Vector2(192, 0), .17)
 	cargo = loose(CENTRE, Items.PLATE_ID, &"", {"items": [{"item_id": Items.VEG_LEAF_ID, "process_state": Items.PROCESS_STATE_CUT}, {"item_id": Items.MEAT_RED_ID, "process_state": Items.PROCESS_STATE_CUT}]})
 	await settle()
 	simulate(cargo)

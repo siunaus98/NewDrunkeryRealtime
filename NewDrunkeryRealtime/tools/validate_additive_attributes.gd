@@ -66,7 +66,7 @@ func run() -> void:
 	near(player.get_work_progress_multiplier(), 2.65 * 1.35, "Forge, big skill and blessing work bonuses add before total work")
 	near(player.get_work_progress_multiplier(&"cut", [1.3, 2.0]), 3.95 * 1.35, "Lamp and station boost join the same ordinary work layer")
 	# Actual cutting progress, not just the displayed work multiplier.
-	var cutter: Node = main.get_node("TestCooker")
+	var cutter: Node = main.get_node("CuttingStation")
 	player.clear_held_item()
 	cutter.has_item = true
 	cutter.item_id = Items.RICE_ID

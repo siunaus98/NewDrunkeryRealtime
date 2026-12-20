@@ -47,7 +47,7 @@ func fixture(kind: String) -> Node2D:
 			node = load("res://Scenes/Restaurant/support_facility.tscn").instantiate()
 			node.facility_type = &"lamp"
 		_:
-			node = load("res://Scenes/Restaurant/test_cooker.tscn").instantiate()
+			node = load("res://Scenes/Restaurant/cooking_station.tscn").instantiate()
 			node.scale = Vector2.ONE * .17
 	node.position = cell_center(Vector2i(24, 13))
 	main.add_child(node)

@@ -28,10 +28,10 @@ func run() -> void:
 	flow.run_context = Context.new()
 	flow.run_context.state = Context.LevelState.NIGHT_REST
 	for node in get_nodes_in_group("pickup_drop_targets"):
-		if node.name != "TestCooker": node.queue_free()
+		if node.name != "CuttingStation": node.queue_free()
 	await physics_frame
 	var player: CharacterBody2D = main.get_node("Player")
-	var cooker: Node2D = main.get_node("TestCooker")
+	var cooker: Node2D = main.get_node("CuttingStation")
 	var body: CollisionShape2D = player.get_node("CollisionShape2D")
 	var offsets: Array[Vector2] = [Vector2(0, -100), Vector2(0, 100), Vector2(-100, 0), Vector2(100, 0)]
 	var aims: Array[Vector2] = [Vector2.DOWN, Vector2.UP, Vector2.RIGHT, Vector2.LEFT]

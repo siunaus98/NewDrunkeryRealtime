@@ -42,6 +42,11 @@ func run() -> void:
 	var main: Node = current_scene
 	stop_ticks(main)
 	paused = false
+	var refs: Node = main.get_node("LevelRefs")
+	for station_path: NodePath in refs.station_paths:
+		check(refs.get_node_or_null(station_path) != null, "Registered facility path resolves: " + str(station_path))
+	check(refs.get_station_nodes().size() == refs.station_paths.size(), "All registered facilities remain discoverable")
+	check(refs.get_serving_counter() != null, "Serving counter reference resolves after scene migration")
 	var flow: Node = main.get_node("LevelFlowController")
 	var actor: Node = main.get_node("Player")
 	for field: String in ["max_health", "move_speed", "attack_damage", "dash_cooldown", "dash_magic_cost", "small_skill_magic_cost", "small_skill_cooldown", "small_skill_speed_multiplier", "small_skill_speed_duration", "big_skill_buff_duration"]:

@@ -24,7 +24,7 @@ extends Node
 ]
 @export var station_paths: Array[NodePath] = [
 	NodePath("../TestTable"),
-	NodePath("../TestCooker"),
+	NodePath("../CuttingStation"),
 	NodePath("../BakeCooker"),
 	NodePath("../GrindCooker"),
 	NodePath("../AssemblyStation"),

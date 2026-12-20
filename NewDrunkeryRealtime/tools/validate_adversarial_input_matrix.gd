@@ -221,7 +221,7 @@ func test_illegal_item_matrix() -> void:
 		return
 	await bot.tap(&"pickup_drop")
 	check(player.is_holding_item(), "illegal_matrix_pickup", "A real raw ingredient was picked up")
-	var invalid_targets: Array[Node2D] = [main.get_node("PlateSink"), main.get_node("TestCooker"), main.get_node("BakeCooker"), main.get_node("GrindCooker"), main.get_node("AssemblyStation")]
+	var invalid_targets: Array[Node2D] = [main.get_node("PlateSink"), main.get_node("CuttingStation"), main.get_node("BakeCooker"), main.get_node("GrindCooker"), main.get_node("AssemblyStation")]
 	for target in invalid_targets:
 		if not player.is_holding_item():
 			break
@@ -235,7 +235,7 @@ func test_illegal_item_matrix() -> void:
 	if await approach(assembly):
 		await bot.tap(&"pickup_drop")
 	if player.is_holding_item():
-		for target in [main.get_node("TestCooker"), main.get_node("BakeCooker"), main.get_node("GrindCooker"), main.get_node("TestServingCounter")]:
+		for target in [main.get_node("CuttingStation"), main.get_node("BakeCooker"), main.get_node("GrindCooker"), main.get_node("TestServingCounter")]:
 			if not player.is_holding_item():
 				break
 			var before: StringName = player.get_held_item_id()

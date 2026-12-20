@@ -89,7 +89,7 @@ func run() -> void:
 		if main.has_node("PlateSink"): check(interaction_point(main.get_node("PlateSink").rack, floor_positions) != Vector2.INF, "Connected route reaches clean plate rack")
 		actor.global_position = start
 		if chapter == 0:
-			var destination := interaction_point(main.get_node("TestCooker"), floor_positions)
+			var destination := interaction_point(main.get_node("CuttingStation"), floor_positions)
 			actor.global_position = tutorial.LESSON_SPAWNS[0]
 			if destination != Vector2.INF: await walk_path(floor_positions, destination)
 		if chapter in [0,7,11] and OS.get_cmdline_user_args().has("--capture"):

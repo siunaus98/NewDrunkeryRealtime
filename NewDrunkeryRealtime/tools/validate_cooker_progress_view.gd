@@ -27,7 +27,7 @@ func _run() -> void:
 	var flow: Node = main.get_node("LevelFlowController")
 	flow.run_context.state = Context.LevelState.PREPARE_PHASE
 	var player: Node = main.get_node("Player")
-	for scene_name in ["test_cooker", "grind_cooker", "bake_cooker"]:
+	for scene_name in ["cooking_station", "grind_cooker", "bake_cooker"]:
 		var station: Node = load("res://Scenes/Restaurant/%s.tscn" % scene_name).instantiate()
 		main.add_child(station)
 		_stop_ticks(station)

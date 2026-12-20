@@ -103,7 +103,7 @@ func run() -> void:
 	actor = main.get_node("Player")
 	controller = actor.facility_carry_controller
 	preview = actor.facility_preview_controller
-	for fixture_name in ["TutorialPrepTableA", "TestCooker", "PlateSink", "FixedBarrelLeftA"]:
+	for fixture_name in ["TutorialPrepTableA", "CuttingStation", "PlateSink", "FixedBarrelLeftA"]:
 		var fixture: Node2D = main.get_node(fixture_name)
 		check(controller.pick_up(fixture), "Pick up " + fixture_name)
 		for turns in range(4):

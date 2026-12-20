@@ -116,7 +116,7 @@ func run() -> void:
 	flow = main.get_node("LevelFlowController")
 	# Lesson 1: real ingredient pickup, cutting, and two-ingredient assembly.
 	var cabinet: Node = main.get_node("StorageCabinetCrispSprout")
-	var cooker: Node = main.get_node("TestCooker")
+	var cooker: Node = main.get_node("CuttingStation")
 	var assembly: Node = main.get_node("AssemblyStation")
 	for _i in range(2):
 		check(await cut_one(cabinet, cooker, Items.VEG_LEAF_ID), "L1 J/K cuts a sprout")

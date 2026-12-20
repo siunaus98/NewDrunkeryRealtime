@@ -62,7 +62,7 @@ func _run() -> void:
 			_check(station.item_process_state == Items.PROCESS_STATE_BURNT, "Reinserted well-done food must burn normally.")
 		station.queue_free()
 		await process_frame
-	var cut: Node = load("res://Scenes/Restaurant/test_cooker.tscn").instantiate()
+	var cut: Node = load("res://Scenes/Restaurant/cooking_station.tscn").instantiate()
 	main.add_child(cut)
 	_stop_ticks(cut)
 	player.clear_held_item()

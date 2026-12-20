@@ -140,7 +140,7 @@ func _run() -> void:
 	# Isolate the cooker test from the vulture's real blocking silhouette.
 	var vulture_before_cooker := vulture.position
 	vulture.position = center + Vector2(1000, 700)
-	var cooker: StaticBody2D = load("res://Scenes/Restaurant/test_cooker.tscn").instantiate()
+	var cooker: StaticBody2D = load("res://Scenes/Restaurant/cooking_station.tscn").instantiate()
 	cooker.position = center
 	main.add_child(cooker)
 	_stop_ticks(cooker)

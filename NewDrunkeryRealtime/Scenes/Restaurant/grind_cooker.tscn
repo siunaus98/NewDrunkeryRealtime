@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dvofu0tamgeor"]
 
 [ext_resource type="Texture2D" uid="uid://dvwc6jtb2x4b3" path="res://ArtResource/Cooker/grind_station.svg" id="1_cooker"]
-[ext_resource type="Script" uid="uid://bpocfhqnjvnh6" path="res://Scripts/Kitchen/TestCooker.gd" id="2_cooker_script"]
+[ext_resource type="Script" uid="uid://bpocfhqnjvnh6" path="res://Scripts/Kitchen/CookingStation.gd" id="2_cooker_script"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_cooker"]
 size = Vector2(500, 420)

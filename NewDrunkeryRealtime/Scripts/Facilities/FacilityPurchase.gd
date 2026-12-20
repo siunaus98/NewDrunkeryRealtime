@@ -4,7 +4,7 @@ const Catalog = preload("res://Scripts/Facilities/FacilityCatalog.gd")
 const RunProgressionState = preload("res://Scripts/Core/RunProgressionState.gd")
 const SUPPORT_FACILITY_SCENE: PackedScene = preload("res://Scenes/Restaurant/support_facility.tscn")
 const EQUIPMENT_SCENES: Dictionary = {
-	&"cut_station": preload("res://Scenes/Restaurant/test_cooker.tscn"),
+	&"cut_station": preload("res://Scenes/Restaurant/cooking_station.tscn"),
 	&"roast_station": preload("res://Scenes/Restaurant/bake_cooker.tscn"),
 	&"grind_station": preload("res://Scenes/Restaurant/grind_cooker.tscn"),
 	&"prep_table": preload("res://Scenes/Restaurant/test_table.tscn")

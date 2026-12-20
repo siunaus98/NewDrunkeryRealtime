@@ -111,7 +111,7 @@ func run() -> void:
 		clear_runtime()
 		var forward := Vector2.RIGHT.rotated(turns * PI / 2).round()
 		belt(CENTRE, turns)
-		var cooker := facility("test_cooker", CENTRE + forward * 192, .17)
+		var cooker := facility("cooking_station", CENTRE + forward * 192, .17)
 		var cargo := loose(CENTRE - forward * 70, Items.VEG_LEAF_ID)
 		await settle()
 		simulate(cargo)
@@ -236,8 +236,8 @@ func run() -> void:
 
 	# A gap and a facility to the side must never capture the cargo.
 	belt()
-	var side := facility("test_cooker", CENTRE + Vector2(0, 128), .17)
-	var gap := facility("test_cooker", CENTRE + Vector2(320, 0), .17)
+	var side := facility("cooking_station", CENTRE + Vector2(0, 128), .17)
+	var gap := facility("cooking_station", CENTRE + Vector2(320, 0), .17)
 	cargo = loose(CENTRE, Items.VEG_LEAF_ID)
 	await settle()
 	simulate(cargo, 180)
@@ -248,7 +248,7 @@ func run() -> void:
 	# Corner connection into a receiver, using the real movement path.
 	belt(CENTRE)
 	belt(CENTRE + Vector2(192, 64), 1)
-	var endpoint := facility("test_cooker", CENTRE + Vector2(192, 256), .17)
+	var endpoint := facility("cooking_station", CENTRE + Vector2(192, 256), .17)
 	cargo = loose(CENTRE - Vector2(80, 0), Items.VEG_LEAF_ID)
 	await settle()
 	simulate(cargo, 180)
@@ -276,7 +276,7 @@ func run() -> void:
 
 	# Moved, carried, hidden and disabled receivers cannot consume cargo.
 	belt()
-	var moved := facility("test_cooker", CENTRE + Vector2(192, 0), .17)
+	var moved := facility("cooking_station", CENTRE + Vector2(192, 0), .17)
 	cargo = loose(CENTRE, Items.VEG_LEAF_ID)
 	moved.set_meta("facility_carrier", weakref(player))
 	await settle()
@@ -413,7 +413,7 @@ func run() -> void:
 	clear_runtime()
 	player.global_position = Vector2(3100, 1600)
 	belt()
-	var live_cooker := facility("test_cooker", CENTRE + Vector2(192, 0), .17)
+	var live_cooker := facility("cooking_station", CENTRE + Vector2(192, 0), .17)
 	var live_item := loose(CENTRE + Vector2(50, 0), Items.VEG_LEAF_ID)
 	live_item.set_physics_process(true)
 	for i in range(50): await physics_frame

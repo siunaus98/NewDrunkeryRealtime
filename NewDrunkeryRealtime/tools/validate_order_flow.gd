@@ -3,7 +3,7 @@ extends SceneTree
 const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const OrderGroupDefs = preload("res://Scripts/Orders/OrderGroupDefs.gd")
 const OrderManager = preload("res://Scripts/Orders/OrderManager.gd")
-const TestCooker = preload("res://Scripts/Kitchen/TestCooker.gd")
+const CookingStation = preload("res://Scripts/Kitchen/CookingStation.gd")
 const FixedBarrelBlocker = preload("res://Scripts/Restaurant/FixedBarrelBlocker.gd")
 const NightShopController = preload("res://Scripts/Progression/NightShopController.gd")
 const StorageManager = preload("res://Scripts/Kitchen/StorageManager.gd")
@@ -254,13 +254,13 @@ func _test_order_rewards_for_exact_and_off_spec_delivery() -> void:
 	manager.queue_free()
 
 func _test_cooker_accepts_intermediate_states() -> void:
-	var roast := TestCooker.new()
+	var roast := CookingStation.new()
 	roast.output_process_state = ItemDefinitions.PROCESS_STATE_ROAST_WELL
 	for state in [ItemDefinitions.PROCESS_STATE_NONE, ItemDefinitions.PROCESS_STATE_ROAST_RARE, ItemDefinitions.PROCESS_STATE_ROAST_MEDIUM, ItemDefinitions.PROCESS_STATE_ROAST_WELL]:
 		if not _cooker_accepts(roast, state):
 			failures.append("火候台未接受状态：%s" % state)
 	roast.free()
-	var grind := TestCooker.new()
+	var grind := CookingStation.new()
 	grind.output_process_state = ItemDefinitions.PROCESS_STATE_GRIND_FINE
 	for state in [ItemDefinitions.PROCESS_STATE_NONE, ItemDefinitions.PROCESS_STATE_GRIND_COARSE]:
 		if not _cooker_accepts(grind, state):
@@ -268,14 +268,14 @@ func _test_cooker_accepts_intermediate_states() -> void:
 	grind.free()
 
 func _test_cooker_rejects_terminal_or_wrong_family_states() -> void:
-	var roast := TestCooker.new()
-	roast.cooking_process_mode = TestCooker.PROCESS_MODE_AUTO
+	var roast := CookingStation.new()
+	roast.cooking_process_mode = CookingStation.PROCESS_MODE_AUTO
 	roast.output_process_state = ItemDefinitions.PROCESS_STATE_ROAST_WELL
 	for state in [ItemDefinitions.PROCESS_STATE_BURNT, ItemDefinitions.PROCESS_STATE_GRIND_COARSE, ItemDefinitions.PROCESS_STATE_CUT]:
 		if _cooker_accepts(roast, state):
 			failures.append("火候台错误接受状态：%s" % state)
 	roast.free()
-	var grind := TestCooker.new()
+	var grind := CookingStation.new()
 	grind.output_process_state = ItemDefinitions.PROCESS_STATE_GRIND_FINE
 	for state in [ItemDefinitions.PROCESS_STATE_GRIND_FINE, ItemDefinitions.PROCESS_STATE_ROAST_RARE, ItemDefinitions.PROCESS_STATE_CUT]:
 		if not _cooker_accepts(grind, state):
@@ -285,7 +285,7 @@ func _test_cooker_rejects_terminal_or_wrong_family_states() -> void:
 	grind.free()
 
 func _test_processing_cooker_remains_focusable() -> void:
-	var cooker := TestCooker.new()
+	var cooker := CookingStation.new()
 	cooker.has_item = true
 	cooker.processing_active = true
 	cooker.item_id = ItemDefinitions.MEAT_RED_ID
@@ -297,8 +297,8 @@ func _test_processing_cooker_remains_focusable() -> void:
 
 func _test_cooker_pickup_and_prompt_rules() -> void:
 	var player := DummyPlayer.new()
-	var roast := TestCooker.new()
-	roast.cooking_process_mode = TestCooker.PROCESS_MODE_AUTO
+	var roast := CookingStation.new()
+	roast.cooking_process_mode = CookingStation.PROCESS_MODE_AUTO
 	roast.output_process_state = ItemDefinitions.PROCESS_STATE_ROAST_WELL
 	roast.has_item = true
 	roast.processing_active = true
@@ -317,8 +317,8 @@ func _test_cooker_pickup_and_prompt_rules() -> void:
 	player.held_item_id = &""
 	player.held_process_state = ItemDefinitions.PROCESS_STATE_NONE
 
-	var cutter := TestCooker.new()
-	cutter.cooking_process_mode = TestCooker.PROCESS_MODE_TAP
+	var cutter := CookingStation.new()
+	cutter.cooking_process_mode = CookingStation.PROCESS_MODE_TAP
 	cutter.output_process_state = ItemDefinitions.PROCESS_STATE_CUT
 	cutter.has_item = true
 	cutter.processing_active = true
@@ -335,8 +335,8 @@ func _test_cooker_pickup_and_prompt_rules() -> void:
 		failures.append("切到一半的食材仍可从切台取回")
 	cutter.free()
 
-	var grinder := TestCooker.new()
-	grinder.cooking_process_mode = TestCooker.PROCESS_MODE_HOLD
+	var grinder := CookingStation.new()
+	grinder.cooking_process_mode = CookingStation.PROCESS_MODE_HOLD
 	grinder.output_process_state = ItemDefinitions.PROCESS_STATE_GRIND_FINE
 	grinder.has_item = true
 	grinder.processing_active = true
@@ -394,7 +394,7 @@ func _test_shop_grid_navigation_matches_three_columns() -> void:
 	if NightShopController.get_grid_target_index(0, 4, 3, -1, 0) != 3:
 		failures.append("商店三列导航：A左应循环到D")
 
-func _cooker_accepts(cooker: TestCooker, process_state: StringName) -> bool:
+func _cooker_accepts(cooker: CookingStation, process_state: StringName) -> bool:
 	var player := DummyPlayer.new()
 	player.held_item_id = ItemDefinitions.MEAT_RED_ID
 	player.held_process_state = process_state

@@ -32,7 +32,7 @@ func _run() -> void:
 	await physics_frame
 	var cell: Vector2i = map.get_cell_for_point(map.get_kitchen_zone_bounds().get_center())
 	var center: Vector2 = map.to_global(Vector2(cell) * map.tile_size + map.tile_size * 0.5)
-	var cooker: Node2D = load("res://Scenes/Restaurant/test_cooker.tscn").instantiate()
+	var cooker: Node2D = load("res://Scenes/Restaurant/cooking_station.tscn").instantiate()
 	cooker.scale = Vector2.ONE * 0.17
 	cooker.position = center + Vector2(512, 0)
 	main.add_child(cooker)

@@ -41,7 +41,7 @@ var chapter_complete_time := 0.0
 var spawn_check_revision := 0
 # Shared production map, with a compact teaching circuit around the island.
 const CONTINUOUS_LAYOUT = {
-	"StorageCabinetCrispSprout": Vector2(1856, 960), "TestCooker": Vector2(2112, 960), "AssemblyStation": Vector2(2368, 1280),
+	"StorageCabinetCrispSprout": Vector2(1856, 960), "CuttingStation": Vector2(2112, 960), "AssemblyStation": Vector2(2368, 1280),
 	"PlateSink": Vector2(1792, 1344), "TestServingCounter": Vector2(1664, 1856),
 	"StorageCabinetGoldenWheat": Vector2(1856, 1600), "BakeCooker": Vector2(1856, 1728),
 	"StorageCabinetSunnyBerry": Vector2(2624, 1600), "GrindCooker": Vector2(2624, 1728),
@@ -77,14 +77,14 @@ const SKILLS := 9
 const NIGHT := 10
 const BOSS := 11
 const LAYOUTS = [
-	{"StorageCabinetCrispSprout": Vector2(384, 384), "TestCooker": Vector2(640, 384), "AssemblyStation": Vector2(960, 512), "TrashBin": Vector2(1152, 768)},
+	{"StorageCabinetCrispSprout": Vector2(384, 384), "CuttingStation": Vector2(640, 384), "AssemblyStation": Vector2(960, 512), "TrashBin": Vector2(1152, 768)},
 	{"AssemblyStation": Vector2(384, 512), "PlateSink": Vector2(768, 768), "TestServingCounter": Vector2(1152, 384), "TrashBin": Vector2(1152, 768)},
 	{"StorageCabinetGoldenWheat": Vector2(384, 384), "BakeCooker": Vector2(640, 384), "StorageCabinetSunnyBerry": Vector2(896, 384), "GrindCooker": Vector2(1152, 384), "TutorialPrepTableA": Vector2(384, 704), "TutorialPrepTableB": Vector2(640, 704), "TrashBin": Vector2(1152, 768)},
 	{"StorageCabinetCrispSprout": Vector2(384, 384), "FixedBarrelLeftA": Vector2(704, 384), "TestServingCounter": Vector2(1088, 384)},
 	{"TestTable": Vector2(384, 384), "TestServingCounter": Vector2(1088, 384), "PlateSink": Vector2(768, 768), "TutorialDishTable": Vector2(384, 768)},
 	{"TestTable": Vector2(384, 384), "TutorialDishTable": Vector2(640, 384), "TutorialMainTable": Vector2(896, 384), "TestServingCounter": Vector2(1216, 512), "PlateSink": Vector2(768, 768)},
 	{"NightMerchant": Vector2(512, 384)}, {}, {},
-	{"StorageCabinetCrispSprout": Vector2(384, 384), "TestCooker": Vector2(640, 384), "TestTable": Vector2(896, 384)},
+	{"StorageCabinetCrispSprout": Vector2(384, 384), "CuttingStation": Vector2(640, 384), "TestTable": Vector2(896, 384)},
 	{"BlessingStatue": Vector2(640, 384), "BakeCooker": Vector2(1024, 384)},
 	{}
 ]
@@ -116,11 +116,11 @@ func setup(scene: Node) -> void:
 	flow.support_facility_spawn_origin = Vector2(2624, 1728)
 	flow.order_manager.set_process(false)
 	main.get_node("PrototypeLabel").hide()
-	var keep = ["PrototypeMap", "Player", "Camera2D", "OrderHud", "RunStatusHud", "OrderManager", "StorageManager", "BattleManager", "ScarabMechanismController", "QuicksandMechanismController", "WindSandMechanismController", "LevelFlowController", "LevelRefs", "TestCooker", "BakeCooker", "GrindCooker", "AssemblyStation", "TestTable", "FixedBarrelLeftA", "TestServingCounter", "NightMerchant", "BlessingStatue", "PlateSink", "TrashBin", "StorageCabinetCrispSprout", "StorageCabinetGoldenWheat", "StorageCabinetSunnyBerry", "TutorialController"]
+	var keep = ["PrototypeMap", "Player", "Camera2D", "OrderHud", "RunStatusHud", "OrderManager", "StorageManager", "BattleManager", "ScarabMechanismController", "QuicksandMechanismController", "WindSandMechanismController", "LevelFlowController", "LevelRefs", "CuttingStation", "BakeCooker", "GrindCooker", "AssemblyStation", "TestTable", "FixedBarrelLeftA", "TestServingCounter", "NightMerchant", "BlessingStatue", "PlateSink", "TrashBin", "StorageCabinetCrispSprout", "StorageCabinetGoldenWheat", "StorageCabinetSunnyBerry", "TutorialController"]
 	for child: Node in main.get_children():
 		if child is Node2D and child.name not in keep:
 			child.free()
-	for name: String in ["StorageCabinetCrispSprout", "StorageCabinetGoldenWheat", "StorageCabinetSunnyBerry", "TestCooker", "BakeCooker", "GrindCooker", "AssemblyStation", "TestTable", "FixedBarrelLeftA", "PlateSink", "TrashBin", "NightMerchant", "BlessingStatue", "TestServingCounter"]:
+	for name: String in ["StorageCabinetCrispSprout", "StorageCabinetGoldenWheat", "StorageCabinetSunnyBerry", "CuttingStation", "BakeCooker", "GrindCooker", "AssemblyStation", "TestTable", "FixedBarrelLeftA", "PlateSink", "TrashBin", "NightMerchant", "BlessingStatue", "TestServingCounter"]:
 		var original: Node = main.get_node(name)
 		var template := PackedScene.new()
 		template.pack(original)
@@ -640,7 +640,7 @@ func _guide_boss_main() -> void:
 			_guide("回到幻影倒下的地方，空手 J 拿起晶髓，步行带回烤台。专属食材不会自动进箱子。", [_find_dish_target(Items.SANDWORM_CORE_ID, "BakeCooker")])
 
 func _guide_cooking() -> void:
-	var station: Node = main.get_node("TestCooker")
+	var station: Node = main.get_node("CuttingStation")
 	var assembly: Node = main.get_node("AssemblyStation")
 	if _guide_assembly_recovery(): return
 	if _holds(Items.PLATE_ID):
@@ -655,9 +655,9 @@ func _guide_cooking() -> void:
 	if assembly.stored_items.size() >= 2: _guide("两份切芽已放好。空手面对组合台按 K，做出脆芽冷盘。", ["AssemblyStation"])
 	elif _holds(Items.VEG_LEAF_ID, Items.PROCESS_STATE_CUT): _guide("面对组合台按 J 放入切芽。脆芽冷盘需要两份切芽。", ["AssemblyStation"])
 	elif station.has_item:
-		if station.processing_active: _guide("面对切台连按 K 切配；完成后食材会留在台上。", ["TestCooker"])
-		else: _guide("切配完成！脆芽不会自己跳进手里，面对切台按 J 主动取走吧。", ["TestCooker"])
-	elif _holds(Items.VEG_LEAF_ID): _guide("面对切台按 J 放入脆芽，准备切配。", ["TestCooker"])
+		if station.processing_active: _guide("面对切台连按 K 切配；完成后食材会留在台上。", ["CuttingStation"])
+		else: _guide("切配完成！脆芽不会自己跳进手里，面对切台按 J 主动取走吧。", ["CuttingStation"])
+	elif _holds(Items.VEG_LEAF_ID): _guide("面对切台按 J 放入脆芽，准备切配。", ["CuttingStation"])
 	else:
 		var dropped_raw: Node2D
 		for item: Node2D in get_tree().get_nodes_in_group("loose_items"):
@@ -684,10 +684,10 @@ func allow_assembly_action(actor: Node, action: StringName) -> bool:
 			return true
 		if id != Items.VEG_LEAF_ID or player.get_held_item_process_state() != Items.PROCESS_STATE_CUT:
 			text = "等等，这份脆芽还没切！先面对切台按 J 放入，再连按 K 切好，最后 J 取走。" if id == Items.VEG_LEAF_ID else "这次要做的是脆芽冷盘，只需要两份切芽。先把错误材料 J 放进垃圾桶，再取脆芽切配。"
-			target = "TestCooker" if id == Items.VEG_LEAF_ID else "TrashBin"
-			if id == Items.VEG_LEAF_ID and main.get_node("TestCooker").has_item:
+			target = "CuttingStation" if id == Items.VEG_LEAF_ID else "TrashBin"
+			if id == Items.VEG_LEAF_ID and main.get_node("CuttingStation").has_item:
 				text = "这份还没切，切台也有食材啦！先把手里的生料 J 放到空地，取回并处理台上的食材，再切这一份。"
-				target = "TestCooker"
+				target = "CuttingStation"
 		elif assembly.stored_items.size() >= 2:
 			text = "先别加料啦！冷盘只需要两份切芽，多切的这份先 J 丢进垃圾桶，再空手面对组合台按 K。"
 			target = "TrashBin"
@@ -749,7 +749,7 @@ func _guide_assembly_recovery() -> bool:
 		return true
 	if player.is_holding_item():
 		if wrong_is_raw_sprout:
-			_guide("这份脆芽还没切，不能直接组合。先把它放回切台，切好后再放入组合台。", [main.get_node("TestCooker")])
+			_guide("这份脆芽还没切，不能直接组合。先把它放回切台，切好后再放入组合台。", [main.get_node("CuttingStation")])
 		else:
 			_guide("这不是本关需要的切芽，先把手里的材料 J 丢进垃圾桶，再取脆芽切配。", [trash_bin])
 		return true
@@ -762,16 +762,16 @@ func _guide_skills() -> void:
 		_guide("先试小技能：U 释放“抢灶步”，短冷却。不同变种消耗不同；看右侧蓝色块逐渐填满。升级增加魔力上限，仅额外回一小点。")
 		return
 	if not events.has(&"skill_cut_before"):
-		_guide("小技能会用了！接下来先不开大招，普通速度切一份脆芽：箱子 J 取料→切台 J 放入→连按 K。", ["TestCooker"] if player.is_holding_item() or main.get_node("TestCooker").has_item else ["StorageCabinetCrispSprout"])
+		_guide("小技能会用了！接下来先不开大招，普通速度切一份脆芽：箱子 J 取料→切台 J 放入→连按 K。", ["CuttingStation"] if player.is_holding_item() or main.get_node("CuttingStation").has_item else ["StorageCabinetCrispSprout"])
 	elif not events.has(&"skill_cut_stored"):
-		_guide("大技能效果强力，上菜、采集与强敌按价值充能。先 J 取走切芽，放到发光的指定备料桌，再准备第二份来对比。", ["TestTable"] if _holds(Items.VEG_LEAF_ID, Items.PROCESS_STATE_CUT) else [_find_dish_target(Items.VEG_LEAF_ID, "TestCooker")])
-	elif not main.get_node("TestCooker").has_item:
-		_guide("再取一份生脆芽 J 放切台。准备好再开大招，就不会把强力时间花在找菜上啦。", ["TestCooker"] if _holds(Items.VEG_LEAF_ID) else ["StorageCabinetCrispSprout"])
+		_guide("大技能效果强力，上菜、采集与强敌按价值充能。先 J 取走切芽，放到发光的指定备料桌，再准备第二份来对比。", ["TestTable"] if _holds(Items.VEG_LEAF_ID, Items.PROCESS_STATE_CUT) else [_find_dish_target(Items.VEG_LEAF_ID, "CuttingStation")])
+	elif not main.get_node("CuttingStation").has_item:
+		_guide("再取一份生脆芽 J 放切台。准备好再开大招，就不会把强力时间花在找菜上啦。", ["CuttingStation"] if _holds(Items.VEG_LEAF_ID) else ["StorageCabinetCrispSprout"])
 	elif not player.skill_controller.is_big_skill_buff_active():
 		player.fill_ultimate_energy()
 		_guide("按 I 开“稳住这锅”，再连按 K 切第二份。对比第一次需要的按键次数。")
 	else:
-		_guide("趁大招生效，面对切台连按 K！同样食材更快完成，这就是强力效果。", ["TestCooker"])
+		_guide("趁大招生效，面对切台连按 K！同样食材更快完成，这就是强力效果。", ["CuttingStation"])
 
 func _update_lesson_hud_visibility() -> void:
 	var status: Node = flow.run_status_hud
@@ -1207,7 +1207,7 @@ func _reset_practice(continuing: bool = false, restore_layout: bool = true) -> v
 		COMBAT: _spawn_enemy()
 		SKILLS:
 			player.skill_controller.ultimate_energy = 0.0
-			main.get_node("TestCooker").reset_state()
+			main.get_node("CuttingStation").reset_state()
 			main.get_node("TestTable").reset_state()
 		NIGHT:
 			flow.run_context.state = Context.LevelState.NIGHT_REST
