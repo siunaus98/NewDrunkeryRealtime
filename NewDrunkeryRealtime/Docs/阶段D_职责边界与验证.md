@@ -29,4 +29,40 @@
 
 本次版本递增为`0.1.0-playtest.3`，用于区分职责拆分前后的包。`FixedBarrelBlocker`和`PrototypeMap`历史命名不在本次职责拆分范围内。
 
-三个拆分提交：`7ae54b6`（订单/显示）、`8c9c97b`（每日客人配置）、`167efa2`（加工表现）。完整回归与原生运行包结果在交付完成后补记。
+三个拆分提交：`7ae54b6`（订单/显示）、`8c9c97b`（每日客人配置）、`167efa2`（加工表现）。源码和测试登记提交为`47545b6`，以下运行文件从该干净源码提交导出。
+
+## 最终验证与交付
+
+| 检查 | 结果 |
+| --- | --- |
+| Godot导入 | 新脚本及UID生成成功，无功能错误 |
+| 完整维护回归 | 23/23一次通过，537.02秒；本次设置`-RegressionRetries 0`，没有自动重试 |
+| 拆分前后生成器等价 | 从阶段D前提交`6a04f90`读取原构建函数，固定相同随机种子与初始成长状态；7天×4配置（正常、快速验证、简报预览、教学）的28组完整菜组与成长快照一致 |
+| 新增边界专项 | 源码运行134项通过；在实际导出PCK中运行同一134项也通过 |
+| 实际导出资源包 | 77项开局/资源检查通过，覆盖版本标签、四个新模块、三盘四桶、设施节点、购买设备、菜品及音频 |
+| 独立原生程序 | 仅EXE/PCK放入独立目录，本机NVIDIA Vulkan图形启动并正常退出；启动日志无功能错误 |
+| 文件大小 | EXE 104403968字节，PCK 36028024字节，均低于GitHub普通文件100 MiB上限 |
+
+5个维护套件仍记录已有的退出时资源释放警告，保留于报告的`cleanup_warnings`字段。本次未把它们认定为已修复；自动检查也不能代替完整七日人工试玩。PCK功能检查使用编辑器引擎加载实际导出的PCK，独立EXE另做图形启动检查。
+
+重现完整交付，在仓库根目录运行：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\NewDrunkeryRealtime\tools\build_release.ps1 -Output _artifact_work/release-stage-d -RegressionRetries 0
+```
+
+主要本地证据（Git忽略）：
+
+- `NewDrunkeryRealtime/_artifact_work/release-stage-d/regressions/report.json`：23项完整回归。
+- 同目录上层`release_manifest.json`：源提交、版本、导出检查及哈希；`native/startup.log`：独立程序图形日志。
+- `artifacts/stage_d_equivalence.log`：28组拆分前后对照。
+- `artifacts/stage_d_pack_verify.log`、`stage_d_packed_boundaries.log`：PCK实际加载检查。
+
+根目录运行文件SHA-256：
+
+```text
+DF789F3FE1CE63251A0C3C634478AD725C18C130798B9E50443F7189A5224CEC  NewDrunkeryRealtime.exe
+216F1D9CF6CDE0826A22D7CD4BE2F14EB316343545CDB2C418EEED2B7B41C4FA  NewDrunkeryRealtime.pck
+```
+
+后续修改订单时先确认它属于真实状态、只读快照还是提示缓存；修改每日客人规则时进入`ServiceDayOrders`/既有来客调度器；修改加工台外观时进入`CookerItemView`/`CookerProgressView`，不要将数值逻辑搬入表现模块。
