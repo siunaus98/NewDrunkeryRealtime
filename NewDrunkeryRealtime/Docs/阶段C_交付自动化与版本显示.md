@@ -1,0 +1,47 @@
+# 阶段C：交付自动化与版本显示
+
+阶段C把当前验证步骤固定成可执行的本地交付流程，并让试玩反馈能够对应到明确版本。它不负责上传 GitHub，也不改变玩法。
+
+## 版本号
+
+当前版本在 `project.godot` 的 `application/config/version` 中维护：`0.1.0-playtest.2`。主菜单从同一设置读取并显示版本号，避免文档和程序各写一份版本。
+
+版本记录还包含 Git 短提交号和导出时间。提交号及时间写入交付脚本生成的 `release_manifest.json`，不会写进玩法逻辑。
+
+## 本地交付入口
+
+从仓库根目录执行：
+
+```powershell
+& .\NewDrunkeryRealtime\tools\build_release.ps1 `
+  -Godot 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe'
+```
+
+脚本按顺序执行：
+
+1. 运行维护中的22项统一回归并保存 JSON 报告。
+2. 使用 Godot 原生 `Windows Desktop` Release 预设导出根目录 EXE/PCK。
+3. 检查导出日志、文件存在性和 GitHub 普通文件大小限制。
+4. 只复制 EXE/PCK 到独立目录，启动原生程序并检查退出码和日志。
+5. 生成 `SHA256SUMS.txt` 与 `release_manifest.json`。
+
+默认允许整套回归失败后重试一次（`-RegressionRetries 1`），用于处理偶发的教学路线时序波动。初次报告和重试报告都会保留；重试仍失败才会阻止导出。需要严格单次判定时传入 `-RegressionRetries 0`。
+
+输出位于项目的 `_artifact_work/release/`，默认被 Git 忽略。`-SkipRegressions` 只适用于已经单独运行过同一提交回归的紧急重导出，不应作为普通流程。
+
+如果 Windows PowerShell 禁止本地脚本，使用一次性执行策略：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\NewDrunkeryRealtime\tools\build_release.ps1 `
+  -Godot 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe'
+```
+
+GitHub 推送前仍需人工确认 `git status`、提交源码和 EXE/PCK 来自同一次导出。GitHub `Code → Download ZIP` 的远程内容检查和上传属于发布动作，本脚本不自动执行。
+
+本次阶段C验证结果：版本`0.1.0-playtest.2`，提交`f5eacac`，22/22回归通过，导出、独立启动和大小检查通过。输出清单位于`_artifact_work/release-stage-c/`。
+
+## 已知边界
+
+- 独立启动检查证明程序可以找到 PCK 并创建图形进程，不能代替完整七日人工试玩。
+- Godot 退出时资源释放警告单独保留在回归报告，不会被当成功能失败吞掉。
+- 程序仍未代码签名，Windows 可能显示未知发布者。

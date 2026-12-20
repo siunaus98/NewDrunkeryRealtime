@@ -256,6 +256,15 @@ func _build_title_screen() -> void:
 	subtitle.modulate = Color(0.86, 0.9, 0.88, 0.9)
 	content.add_child(subtitle)
 
+	var version_label := Label.new()
+	version_label.name = "VersionLabel"
+	version_label.text = "版本 " + String(ProjectSettings.get_setting("application/config/version", "dev"))
+	version_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	version_label.add_theme_font_size_override("font_size", 16)
+	version_label.modulate = Color(0.75, 0.8, 0.78, 0.72)
+	version_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(version_label)
+
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(1.0, 28.0)
 	content.add_child(spacer)

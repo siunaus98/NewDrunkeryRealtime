@@ -20,7 +20,11 @@ foreach ($suite in $Suites) {
 }
 
 if (-not (Test-Path -LiteralPath $Godot -PathType Leaf)) { throw "Godot executable was not found: $Godot" }
-$OutputPath = [IO.Path]::GetFullPath((Join-Path $ProjectRoot $Output))
+$OutputPath = if ([IO.Path]::IsPathRooted($Output)) {
+    [IO.Path]::GetFullPath($Output)
+} else {
+    [IO.Path]::GetFullPath((Join-Path $ProjectRoot $Output))
+}
 New-Item -ItemType Directory -Force -Path $OutputPath | Out-Null
 $rows = [System.Collections.Generic.List[object]]::new()
 $totalTimer = [Diagnostics.Stopwatch]::StartNew()

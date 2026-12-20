@@ -25,6 +25,8 @@ func run() -> void:
 	var menu_titles: Array[String] = []
 	for button: Button in title.title_menu_buttons: menu_titles.append(button.text)
 	check(menu_titles == ["开始", "图鉴", "教学模式", "说明书", "设置", "结束"], "Title contains production actions without temporary BOSS test entries")
+	var version_label: Label = title.find_child("VersionLabel", true, false) as Label
+	check(version_label != null and version_label.text == "版本 " + String(ProjectSettings.get_setting("application/config/version", "dev")), "Title displays the project version")
 	title._show_prepare()
 	var profile: Dictionary = title.starting_profile
 	check(profile.max_health == 100 and profile.move_speed == 336 and profile.attack_damage == 100 and profile.dash_cooldown == 0.5 and profile.magic_max == 10, "Character select HUD uses current player attributes")
