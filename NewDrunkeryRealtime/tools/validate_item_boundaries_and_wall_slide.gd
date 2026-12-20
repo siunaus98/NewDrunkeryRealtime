@@ -164,7 +164,7 @@ func _footprints() -> void:
 	fixtures.append(preload("res://Scripts/Kitchen/TrashBin.gd").new())
 	for entry: Dictionary in Catalog.ENTRIES:
 		fixtures.append(Catalog.create(entry.id))
-	var fixed_counter: Node2D = load("res://Scenes/Restaurant/test_serving_counter.tscn").instantiate()
+	var fixed_counter: Node2D = load("res://Scenes/Restaurant/serving_counter.tscn").instantiate()
 	fixed_counter.movable_by_player = false
 	fixtures.append(fixed_counter)
 	for fixture: Node2D in fixtures:

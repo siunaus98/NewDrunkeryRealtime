@@ -235,7 +235,7 @@ func test_illegal_item_matrix() -> void:
 	if await approach(assembly):
 		await bot.tap(&"pickup_drop")
 	if player.is_holding_item():
-		for target in [main.get_node("CuttingStation"), main.get_node("BakeCooker"), main.get_node("GrindCooker"), main.get_node("TestServingCounter")]:
+		for target in [main.get_node("CuttingStation"), main.get_node("BakeCooker"), main.get_node("GrindCooker"), main.get_node("ServingCounter")]:
 			if not player.is_holding_item():
 				break
 			var before: StringName = player.get_held_item_id()

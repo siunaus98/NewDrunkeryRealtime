@@ -62,7 +62,7 @@ func _test_assembly_and_delivery() -> void:
 	var manager: Node = main.get_node("OrderManager")
 	manager.set_orders([{"order_id": "plate_delivery", "target_slot": 1, "dish_item_id": Items.DISH_CRISP_PLATE_ID, "recipe_items": Items.get_recipe_for_dish(Items.DISH_CRISP_PLATE_ID)}])
 	_check(manager.take_order_at_slot(1), "Plate delivery order must be accepted.")
-	var counter: Node2D = main.get_node("TestServingCounter")
+	var counter: Node2D = main.get_node("ServingCounter")
 	interaction._set_current_interaction_target(counter, {"slot_index": 0})
 	player._handle_pickup_drop()
 	_check(player.get_held_item_id() == Items.DIRTY_PLATE_ID and not manager.has_active_order_for_slot(1), "Serving consumes food and leaves a dirty plate in hand.")

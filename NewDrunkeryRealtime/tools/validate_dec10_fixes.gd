@@ -137,7 +137,7 @@ func run() -> void:
 	belt.facility_type = &"conveyor"
 	main.add_child(belt)
 	stop(belt)
-	var counter: Node2D = main.get_node("TestServingCounter3")
+	var counter: Node2D = main.get_node("ServingCounter3")
 	var front: Vector2i = map.get_cell_for_point(counter.global_position) + Vector2i(0, -1)
 	check(map.is_cell_editable_for_facility(front, belt), "Front cell adjacent to serving table accepts conveyor")
 	check(not map.is_cell_editable_for_facility(map.get_cell_for_point(counter.global_position), belt), "Serving table body remains reserved")

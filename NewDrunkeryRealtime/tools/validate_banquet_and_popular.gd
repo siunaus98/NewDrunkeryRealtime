@@ -158,7 +158,7 @@ func validate_live_banquet(day: int) -> void:
 		await settle()
 		flow._update_day_clock()
 		check(clock.get_global_rect().encloses(clock.progress_layer.countdown.get_global_rect()), "Banquet time and course count remain inside the meter at %s" % viewport_size)
-	var counter: Node = main.get_node("TestServingCounter")
+	var counter: Node = main.get_node("ServingCounter")
 	counter.focused_slot_index = 0
 	player.clear_held_item()
 	player.pick_up_item(&"ice_water", load("res://ArtResource/Facilities/ice_water.svg"))

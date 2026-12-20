@@ -39,7 +39,7 @@ func _run() -> void:
 	await process_frame
 	stop_ticks(main)
 	paused = false
-	var counter: Node = main.get_node("TestServingCounter")
+	var counter: Node = main.get_node("ServingCounter")
 	var manager: Node = main.get_node("OrderManager")
 	manager.clear_orders()
 	counter.slot_count = 2

@@ -127,7 +127,7 @@ func run() -> void:
 	check(tutorial.ready_to_advance, "L1 can finish")
 	# Lesson 2: actual order, plating, serving, and washing.
 	await reset_lesson(1)
-	var counter: Node = main.get_node("TestServingCounter")
+	var counter: Node = main.get_node("ServingCounter")
 	var sink: Node = main.get_node("PlateSink")
 	assembly = main.get_node("AssemblyStation")
 	tutorial._next_info_page(); tutorial._next_info_page()
@@ -193,7 +193,7 @@ func run() -> void:
 	await reset_lesson(3)
 	var barrel: Node = main.get_node("FixedBarrelLeftA")
 	cabinet = main.get_node("StorageCabinetCrispSprout")
-	counter = main.get_node("TestServingCounter")
+	counter = main.get_node("ServingCounter")
 	actor.global_position = counter.global_position + Vector2(0, -100); actor.aim_direction = Vector2.DOWN
 	await hold(&"interact", 90)
 	check(await take_from(cabinet) and await put_into(barrel), "L4 J feeds the barrel")
@@ -212,7 +212,7 @@ func run() -> void:
 	check(tutorial.ready_to_advance, "L4 can finish")
 	# Lesson 5: dessert is served with J and leaves the original order.
 	await reset_lesson(4)
-	counter = main.get_node("TestServingCounter")
+	counter = main.get_node("ServingCounter")
 	var dessert_table: Node = main.get_node("PrepTable")
 	actor.global_position = counter.global_position + Vector2(0, -100); actor.aim_direction = Vector2.DOWN
 	await hold(&"interact", 90)
@@ -223,7 +223,7 @@ func run() -> void:
 	check(flow.order_manager.customers.has("slot:1") and not flow.order_manager.active_orders.is_empty(), "L5 dessert does not erase original order")
 	# Lesson 6: all three elite courses by actual J/K actions.
 	await reset_lesson(5)
-	counter = main.get_node("TestServingCounter")
+	counter = main.get_node("ServingCounter")
 	actor.global_position = counter.global_position + Vector2(0, -100); actor.aim_direction = Vector2.DOWN
 	await hold(&"interact", 90)
 	for table_name: String in ["PrepTable", "TutorialDishTable", "TutorialMainTable"]:

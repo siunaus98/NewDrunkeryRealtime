@@ -105,7 +105,7 @@ func run() -> void:
 			await settle()
 			assert_walkable()
 		actor.global_position = Vector2(576, 1088)
-		var counter: Node = main.get_node_or_null("TestServingCounter")
+		var counter: Node = main.get_node_or_null("ServingCounter")
 		match lesson:
 			0:
 				var station: Node = main.get_node("CuttingStation")

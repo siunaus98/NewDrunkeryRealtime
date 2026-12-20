@@ -255,7 +255,7 @@ func _test_orders_and_economy() -> void:
 	_check(not manager.take_order_at_slot(1, player), "Accepted customer cannot be accepted twice.")
 	_hold(Items.PLATE_ID)
 	_check(assembly.take_item_to_player(player), "Dish can be plated for actual delivery.")
-	var counter: Node = main.get_node("TestServingCounter")
+	var counter: Node = main.get_node("ServingCounter")
 	counter.focused_slot_index = 0
 	_check(counter.receive_item_from_player(player), "Actual serving counter accepts the dish.")
 	_expect_energy(player, 25, "Two-portion dish credits its quality-weighted team share once.")

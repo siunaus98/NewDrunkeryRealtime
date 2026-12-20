@@ -186,7 +186,7 @@ func _test_special_clock() -> void:
 func _test_live_delivery_and_hud(main: Node) -> void:
 	var manager: Node = main.get_node("OrderManager")
 	var player: Node = main.get_node("Player")
-	var counter: Node = main.get_node("TestServingCounter")
+	var counter: Node = main.get_node("ServingCounter")
 	var hud: Node = main.get_node("OrderHud")
 	var flow: Node = main.get_node("LevelFlowController")
 	flow.run_context.state = Context.LevelState.PREPARE_PHASE

@@ -151,7 +151,7 @@ func _run() -> void:
 	var manager: Node = main.get_node("OrderManager")
 	manager.set_orders(group.boss_special_orders)
 	manager.take_order_at_slot(1)
-	var counter: Node = main.get_node("TestServingCounter")
+	var counter: Node = main.get_node("ServingCounter")
 	counter.focused_slot_index = 0
 	for course in range(3):
 		var required: Array = manager.get_active_orders()

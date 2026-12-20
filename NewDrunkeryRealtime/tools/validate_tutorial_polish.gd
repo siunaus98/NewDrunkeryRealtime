@@ -151,7 +151,7 @@ func run() -> void:
 		actor.clear_held_item()
 		var signature := Items.get_recipe_signature(Items.get_recipe_for_dish(order.dish_item_id))
 		actor.pick_up_item(order.dish_item_id, Items.get_item_texture(order.dish_item_id), Items.PROCESS_STATE_NONE, signature, {"uses_plate": not Items.is_drink(order.dish_item_id)})
-		var counter: Node = main.get_node("TestServingCounter")
+		var counter: Node = main.get_node("ServingCounter")
 		counter.focused_slot_index = 0
 		check(counter.receive_item_from_player(actor), "Boss current course can still be served")
 	print("TUTORIAL POLISH: %d checks, %d failures" % [checks, failures.size()])

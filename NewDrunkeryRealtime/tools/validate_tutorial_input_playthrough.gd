@@ -119,7 +119,7 @@ func run() -> void:
 	stop_ticks(main)
 	tutorial._next_info_page()
 	tutorial._next_info_page()
-	var counter: Node = main.get_node("TestServingCounter")
+	var counter: Node = main.get_node("ServingCounter")
 	actor.global_position = counter.global_position + Vector2(112, 0)
 	actor.aim_direction = Vector2.LEFT
 	tick()

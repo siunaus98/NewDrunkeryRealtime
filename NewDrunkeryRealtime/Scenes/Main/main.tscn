@@ -7,15 +7,15 @@
 [ext_resource type="Script" uid="uid://b5i8wgttnvrs6" path="res://Scripts/Core/SmoothFollowCamera.gd" id="5_camera"]
 [ext_resource type="Script" uid="uid://c3inhigfbjmlm" path="res://Scripts/Player/AimIndicator.gd" id="6_indicator"]
 [ext_resource type="Script" uid="uid://bfqptaeeac5wp" path="res://Scripts/Player/AttackVisualizer.gd" id="7_attack_visualizer"]
-[ext_resource type="PackedScene" path="res://Scenes/Restaurant/cooking_station.tscn" id="8_test_cooker"]
+[ext_resource type="PackedScene" path="res://Scenes/Restaurant/cooking_station.tscn" id="8_cutting_station"]
 [ext_resource type="Script" uid="uid://p4ib7qlpoys7" path="res://Scripts/Player/DashCooldownIndicator.gd" id="9_dash_indicator"]
 [ext_resource type="Texture2D" uid="uid://8e3ql32dqdnr" path="res://ArtResource/Generated/Ingredient/meat_red.svg" id="10_test_meat"]
-[ext_resource type="PackedScene" uid="uid://dnm03u54ij7eg" path="res://Scenes/Restaurant/prep_table.tscn" id="11_test_table"]
+[ext_resource type="PackedScene" uid="uid://dnm03u54ij7eg" path="res://Scenes/Restaurant/prep_table.tscn" id="11_prep_table"]
 [ext_resource type="Script" uid="uid://d2w48i1qlxkld" path="res://Scripts/Player/ItemPushDebug.gd" id="12_item_push_debug"]
 [ext_resource type="Script" uid="uid://dqeivw7565tt" path="res://Scripts/Player/InteractionProgressBar.gd" id="13_progress_bar"]
 [ext_resource type="PackedScene" uid="uid://16lhh5n3w0a0" path="res://Scenes/Restaurant/assembly_station.tscn" id="14_assembly_station"]
 [ext_resource type="Script" uid="uid://dj060cb0vmdqs" path="res://Scripts/UI/OrderHud.gd" id="16_order_hud"]
-[ext_resource type="PackedScene" uid="uid://co13hfc8pcjcr" path="res://Scenes/Restaurant/test_serving_counter.tscn" id="17_test_serving_counter"]
+[ext_resource type="PackedScene" uid="uid://co13hfc8pcjcr" path="res://Scenes/Restaurant/serving_counter.tscn" id="17_serving_counter"]
 [ext_resource type="Script" uid="uid://diy86uq58uk0r" path="res://Scripts/Core/LevelFlowController.gd" id="18_level_flow_controller"]
 [ext_resource type="Script" uid="uid://dujsqrni0wdup" path="res://Scripts/Orders/OrderManager.gd" id="19_order_manager"]
 [ext_resource type="Script" uid="uid://wycc7egxhlrb" path="res://Scripts/UI/RunStatusHud.gd" id="20_run_status_hud"]
@@ -180,11 +180,11 @@ position = Vector2(2112, 1216)
 position = Vector2(2624, 832)
 scale = Vector2(0.17, 0.17)
 
-[node name="PrepTable" parent="." unique_id=302630013 instance=ExtResource("11_test_table")]
+[node name="PrepTable" parent="." unique_id=302630013 instance=ExtResource("11_prep_table")]
 position = Vector2(1856, 1216)
 scale = Vector2(0.21, 0.21)
 
-[node name="CuttingStation" parent="." unique_id=629397225 instance=ExtResource("8_test_cooker")]
+[node name="CuttingStation" parent="." unique_id=629397225 instance=ExtResource("8_cutting_station")]
 position = Vector2(2752, 1088)
 scale = Vector2(0.17, 0.17)
 
@@ -208,7 +208,7 @@ position = Vector2(1600, 1216)
 [node name="FixedBarrelRightA" parent="." unique_id=1954243959 instance=ExtResource("36_fixed_barrel")]
 position = Vector2(1728, 1216)
 
-[node name="TestServingCounter" parent="." unique_id=1079143387 instance=ExtResource("17_test_serving_counter")]
+[node name="ServingCounter" parent="." unique_id=1079143387 instance=ExtResource("17_serving_counter")]
 position = Vector2(1664, 1856)
 scale = Vector2(0.44, 0.2)
 slot_count = 1
@@ -218,7 +218,7 @@ slot_center_y = -220.0
 layout_footprint_cells = Vector2i(3, 1)
 marker_y = -70.0
 
-[node name="TestServingCounter2" parent="." unique_id=821855754 instance=ExtResource("17_test_serving_counter")]
+[node name="ServingCounter2" parent="." unique_id=821855754 instance=ExtResource("17_serving_counter")]
 position = Vector2(2304, 1856)
 scale = Vector2(0.44, 0.2)
 slot_count = 1
@@ -229,7 +229,7 @@ slot_center_y = -220.0
 layout_footprint_cells = Vector2i(3, 1)
 marker_y = -70.0
 
-[node name="TestServingCounter3" parent="." unique_id=1150596491 instance=ExtResource("17_test_serving_counter")]
+[node name="ServingCounter3" parent="." unique_id=1150596491 instance=ExtResource("17_serving_counter")]
 position = Vector2(2944, 1856)
 scale = Vector2(0.44, 0.2)
 slot_count = 1
@@ -240,7 +240,7 @@ slot_center_y = -220.0
 layout_footprint_cells = Vector2i(3, 1)
 marker_y = -70.0
 
-[node name="TestServingCounter4" parent="." unique_id=1415043237 instance=ExtResource("17_test_serving_counter")]
+[node name="ServingCounter4" parent="." unique_id=1415043237 instance=ExtResource("17_serving_counter")]
 position = Vector2(1088, 960)
 rotation = 1.5707964
 scale = Vector2(0.44, 0.2)
@@ -252,7 +252,7 @@ slot_center_y = -220.0
 layout_footprint_cells = Vector2i(1, 3)
 marker_y = -70.0
 
-[node name="TestServingCounter5" parent="." unique_id=1053211011 instance=ExtResource("17_test_serving_counter")]
+[node name="ServingCounter5" parent="." unique_id=1053211011 instance=ExtResource("17_serving_counter")]
 position = Vector2(3520, 960)
 rotation = -1.5707964
 scale = Vector2(0.44, 0.2)
@@ -411,10 +411,10 @@ script = ExtResource("42_sink")
 position = Vector2(3008, 1472)
 script = ExtResource("43_trash_bin")
 
-[node name="PrepTableA" parent="." unique_id=610366438 instance=ExtResource("11_test_table")]
+[node name="PrepTableA" parent="." unique_id=610366438 instance=ExtResource("11_prep_table")]
 position = Vector2(2752, 1344)
 scale = Vector2(0.21, 0.21)
 
-[node name="PrepTableB" parent="." unique_id=444657660 instance=ExtResource("11_test_table")]
+[node name="PrepTableB" parent="." unique_id=444657660 instance=ExtResource("11_prep_table")]
 position = Vector2(2880, 832)
 scale = Vector2(0.21, 0.21)

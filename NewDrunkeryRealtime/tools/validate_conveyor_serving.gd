@@ -92,7 +92,7 @@ func _run() -> void:
 	for node: Node in get_nodes_in_group("movable_facilities") + get_nodes_in_group("assembly_stations"):
 		if is_instance_valid(node): node.free()
 	player.position = Vector2(2400, 1450)
-	for name: String in ["TestServingCounter", "TestServingCounter2", "TestServingCounter3", "TestServingCounter4", "TestServingCounter5"]:
+	for name: String in ["ServingCounter", "ServingCounter2", "ServingCounter3", "ServingCounter4", "ServingCounter5"]:
 		clear()
 		var counter: Node2D = main.get_node(name)
 		counter.show()
@@ -141,7 +141,7 @@ func _run() -> void:
 	# Multiple plated courses and dessert can leave several plates while the
 	# same guest remains seated; stack them in one trip, then wash separately.
 	clear()
-	var counter: Node = main.get_node("TestServingCounter3")
+	var counter: Node = main.get_node("ServingCounter3")
 	counter.show()
 	var slot := 3
 	var elite: Array[Dictionary] = []
@@ -259,7 +259,7 @@ func _run() -> void:
 	clear()
 	# Boss sequence is not special-cased: only its current accepted course may
 	# travel into that table; dirty plates accumulate through the same visit.
-	var boss_counter: Node = main.get_node("TestServingCounter")
+	var boss_counter: Node = main.get_node("ServingCounter")
 	manager.add_orders(Groups.get_boss_special_orders(&"scarab"))
 	manager.take_order_at_slot(1)
 	var boss_input: Vector2 = boss_counter.position + Vector2(62, 0)

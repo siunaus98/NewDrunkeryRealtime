@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://co13hfc8pcjcr"]
 
 [ext_resource type="Texture2D" uid="uid://2omn8c1vqwpe" path="res://ArtResource/Restaurant/serving_counter.svg" id="1_counter"]
-[ext_resource type="Script" uid="uid://b3ng6eiriaou1" path="res://Scripts/Orders/TestServingCounter.gd" id="2_counter_script"]
+[ext_resource type="Script" uid="uid://b3ng6eiriaou1" path="res://Scripts/Orders/ServingCounter.gd" id="2_counter_script"]
 [ext_resource type="Script" uid="uid://ca580l0d05ncq" path="res://Scripts/Orders/ServingCounterMarkerLayer.gd" id="3_marker_layer"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_counter"]
@@ -10,7 +10,7 @@ size = Vector2(880, 360)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_counter_item_blocker"]
 size = Vector2(880, 360)
 
-[node name="TestServingCounter" type="StaticBody2D" unique_id=2096463108]
+[node name="ServingCounter" type="StaticBody2D" unique_id=2096463108]
 collision_layer = 4
 collision_mask = 0
 script = ExtResource("2_counter_script")

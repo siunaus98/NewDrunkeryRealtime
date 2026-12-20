@@ -27,7 +27,7 @@ func _run() -> void:
 	main.get_node("LevelFlowController").run_context.state = Context.LevelState.PREPARE_PHASE
 	var player: Node = main.get_node("Player")
 	var orders: Node = main.get_node("OrderManager")
-	var counter: Node = main.get_node("TestServingCounter")
+	var counter: Node = main.get_node("ServingCounter")
 	var station: Node = load("res://Scenes/Restaurant/assembly_station.tscn").instantiate()
 	main.add_child(station)
 	_stop_ticks(station)

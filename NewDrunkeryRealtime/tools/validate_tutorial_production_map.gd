@@ -77,7 +77,7 @@ func run() -> void:
 		check(actor._is_player_position_safe_after_facility_place(actor.global_position), "Chapter spawn is collision-free " + str(chapter))
 		var kitchen: Rect2 = map.get_region_bounds(&"kitchen")
 		for fixture: Node2D in tutorial.lesson_nodes:
-			if fixture.name in ["NightMerchant","FixedBarrelLeftA","TestServingCounter"]: continue
+			if fixture.name in ["NightMerchant","FixedBarrelLeftA","ServingCounter"]: continue
 			check(kitchen.encloses(Rect2(fixture.global_position - Vector2(Geometry.footprint(fixture)) * 64, Vector2(Geometry.footprint(fixture)) * 128)), "Fixture footprint stays inside production kitchen: " + String(fixture.name))
 		var start := actor.global_position
 		actor.global_position = tutorial.LESSON_SPAWNS[0]

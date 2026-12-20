@@ -13,7 +13,7 @@ extends Node
 @export var quicksand_mechanism_controller_path: NodePath = NodePath("../QuicksandMechanismController")
 @export var wind_sand_mechanism_controller_path: NodePath = NodePath("../WindSandMechanismController")
 @export var level_flow_controller_path: NodePath = NodePath("../LevelFlowController")
-@export var serving_counter_path: NodePath = NodePath("../TestServingCounter")
+@export var serving_counter_path: NodePath = NodePath("../ServingCounter")
 @export var run_status_hud_path: NodePath = NodePath("../RunStatusHud")
 @export var battle_spawn_point_paths: Array[NodePath] = [
 	NodePath("../FrontlineSpawnA"),
@@ -32,11 +32,11 @@ extends Node
 	NodePath("../FixedBarrelLeftC"),
 	NodePath("../FixedBarrelLeftD"),
 	NodePath("../FixedBarrelRightA"),
-	NodePath("../TestServingCounter"),
-	NodePath("../TestServingCounter2"),
-	NodePath("../TestServingCounter3"),
-	NodePath("../TestServingCounter4"),
-	NodePath("../TestServingCounter5")
+	NodePath("../ServingCounter"),
+	NodePath("../ServingCounter2"),
+	NodePath("../ServingCounter3"),
+	NodePath("../ServingCounter4"),
+	NodePath("../ServingCounter5")
 ]
 
 func get_scene_root() -> Node:

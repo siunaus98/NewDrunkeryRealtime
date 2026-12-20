@@ -83,7 +83,7 @@ func cook_and_serve(order: Dictionary) -> void:
 			check(sink.rack.take_item_to_player(actor), "Real rack supplies clean plate")
 		check(assembly.take_item_to_player(actor), "Dish plates through actual carry rules")
 	var slot: int = order.target_slot
-	var counter: Node = main.get_node("TestServingCounter" + (str(slot) if slot > 1 else ""))
+	var counter: Node = main.get_node("ServingCounter" + (str(slot) if slot > 1 else ""))
 	counter.focused_slot_index = 0
 	actor.global_position = counter.global_position + Vector2(120, 0)
 	check(counter.receive_item_from_player(actor), "Correct food serves through actual counter")

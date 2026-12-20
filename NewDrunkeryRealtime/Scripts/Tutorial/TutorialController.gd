@@ -42,7 +42,7 @@ var spawn_check_revision := 0
 # Shared production map, with a compact teaching circuit around the island.
 const CONTINUOUS_LAYOUT = {
 	"StorageCabinetCrispSprout": Vector2(1856, 960), "CuttingStation": Vector2(2112, 960), "AssemblyStation": Vector2(2368, 1280),
-	"PlateSink": Vector2(1792, 1344), "TestServingCounter": Vector2(1664, 1856),
+	"PlateSink": Vector2(1792, 1344), "ServingCounter": Vector2(1664, 1856),
 	"StorageCabinetGoldenWheat": Vector2(1856, 1600), "BakeCooker": Vector2(1856, 1728),
 	"StorageCabinetSunnyBerry": Vector2(2624, 1600), "GrindCooker": Vector2(2624, 1728),
 	"TutorialPrepTableA": Vector2(2112, 1600), "TutorialPrepTableB": Vector2(2368, 1600),
@@ -78,11 +78,11 @@ const NIGHT := 10
 const BOSS := 11
 const LAYOUTS = [
 	{"StorageCabinetCrispSprout": Vector2(384, 384), "CuttingStation": Vector2(640, 384), "AssemblyStation": Vector2(960, 512), "TrashBin": Vector2(1152, 768)},
-	{"AssemblyStation": Vector2(384, 512), "PlateSink": Vector2(768, 768), "TestServingCounter": Vector2(1152, 384), "TrashBin": Vector2(1152, 768)},
+	{"AssemblyStation": Vector2(384, 512), "PlateSink": Vector2(768, 768), "ServingCounter": Vector2(1152, 384), "TrashBin": Vector2(1152, 768)},
 	{"StorageCabinetGoldenWheat": Vector2(384, 384), "BakeCooker": Vector2(640, 384), "StorageCabinetSunnyBerry": Vector2(896, 384), "GrindCooker": Vector2(1152, 384), "TutorialPrepTableA": Vector2(384, 704), "TutorialPrepTableB": Vector2(640, 704), "TrashBin": Vector2(1152, 768)},
-	{"StorageCabinetCrispSprout": Vector2(384, 384), "FixedBarrelLeftA": Vector2(704, 384), "TestServingCounter": Vector2(1088, 384)},
-	{"PrepTable": Vector2(384, 384), "TestServingCounter": Vector2(1088, 384), "PlateSink": Vector2(768, 768), "TutorialDishTable": Vector2(384, 768)},
-	{"PrepTable": Vector2(384, 384), "TutorialDishTable": Vector2(640, 384), "TutorialMainTable": Vector2(896, 384), "TestServingCounter": Vector2(1216, 512), "PlateSink": Vector2(768, 768)},
+	{"StorageCabinetCrispSprout": Vector2(384, 384), "FixedBarrelLeftA": Vector2(704, 384), "ServingCounter": Vector2(1088, 384)},
+	{"PrepTable": Vector2(384, 384), "ServingCounter": Vector2(1088, 384), "PlateSink": Vector2(768, 768), "TutorialDishTable": Vector2(384, 768)},
+	{"PrepTable": Vector2(384, 384), "TutorialDishTable": Vector2(640, 384), "TutorialMainTable": Vector2(896, 384), "ServingCounter": Vector2(1216, 512), "PlateSink": Vector2(768, 768)},
 	{"NightMerchant": Vector2(512, 384)}, {}, {},
 	{"StorageCabinetCrispSprout": Vector2(384, 384), "CuttingStation": Vector2(640, 384), "PrepTable": Vector2(896, 384)},
 	{"BlessingStatue": Vector2(640, 384), "BakeCooker": Vector2(1024, 384)},
@@ -116,11 +116,11 @@ func setup(scene: Node) -> void:
 	flow.support_facility_spawn_origin = Vector2(2624, 1728)
 	flow.order_manager.set_process(false)
 	main.get_node("PrototypeLabel").hide()
-	var keep = ["PrototypeMap", "Player", "Camera2D", "OrderHud", "RunStatusHud", "OrderManager", "StorageManager", "BattleManager", "ScarabMechanismController", "QuicksandMechanismController", "WindSandMechanismController", "LevelFlowController", "LevelRefs", "CuttingStation", "BakeCooker", "GrindCooker", "AssemblyStation", "PrepTable", "FixedBarrelLeftA", "TestServingCounter", "NightMerchant", "BlessingStatue", "PlateSink", "TrashBin", "StorageCabinetCrispSprout", "StorageCabinetGoldenWheat", "StorageCabinetSunnyBerry", "TutorialController"]
+	var keep = ["PrototypeMap", "Player", "Camera2D", "OrderHud", "RunStatusHud", "OrderManager", "StorageManager", "BattleManager", "ScarabMechanismController", "QuicksandMechanismController", "WindSandMechanismController", "LevelFlowController", "LevelRefs", "CuttingStation", "BakeCooker", "GrindCooker", "AssemblyStation", "PrepTable", "FixedBarrelLeftA", "ServingCounter", "NightMerchant", "BlessingStatue", "PlateSink", "TrashBin", "StorageCabinetCrispSprout", "StorageCabinetGoldenWheat", "StorageCabinetSunnyBerry", "TutorialController"]
 	for child: Node in main.get_children():
 		if child is Node2D and child.name not in keep:
 			child.free()
-	for name: String in ["StorageCabinetCrispSprout", "StorageCabinetGoldenWheat", "StorageCabinetSunnyBerry", "CuttingStation", "BakeCooker", "GrindCooker", "AssemblyStation", "PrepTable", "FixedBarrelLeftA", "PlateSink", "TrashBin", "NightMerchant", "BlessingStatue", "TestServingCounter"]:
+	for name: String in ["StorageCabinetCrispSprout", "StorageCabinetGoldenWheat", "StorageCabinetSunnyBerry", "CuttingStation", "BakeCooker", "GrindCooker", "AssemblyStation", "PrepTable", "FixedBarrelLeftA", "PlateSink", "TrashBin", "NightMerchant", "BlessingStatue", "ServingCounter"]:
 		var original: Node = main.get_node(name)
 		var template := PackedScene.new()
 		template.pack(original)
@@ -452,7 +452,7 @@ func _update_current_instruction() -> void:
 			if info_page == 0: _guide("先看右侧发光的时间条：灰蓝是备菜，金色是营业，分别显示剩余秒数。营业时客人逐个到来；到点停止迎客，等位客人离开，在座客人耐心会越来越急。等他们吃好或离开，就能闭店啦！练习关不计时，放心学！")
 			elif info_page == 1: _guide("右侧是声望。客人等不及、服务失败会扣声望。满位还会有等位提醒，别让门口的客人白等；声望归零，整局就结束啦！")
 			elif _guide_assembly_recovery(): pass
-			elif not events.has(&"order"): _guide("营业结束前客人会持续到来，一次来一位。先到外侧桌前按住 K 接单，听听这一位想吃什么。", ["TestServingCounter"])
+			elif not events.has(&"order"): _guide("营业结束前客人会持续到来，一次来一位。先到外侧桌前按住 K 接单，听听这一位想吃什么。", ["ServingCounter"])
 			elif not events.has(&"serve") and _holds(Items.DIRTY_PLATE_ID):
 				_guide("先把脏盘 J 放进净化池，腾出双手，再继续准备冷盘。", ["PlateSink"])
 			elif not events.has(&"serve") and not _first_dish_exists(): _guide_cooking()
@@ -464,7 +464,7 @@ func _update_current_instruction() -> void:
 				else: _guide("净盘放到别处啦！找到盘子 J 拿回，存入组合台再装菜。", [_find_dish_target(Items.PLATE_ID, "AssemblyStation")])
 			elif not events.has(&"serve"):
 				if _holds(Items.DISH_CRISP_PLATE_ID):
-					_guide("面对上菜口按 J 交付脆芽冷盘，上菜可获得金币和经验。", ["TestServingCounter"])
+					_guide("面对上菜口按 J 交付脆芽冷盘，上菜可获得金币和经验。", ["ServingCounter"])
 				else:
 					_guide("冷盘放到别处也没关系，去发光的位置按 J 取回，再交给客人。", [_find_dish_target(Items.DISH_CRISP_PLATE_ID, "AssemblyStation")])
 			elif not events.has(&"wash"): _guide("盘子也要洗个澡：J 放进净化池，再空手按住 J 清洗。脏盘可以继续 J 叠拿、整叠放入，再逐个洗；净盘最后记得送回组合台！", ["PlateSink"])
@@ -488,19 +488,19 @@ func _update_current_instruction() -> void:
 			else: _guide("先把烤好的食材 J 放到空桌。晴天梅箱 J 取料，再 J 放到磨台；研磨也有粗磨、细磨两档。", ["GrindCooker"] if _holds(Items.EGG_ID) else ["StorageCabinetSunnyBerry"])
 		3:
 			if int(events.get(&"courses", 0)) > 0: _guide("酒水自带杯子，不用净盘。面对组合台按 K 查看菜品与配方，Esc 返回。", ["AssemblyStation"])
-			elif not events.has(&"order"): _guide("本关客人想喝绿洲酒。先走近上菜口按住 K 接单。", ["TestServingCounter"])
-			elif _holds(Items.DRINK_OASIS_WINE_ID): _guide("绿洲酒自带杯子，无需装盘。面对上菜口按 J 直接上酒。", ["TestServingCounter"])
+			elif not events.has(&"order"): _guide("本关客人想喝绿洲酒。先走近上菜口按住 K 接单。", ["ServingCounter"])
+			elif _holds(Items.DRINK_OASIS_WINE_ID): _guide("绿洲酒自带杯子，无需装盘。面对上菜口按 J 直接上酒。", ["ServingCounter"])
 			elif main.get_node("FixedBarrelLeftA").current_drink_item_id != &"": _guide("等待酒桶酿好，空手面对酒桶按 J 取一杯绿洲酒。", ["FixedBarrelLeftA"])
 			elif _holds(Items.VEG_LEAF_ID): _guide("生脆芽无需切配，直接面对酒桶按 J 投入。", ["FixedBarrelLeftA"])
 			else: _guide("酒水也是菜品。先到脆芽箱，空手按 J 取一份生脆芽。", ["StorageCabinetCrispSprout"])
 		4:
-			if not events.has(&"order"): _guide("甜品是额外招待，不会出现在普通点单里。先面对客人按住 K 接单。", ["TestServingCounter"])
+			if not events.has(&"order"): _guide("甜品是额外招待，不会出现在普通点单里。先面对客人按住 K 接单。", ["ServingCounter"])
 			elif not events.has(&"dessert"):
-				_guide("J 取桌上的晴梅甜羹，再 J 招待客人：增加金币和经验，并恢复部分耐心，每客限一次。", ["TestServingCounter"] if _holds(Items.DISH_QINGMEI_SWEET_BOWL_ID) else ["PrepTable"])
+				_guide("J 取桌上的晴梅甜羹，再 J 招待客人：增加金币和经验，并恢复部分耐心，每客限一次。", ["ServingCounter"] if _holds(Items.DISH_QINGMEI_SWEET_BOWL_ID) else ["PrepTable"])
 			elif _holds(Items.DIRTY_PLATE_ID): _guide("甜品没有抵消原订单，客人仍在等冷盘。先把脏盘 J 放入净化池腾出双手。", ["PlateSink"])
-			else: _guide("取另一张桌上的脆芽冷盘，再 J 交给客人，完成原订单。", ["TestServingCounter"] if _holds(Items.DISH_CRISP_PLATE_ID) else ["TutorialDishTable"])
+			else: _guide("取另一张桌上的脆芽冷盘，再 J 交给客人，完成原订单。", ["ServingCounter"] if _holds(Items.DISH_CRISP_PLATE_ID) else ["TutorialDishTable"])
 		5:
-			if not events.has(&"order"): _guide("这位精英客人一次点多道菜，共享耐心。先按住 K 接单，再观察上酒和上菜怎样恢复耐心。", ["TestServingCounter"])
+			if not events.has(&"order"): _guide("这位精英客人一次点多道菜，共享耐心。先按住 K 接单，再观察上酒和上菜怎样恢复耐心。", ["ServingCounter"])
 			elif _holds(Items.DIRTY_PLATE_ID): _guide("上菜后会恢复部分耐心。先 J 把脏盘放进净化池，再取下一道菜。", ["PlateSink"])
 			else:
 				var course: int = int(events.get(&"courses", 0))
@@ -508,7 +508,7 @@ func _update_current_instruction() -> void:
 				var tables = ["PrepTable", "TutorialDishTable", "TutorialMainTable"]
 				course = clampi(course, 0, ids.size() - 1)
 				var dish_target: Node2D = _find_dish_target(ids[course], tables[course])
-				_guide("按“酒水 → 小菜 → 主菜”上菜。当前：%s；看，上菜会恢复部分耐心。" % Items.get_item_display_name(ids[course]), ["TestServingCounter"] if _holds(ids[course]) else [dish_target])
+				_guide("按“酒水 → 小菜 → 主菜”上菜。当前：%s；看，上菜会恢复部分耐心。" % Items.get_item_display_name(ids[course]), ["ServingCounter"] if _holds(ids[course]) else [dish_target])
 		SHOP:
 			var reward_text := "第一次上菜获得 %d 金币、%d 经验。" % [earned_gold, earned_xp] if earned_gold > 0 else "上菜赚金币和经验；金币用来购物，经验用来成长。"
 			_guide(reward_text + "商人 K 打开商店，Q/E 浏览四栏，K 退出。\n属性强化角色；厨房升级工作台；设施添置设备；冷冻食材补充原料。", ["NightMerchant"])
@@ -596,7 +596,7 @@ func _guide_store_practice(id: StringName, state_value: StringName, text: String
 
 func _guide_boss_service() -> void:
 	if not events.has(&"order"):
-		_guide("这是小沙缩小的幻影宴席，先到外侧桌按住 K 接单。正式BOSS宴会会有多位客人共享倒计时，拒绝冰水，所有耐心恢复只发挥20%。这次酒水和小菜已备好，主菜等你带回晶髓来完成。", ["TestServingCounter"])
+		_guide("这是小沙缩小的幻影宴席，先到外侧桌按住 K 接单。正式BOSS宴会会有多位客人共享倒计时，拒绝冰水，所有耐心恢复只发挥20%。这次酒水和小菜已备好，主菜等你带回晶髓来完成。", ["ServingCounter"])
 	elif not events.has(&"boss_core_stored"):
 		if _holds(Items.SANDWORM_CORE_ID):
 			_guide("先 J 把晶髓存到发光备料桌上，别丢在地上，腾出手来上酒和小菜。", ["TutorialPrepTableA"] if not main.get_node("TutorialPrepTableA").has_item else ["TutorialPrepTableB"])
@@ -612,7 +612,7 @@ func _guide_boss_service() -> void:
 			var empty_table: Node = main.get_node("TutorialPrepTableA") if not main.get_node("TutorialPrepTableA").has_item else main.get_node("TutorialPrepTableB")
 			_guide("先 J 把手里的物品放到备料桌，腾出手来上当前这道菜；晶髓留着做主菜。", [empty_table])
 		else:
-			_guide("只接一次单，按当前菜品上菜。J 取%s，再 J 交给客人，完成后才显示下一道。" % Items.get_item_display_name(id), ["TestServingCounter"] if _holds(id) else [_find_dish_target(id, table)])
+			_guide("只接一次单，按当前菜品上菜。J 取%s，再 J 交给客人，完成后才显示下一道。" % Items.get_item_display_name(id), ["ServingCounter"] if _holds(id) else [_find_dish_target(id, table)])
 	else:
 		_guide_boss_main()
 
@@ -621,7 +621,7 @@ func _guide_boss_main() -> void:
 	var roast: Node = main.get_node("BakeCooker")
 	var dish := Items.DISH_SANDWORM_ROYAL_HEAT_PLATE_ID
 	if _holds(dish):
-		_guide("主菜装盘了！面对客人按 J 完成宴席，剩余耐心会带来额外金币和经验。", ["TestServingCounter"])
+		_guide("主菜装盘了！面对客人按 J 完成宴席，剩余耐心会带来额外金币和经验。", ["ServingCounter"])
 	elif not assembly.stored_items.is_empty() and assembly.stored_items[0].item_id == dish:
 		_guide("J 从组合台装盘取走热盘；小沙已预存净盘，不必再跑一趟。", [assembly])
 	elif assembly.stored_items.size() == 5:
@@ -824,13 +824,13 @@ func _build_lesson_map() -> void:
 			node.visible = true
 			if name == "NightMerchant": node.always_visible = true
 			if name == "AssemblyStation": node.scale = Vector2.ONE * 0.52
-			if name == "TestServingCounter":
+			if name == "ServingCounter":
 				node.scale = Vector2(.44, .2)
 				node.slot_center_y = -220.0
 				node.marker_y = -70.0
 			# Only new props claim their home. Existing unrelated placements and
 			# contents survive chapter transitions.
-			if name != "TestServingCounter":
+			if name != "ServingCounter":
 				var homes: Dictionary = CONTINUOUS_LAYOUT.duplicate()
 				homes.merge(purchased_homes)
 				Layout.clear_spawn(Layout.footprint_rect(node, CONTINUOUS_LAYOUT[name], true), lesson_nodes + purchased_facilities, homes)
@@ -1074,7 +1074,7 @@ func is_purchase_home_clear(rect: Rect2) -> bool:
 	# Reserve future lesson homes too: a purchased fixture must be able to
 	# return to its own initial position without displacing a fixed fixture.
 	for name: String in CONTINUOUS_LAYOUT:
-		if name == "TestServingCounter": continue
+		if name == "ServingCounter": continue
 		var cells := Vector2(3, 2) if name == "AssemblyStation" else (Vector2(2, 1) if name == "PlateSink" else Vector2.ONE)
 		var size := cells * 128.0
 		if rect.intersects(Rect2(CONTINUOUS_LAYOUT[name] - size * .5, size)): return false

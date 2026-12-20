@@ -89,7 +89,7 @@ func _run() -> void:
 	# Real table acceptance: failed delivery, manual service, dessert and auto
 	# service all go through their actual production callbacks.
 	clear()
-	var counter: Node = main.get_node("TestServingCounter3")
+	var counter: Node = main.get_node("ServingCounter3")
 	counter.show()
 	counter.focused_slot_index = 0
 	order(3)
@@ -123,7 +123,7 @@ func _run() -> void:
 	check(counter.receive_conveyor_item(cargo, counter.get_conveyor_input_rect_global().get_center()) and roll_count == before + 1, "Anonymous automatic serving pays team but does not roll")
 	clear()
 	var count_before := roll_count
-	var boss_counter: Node = main.get_node("TestServingCounter")
+	var boss_counter: Node = main.get_node("ServingCounter")
 	manager.add_orders(Groups.get_boss_special_orders(&"scarab"))
 	manager.take_order_at_slot(1)
 	for course in range(3):

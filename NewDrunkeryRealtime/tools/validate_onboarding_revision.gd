@@ -89,7 +89,7 @@ func run() -> void:
 	check(not paused, "Closing pause manual returns to gameplay")
 	var manager: Node = main.get_node("OrderManager")
 	manager.set_process(false)
-	var counter: Node = main.get_node("TestServingCounter")
+	var counter: Node = main.get_node("ServingCounter")
 	flow.run_context.state = Context.LevelState.WAVE_ACTIVE
 	manager.set_orders([Groups._order("wrong-food", 1, Items.DISH_WHITE_PLATE_ID, 0)])
 	manager.take_order_at_slot(1, actor)

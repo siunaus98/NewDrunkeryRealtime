@@ -127,7 +127,7 @@ func run() -> void:
 	await tap(&"interact")
 	face(assembly)
 	await tap(&"pickup_drop")
-	var counter: Node = main.get_node("TestServingCounter")
+	var counter: Node = main.get_node("ServingCounter")
 	actor.global_position = Vector2(176, counter.global_position.y)
 	actor.aim_direction = Vector2.LEFT
 	await tap(&"pickup_drop")

@@ -45,7 +45,7 @@ func run() -> void:
 	check(manager.get_automatic_water_target() == "slot:2", "Water targets the accepted guest with lowest patience percentage")
 	var water: Node2D = load("res://Scripts/Facilities/FacilityCatalog.gd").create(&"water_dispenser")
 	main.add_child(water)
-	var counter: Node2D = main.get_node("TestServingCounter2")
+	var counter: Node2D = main.get_node("ServingCounter2")
 	water.global_position = counter.get_slot_world_position(0)
 	check(water.take_item_to_player(player), "Empty water dispenser interaction launches automatic water")
 	check(flow.magic_current == 7 and water.water_delivery_sprite != null, "Automatic delivery costs three mana and creates a visible flight")

@@ -99,7 +99,7 @@ func _run() -> void:
 	var player: Node = main.get_node("Player")
 	# Isolate dish payouts from Chi Baobao's independently tested random tip.
 	player.set_meta("selected_character_id", &"reward_test_character")
-	var counter: Node = main.get_node("TestServingCounter")
+	var counter: Node = main.get_node("ServingCounter")
 	counter.focused_slot_index = 0
 	var dessert: StringName = Items.DISH_STONEFLOWER_FROZEN_ID
 	var signature := signature_for(dessert)

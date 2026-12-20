@@ -198,7 +198,7 @@ func culture_and_economy() -> void:
 	culture.free()
 
 func counter_diagonals() -> void:
-	var counter: Node2D = main.get_node("TestServingCounter")
+	var counter: Node2D = main.get_node("ServingCounter")
 	var origin_offset: Vector2 = player.get_interaction_origin_world() - player.position
 	player.clear_held_item()
 	for turn in range(4):

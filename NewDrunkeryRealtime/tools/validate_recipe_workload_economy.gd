@@ -145,7 +145,7 @@ func validate_acquisition_and_serving() -> void:
 	flow.progression_state.xp_for_next_level = 100000
 	check(main.get_node("FixedBarrelLeftA").servings_per_fill == int(Items.BASE_BREW_YIELD) and preload("res://Scripts/Kitchen/CarryItemRules.gd").GRIND_SERVINGS == int(Items.BASE_GRIND_YIELD), "Reward model amortizes actual normal barrel and grinder yields")
 	var manager: Node = main.get_node("OrderManager")
-	var counter: Node = main.get_node("TestServingCounter")
+	var counter: Node = main.get_node("ServingCounter")
 	counter.show()
 	counter.focused_slot_index = 0
 	for dish: StringName in [Items.DISH_DILL_FOWL_POT_ID, Items.DISH_SUNRISE_BANQUET_ID]:

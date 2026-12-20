@@ -152,7 +152,7 @@ func _test_work() -> void:
 	_check(not manager.take_order_at_slot(1, player) and flow.magic_current == 0, "Already accepted customer cannot repeat the work reward.")
 	_hold(Items.PLATE_ID)
 	assembly.take_item_to_player(player)
-	var counter: Node = main.get_node("TestServingCounter")
+	var counter: Node = main.get_node("ServingCounter")
 	counter.focused_slot_index = 0
 	_check(counter.receive_item_from_player(player), "Real dish serving succeeds.")
 	_expect_work("Actual serving resets the server's work skill.")

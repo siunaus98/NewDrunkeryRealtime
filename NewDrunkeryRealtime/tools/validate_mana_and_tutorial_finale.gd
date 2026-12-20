@@ -125,7 +125,7 @@ func run() -> void:
 	for name: String in ["PrepTable", "TutorialDishTable"]:
 		player.global_position = main.get_node(name).global_position + Vector2(0, 80)
 		check(main.get_node(name).take_item_to_player(player), "Prepared course can be picked up: " + name)
-		var counter: Node = main.get_node("TestServingCounter")
+		var counter: Node = main.get_node("ServingCounter")
 		player.global_position = counter.global_position + Vector2(112, 0)
 		counter.focused_slot_index = 0
 		check(counter.receive_item_from_player(player), "Boss guest accepts current course: " + name)
@@ -149,7 +149,7 @@ func run() -> void:
 	tutorial._update_objectives()
 	await capture("boss_main_ready")
 	check(assembly.take_item_to_player(player), "Prestored plate lets player take finished main dish")
-	var counter: Node = main.get_node("TestServingCounter")
+	var counter: Node = main.get_node("ServingCounter")
 	player.global_position = counter.global_position + Vector2(112, 0)
 	counter.focused_slot_index = 0
 	check(counter.receive_item_from_player(player), "Boss guest accepts final main dish")
