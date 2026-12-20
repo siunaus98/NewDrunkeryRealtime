@@ -38,7 +38,14 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\NewDrunkeryRealtime\to
 
 GitHub 推送前仍需人工确认 `git status`、提交源码和 EXE/PCK 来自同一次导出。GitHub `Code → Download ZIP` 的远程内容检查和上传属于发布动作，本脚本不自动执行。
 
-本次阶段C验证结果：版本`0.1.0-playtest.2`，提交`f5eacac`，22/22回归通过，导出、独立启动和大小检查通过。输出清单位于`_artifact_work/release-stage-c/`。
+本次阶段C验证结果：版本`0.1.0-playtest.2`，提交`b17a2d9`，22/22回归通过，导出、独立启动和大小检查通过。输出清单位于`_artifact_work/release-stage-c-final/`。
+
+最终根目录文件哈希：
+
+```text
+DA288DF88AC2DA8894C964C4D73BF5F716969FE97B239F43BAFEA34599D31341  NewDrunkeryRealtime.exe
+CDDD91571AC338B03414F13E18D55F2FA3F3F6687FCCE6D25D5AF1D654551A80  NewDrunkeryRealtime.pck
+```
 
 ## 已知边界
 
