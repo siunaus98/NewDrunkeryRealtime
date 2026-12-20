@@ -91,6 +91,7 @@ Scripts/Input/InputBindings.gd	runtime	Input	Node	-	-	-
 Scripts/Kitchen/AssemblyStation.gd	runtime	Kitchen	StaticBody2D	-	-	-
 Scripts/Kitchen/CabinetRevealController.gd	runtime	Kitchen	Node	-	-	-
 Scripts/Kitchen/CarryItemRules.gd	runtime	Kitchen	RefCounted	-	-	-
+Scripts/Kitchen/CookerItemView.gd	runtime	Kitchen	RefCounted	-	-	-
 Scripts/Kitchen/CookerProcessRules.gd	runtime	Kitchen	RefCounted	-	-	-
 Scripts/Kitchen/CookerProgressView.gd	runtime	Kitchen	RefCounted	-	-	-
 Scripts/Kitchen/CookerWorkArt.gd	runtime	Kitchen	Node2D	-	-	-
@@ -114,6 +115,8 @@ Scripts/Orders/CustomerArrivalTraffic.gd	runtime	Orders	RefCounted	-	-	-
 Scripts/Orders/DailyPopularDishes.gd	runtime	Orders	RefCounted	-	-	-
 Scripts/Orders/OrderGroupDefs.gd	runtime	Orders	RefCounted	OrderGroupDefs	-	-
 Scripts/Orders/OrderManager.gd	runtime	Orders	Node	-	-	-
+Scripts/Orders/OrderSnapshot.gd	runtime	Orders	RefCounted	-	-	-
+Scripts/Orders/ServiceDayOrders.gd	runtime	Orders	RefCounted	-	-	-
 Scripts/Orders/ServingCounter.gd	runtime	Orders	StaticBody2D	-	-	-
 Scripts/Orders/ServingCounterMarkerLayer.gd	runtime	Orders	Node2D	-	-	-
 Scripts/Player/AimIndicator.gd	runtime	Player	Node2D	-	-	-
@@ -211,6 +214,7 @@ Scripts/UI/NightEventIndicators.gd	runtime	UI	CanvasLayer	-	-	-
 Scripts/UI/NightPlanningController.gd	runtime	UI	Node	-	-	-
 Scripts/UI/OrderGroupSelectController.gd	runtime	UI	Node	-	-	-
 Scripts/UI/OrderHud.gd	runtime	UI	CanvasLayer	-	-	-
+Scripts/UI/OrderPromptState.gd	runtime	UI	RefCounted	-	-	-
 Scripts/UI/PauseMenuController.gd	runtime	UI	CanvasLayer	-	-	-
 Scripts/UI/PopularDishesStrip.gd	runtime	UI	PanelContainer	-	-	-
 Scripts/UI/ProcFeedback.gd	runtime	UI	CanvasLayer	-	-	-
@@ -398,6 +402,7 @@ tools/validate_recipe_catalog_revision.gd	tool	tool	SceneTree	-	specialist	-
 tools/validate_recipe_region_assembly.gd	tool	tool	SceneTree	-	specialist	-
 tools/validate_recipe_workload_economy.gd	tool	tool	SceneTree	-	specialist	-
 tools/validate_region_enemy_health.gd	tool	tool	"""res://tools/validate_conveyor_serving.gd"""	-	specialist	-
+tools/validate_responsibility_boundaries.gd	tool	tool	SceneTree	-	maintained	architecture
 tools/validate_run_display.gd	tool	tool	SceneTree	-	specialist	-
 tools/validate_run_hud_sync.gd	tool	tool	SceneTree	-	specialist	-
 tools/validate_run_hud_updates.gd	tool	tool	SceneTree	-	specialist	-

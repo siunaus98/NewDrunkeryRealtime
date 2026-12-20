@@ -2,7 +2,7 @@
 
 沙漠题材的实时料理经营与战斗肉鸽游戏，融合食材采集、厨房生产、客人服务和局内成长。合作玩法是设计方向；当前可玩 Demo 主要围绕单人流程、设施交互和经营节奏进行测试。
 
-当前项目使用 **Godot 4.8 Stable（Steam）**，默认采用 **Forward+** 渲染。当前试玩版本为 **0.1.0-playtest.2**，说明更新于 **2026-12-20**。
+当前项目使用 **Godot 4.8 Stable（Steam）**，默认采用 **Forward+** 渲染。当前试玩版本为 **0.1.0-playtest.3**，说明更新于 **2026-12-20**。
 
 ## 下载游玩（无需Godot）
 
@@ -93,7 +93,7 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 
 项目在 `tools/` 中提供独立的 Godot 验证脚本。在仓库根目录运行，例如：
 
-Windows统一回归入口（维护中的22项套件，日志与JSON报告写入工程的`_artifact_work/regressions/`）：
+Windows统一回归入口（维护中的23项套件，日志与JSON报告写入工程的`_artifact_work/regressions/`）：
 
 ```powershell
 & .\NewDrunkeryRealtime\tools\run_regressions.ps1 -Godot 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe'

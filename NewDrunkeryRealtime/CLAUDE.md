@@ -12,6 +12,7 @@
 - `RunProgressionState` 保存跨天金币、经验、菜单、祝福与事件；`LevelContext` 保存单日运行状态。关卡流程由 `LevelFlowController` 及其协作控制器负责。
 - 设施从 `FacilityCatalog` 或正式场景创建；新增投料接口遵循 [设施自动投料接口](Docs/设施自动投料接口.md)。
 - 菜品与食材数据由 `ItemDefinitions.gd` 管理；正式设施为`CookingStation`、`PrepTable`、`ServingCounter`，已完成阶段B命名迁移。主场景切台节点为`CuttingStation`，上菜台为`ServingCounter`及2～5，相关路径通过`LevelRefs`获取。旧文档里的Test前缀是历史名称。
+- 阶段D：`OrderManager`持有权威订单，`OrderSnapshot`构建深拷贝，`OrderPromptState`只持有UI副本；`ServiceDayOrders`构建每日订单配置，流程控制器负责阶段和地图机制调用；`CookerItemView`只绘制物品，不修改加工状态或产量。
 
 ## 修改约定
 

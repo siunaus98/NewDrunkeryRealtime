@@ -42,6 +42,6 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 
 教学回归使用 `validate_tutorial_all_lessons_input.gd` 和 `validate_tutorial_continuity.gd`；旧的 `validate_tutorial.gd` 已清理。详细范围见 [清理记录](Docs/临时试玩入口与旧测试清理_2026-12-18.md)。
 
-当前程序版本为 `0.1.0-playtest.2`，主菜单会显示版本号。交付前可运行 `tools/build_release.ps1`，它会执行回归、导出、独立启动和哈希检查。
+当前程序版本为 `0.1.0-playtest.3`，主菜单会显示版本号。交付前可运行 `tools/build_release.ps1`，它会执行23项回归、导出、独立启动和哈希检查。
 
 更新于 2026-12-20。

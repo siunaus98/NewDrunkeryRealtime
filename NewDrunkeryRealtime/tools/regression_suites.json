@@ -20,5 +20,6 @@
   {"suite": "validate_service_difficulty_revision", "category": "orders"},
   {"suite": "validate_conveyor_auto_feed", "category": "kitchen"},
   {"suite": "validate_facility_item_inputs", "category": "kitchen"},
-  {"suite": "validate_dish_presentation", "category": "resources"}
+  {"suite": "validate_dish_presentation", "category": "resources"},
+  {"suite": "validate_responsibility_boundaries", "category": "architecture"}
 ]
