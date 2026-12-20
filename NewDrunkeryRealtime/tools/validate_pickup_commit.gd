@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 var failures: int = 0
 
 # Deliberately separates eligibility from acceptance to detect callers bypassing policy.

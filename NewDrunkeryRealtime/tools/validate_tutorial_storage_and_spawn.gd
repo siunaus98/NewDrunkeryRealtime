@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Safety = preload("res://Scripts/Tutorial/TutorialSpawnSafety.gd")
 var main: Node
 var actor: Node

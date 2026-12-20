@@ -1,7 +1,7 @@
 extends SceneTree
 
 const Cue = preload("res://Scripts/Audio/AudioCue.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Context = preload("res://Scripts/Core/LevelContext.gd")
 var failures: Array[String] = []
 var heard: Array[StringName] = []

@@ -3,7 +3,7 @@ extends RefCounted
 ## Single, player-facing source map for ingredient planning.
 ## Keep this table small and data-only so signs, cabinet hints and the codex
 ## can all use the same wording without duplicating source rules.
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 
 const REGION_ORDER: Array[StringName] = [&"near", &"left", &"right", &"top"]
 const REGION_LABELS := {
@@ -20,27 +20,27 @@ const REGION_DISPLAY_NAMES := {
 }
 
 const FORAGE_ITEMS := {
-	&"near": [TestItemDefs.VEG_LEAF_ID, TestItemDefs.RICE_ID, TestItemDefs.EGG_ID],
-	&"left": [TestItemDefs.CABBAGE_ID, TestItemDefs.TOFU_ID, TestItemDefs.MUSHROOM_ID],
-	&"right": [TestItemDefs.VEG_ROOT_ID, TestItemDefs.SUN_SEED_ID],
+	&"near": [ItemDefinitions.VEG_LEAF_ID, ItemDefinitions.RICE_ID, ItemDefinitions.EGG_ID],
+	&"left": [ItemDefinitions.CABBAGE_ID, ItemDefinitions.TOFU_ID, ItemDefinitions.MUSHROOM_ID],
+	&"right": [ItemDefinitions.VEG_ROOT_ID, ItemDefinitions.SUN_SEED_ID],
 	&"top": []
 }
 
 const ENEMY_DROPS := {
 	&"near": {
-		&"chaser": TestItemDefs.MEAT_WHITE_ID,
-		&"sprinter": TestItemDefs.SHRIMP_ID
+		&"chaser": ItemDefinitions.MEAT_WHITE_ID,
+		&"sprinter": ItemDefinitions.SHRIMP_ID
 	},
 	&"left": {
-		&"ranged": TestItemDefs.VEG_LEAF_ID,
-		&"sniper": TestItemDefs.MUSHROOM_ID,
-		&"orbiter": TestItemDefs.TOFU_ID
+		&"ranged": ItemDefinitions.VEG_LEAF_ID,
+		&"sniper": ItemDefinitions.MUSHROOM_ID,
+		&"orbiter": ItemDefinitions.TOFU_ID
 	},
 	&"right": {
-		&"slammer": TestItemDefs.MEAT_RED_ID,
-		&"bruiser": TestItemDefs.CAMEL_MEAT_ID,
-		&"bullet_fan": TestItemDefs.SUN_SEED_ID,
-		&"splitter": TestItemDefs.VEG_ROOT_ID
+		&"slammer": ItemDefinitions.MEAT_RED_ID,
+		&"bruiser": ItemDefinitions.CAMEL_MEAT_ID,
+		&"bullet_fan": ItemDefinitions.SUN_SEED_ID,
+		&"splitter": ItemDefinitions.VEG_ROOT_ID
 	},
 	&"top": {}
 }
@@ -61,12 +61,12 @@ static func get_ingredient_stage(item_id: StringName) -> int:
 
 static func get_dish_stage(dish_id: StringName) -> int:
 	var stage := 1
-	for entry: Dictionary in TestItemDefs.get_display_recipe_for_dish(dish_id):
+	for entry: Dictionary in ItemDefinitions.get_display_recipe_for_dish(dish_id):
 		var item_id := StringName(entry.get("item_id", &""))
-		if TestItemDefs.is_ingredient(item_id):
+		if ItemDefinitions.is_ingredient(item_id):
 			stage = maxi(stage, get_ingredient_stage(item_id))
-		elif TestItemDefs.is_barrel_drink(item_id):
-			stage = maxi(stage, get_ingredient_stage(TestItemDefs.get_barrel_input_item_id(item_id)))
+		elif ItemDefinitions.is_barrel_drink(item_id):
+			stage = maxi(stage, get_ingredient_stage(ItemDefinitions.get_barrel_input_item_id(item_id)))
 	return stage
 
 static func is_menu_recipe_available(dish_id: StringName, day_index: int) -> bool:
@@ -142,7 +142,7 @@ static func format_item_list(item_ids: Array[StringName]) -> String:
 		return "暂无"
 	var names: Array[String] = []
 	for item_id in item_ids:
-		var name := TestItemDefs.get_item_display_name(item_id)
+		var name := ItemDefinitions.get_item_display_name(item_id)
 		if name not in names:
 			names.append(name)
 	return "、".join(names)

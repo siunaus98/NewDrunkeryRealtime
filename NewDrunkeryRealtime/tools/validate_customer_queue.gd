@@ -2,7 +2,7 @@ extends SceneTree
 
 const Traffic = preload("res://Scripts/Orders/CustomerArrivalTraffic.gd")
 const Schedule = preload("res://Scripts/Orders/CustomerArrivalSchedule.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Groups = preload("res://Scripts/Orders/OrderGroupDefs.gd")
 const Context = preload("res://Scripts/Core/LevelContext.gd")
 var failures: Array[String] = []

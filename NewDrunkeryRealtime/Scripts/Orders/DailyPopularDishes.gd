@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 static func preview(menu: Array, day: int, run_seed: int) -> Array[StringName]:
 	var candidates: Array[StringName] = []
 	for value in menu:

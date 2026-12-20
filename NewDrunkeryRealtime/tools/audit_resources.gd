@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Verify the checked-in resource set, including catalogs loaded by formatted paths.
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Catalog = preload("res://Scripts/Facilities/FacilityCatalog.gd")
 var failures: Array[String] = []
 var checks := 0

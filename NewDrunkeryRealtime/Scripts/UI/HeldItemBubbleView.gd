@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## Held contents are presented at a readable size, independent of sprite scale.
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Carry = preload("res://Scripts/Kitchen/CarryItemRules.gd")
 const SLOT_WIDTH: float = 52.0
 var panel: Panel

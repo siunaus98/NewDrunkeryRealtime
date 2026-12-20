@@ -3,7 +3,7 @@ extends Node
 signal stock_changed(item_id: StringName, new_amount: int)
 signal inventory_changed()
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const DEFAULT_TEST_STOCK: int = 4
 const STOCK_KIND_FRESH: StringName = &"fresh"
 const STOCK_KIND_FROZEN: StringName = &"frozen"
@@ -19,7 +19,7 @@ func clear_all() -> void:
 	stock_reservations.clear()
 	fresh_stock.clear()
 	frozen_stock.clear()
-	for item_id in TestItemDefs.get_all_ingredient_ids():
+	for item_id in ItemDefinitions.get_all_ingredient_ids():
 		fresh_stock[item_id] = 0
 		frozen_stock[item_id] = 0
 	inventory_changed.emit()
@@ -38,14 +38,14 @@ func fill_test_stock(amount_per_item: int = DEFAULT_TEST_STOCK) -> void:
 	clear_all()
 	var clamped_amount: int = max(amount_per_item, 0)
 	for item_id in fresh_stock.keys():
-		if TestItemDefs.is_boss_ingredient(item_id):
+		if ItemDefinitions.is_boss_ingredient(item_id):
 			continue
 		fresh_stock[item_id] = clamped_amount
 		_emit_item_stock_changed(item_id)
 	inventory_changed.emit()
 
 func add_stock(item_id: StringName, amount: int = 1, stock_kind: StringName = STOCK_KIND_FRESH) -> void:
-	if amount <= 0 or not TestItemDefs.is_supported_item(item_id):
+	if amount <= 0 or not ItemDefinitions.is_supported_item(item_id):
 		return
 	var target_stock: Dictionary = _get_stock_dictionary(stock_kind)
 	target_stock[item_id] = _get_stock_from_dictionary(target_stock, item_id) + amount

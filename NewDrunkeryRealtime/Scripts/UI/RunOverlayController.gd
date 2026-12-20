@@ -3,7 +3,7 @@ extends Node
 const ShopSectionList = preload("res://Scripts/UI/ShopSectionList.gd")
 
 const RunProgressionState = preload("res://Scripts/Core/RunProgressionState.gd")
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const LevelContext = preload("res://Scripts/Core/LevelContext.gd")
 const DailySettlementPanel = preload("res://Scripts/UI/DailySettlementPanel.gd")
 
@@ -496,6 +496,6 @@ func _stringify_id_list(values: Variant) -> Array[String]:
 	if values is Array:
 		for value in values:
 			var item_id: StringName = StringName(value)
-			result.append(TestItemDefs.get_item_display_name(item_id))
+			result.append(ItemDefinitions.get_item_display_name(item_id))
 	return result
 

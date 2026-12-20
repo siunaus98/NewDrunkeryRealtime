@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Query = preload("res://Scripts/Core/MenuRequirementsQuery.gd")
 var failures: int = 0
 

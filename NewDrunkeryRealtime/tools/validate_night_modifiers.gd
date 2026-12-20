@@ -116,7 +116,7 @@ func run() -> void:
 	check(flow.player.combat_controller.get_current_attack_damage() == attack_before * 2, "Actual attacks use current run modifiers")
 	check(is_equal_approx(flow.player.get_current_move_speed(), move_before * 2), "Actual movement uses current run modifiers")
 	runtime_modifiers.restore(runtime_snapshot)
-	var normal := preload("res://Scripts/Orders/OrderGroupDefs.gd")._order("modifier-test", 1, preload("res://Scripts/Kitchen/TestItemDefs.gd").DISH_RED_ROLL_ID, 0)
+	var normal := preload("res://Scripts/Orders/OrderGroupDefs.gd")._order("modifier-test", 1, preload("res://Scripts/Kitchen/ItemDefinitions.gd").DISH_RED_ROLL_ID, 0)
 	flow.order_manager.add_orders([normal])
 	var expected: float = float(normal.patience_duration) * flow.get_run_modifier_multiplier(&"patience")
 	check(is_equal_approx(float(flow.order_manager.customers["slot:1"].patience_duration), expected), "Actual normal customers receive the patience modifier")

@@ -1,7 +1,7 @@
 class_name CodexCatalog
 extends RefCounted
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const IngredientSourceDefs = preload("res://Scripts/Core/IngredientSourceDefs.gd")
 const FacilityCatalog = preload("res://Scripts/Facilities/FacilityCatalog.gd")
 
@@ -56,17 +56,17 @@ static func _append_facility_entry(entries: Array[Dictionary], seen: Dictionary,
 
 static func get_ingredient_entries() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
-	for item_id in TestItemDefs.get_all_ingredient_ids():
+	for item_id in ItemDefinitions.get_all_ingredient_ids():
 		var meta := _get_ingredient_meta(item_id)
 		entries.append({
 			"id": item_id,
-			"name": TestItemDefs.get_item_display_name(item_id),
+			"name": ItemDefinitions.get_item_display_name(item_id),
 			"body": "类型：%s\n主要来源：%s\n说明：%s" % [
 				meta.get("kind", "食材"),
 				IngredientSourceDefs.format_source_hint(item_id) if not IngredientSourceDefs.get_sources_for_item(item_id).is_empty() else "击败对应 BOSS",
-				TestItemDefs.get_item_description(item_id)
+				ItemDefinitions.get_item_description(item_id)
 			],
-			"texture": TestItemDefs.get_item_texture(item_id)
+			"texture": ItemDefinitions.get_item_texture(item_id)
 		})
 	return entries
 
@@ -92,9 +92,9 @@ static func get_battle_zone_entries() -> Array[Dictionary]:
 
 static func get_dish_entries(category: StringName = &"") -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
-	for dish_id in TestItemDefs.get_all_dish_ids():
-		var dish_category := TestItemDefs.get_item_category(dish_id)
-		var is_boss := TestItemDefs.is_boss_dish(dish_id)
+	for dish_id in ItemDefinitions.get_all_dish_ids():
+		var dish_category := ItemDefinitions.get_item_category(dish_id)
+		var is_boss := ItemDefinitions.is_boss_dish(dish_id)
 		if category == &"boss":
 			if not is_boss:
 				continue
@@ -104,12 +104,12 @@ static func get_dish_entries(category: StringName = &"") -> Array[Dictionary]:
 			continue
 		entries.append(_build_dish_entry(dish_id))
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var boss_a := TestItemDefs.is_boss_dish(a.id)
-		var boss_b := TestItemDefs.is_boss_dish(b.id)
+		var boss_a := ItemDefinitions.is_boss_dish(a.id)
+		var boss_b := ItemDefinitions.is_boss_dish(b.id)
 		if boss_a != boss_b:
 			return not boss_a
-		var stage_a := TestItemDefs.get_dish_difficulty(a.id)
-		var stage_b := TestItemDefs.get_dish_difficulty(b.id)
+		var stage_a := ItemDefinitions.get_dish_difficulty(a.id)
+		var stage_b := ItemDefinitions.get_dish_difficulty(b.id)
 		if stage_a != stage_b:
 			return stage_a < stage_b
 		var source_a := IngredientSourceDefs.get_dish_stage(a.id)
@@ -125,27 +125,27 @@ static func _build_dish_entry(dish_id: StringName) -> Dictionary:
 
 	return {
 		"id": dish_id,
-		"name": TestItemDefs.get_item_display_name(dish_id),
-		"category": TestItemDefs.get_item_category(dish_id),
-		"base_gold": TestItemDefs.get_dish_gold_reward(dish_id),
-		"base_xp": TestItemDefs.get_dish_xp_reward(dish_id),
+		"name": ItemDefinitions.get_item_display_name(dish_id),
+		"category": ItemDefinitions.get_item_category(dish_id),
+		"base_gold": ItemDefinitions.get_dish_gold_reward(dish_id),
+		"base_xp": ItemDefinitions.get_dish_xp_reward(dish_id),
 		"body": "等级：%s\n原料阶段：%s\n备菜：%s\n配方：%s\n说明：%s" % [
 			tier,
 			IngredientSourceDefs.get_dish_source_text(dish_id),
-			TestItemDefs.get_dish_preparation_text(dish_id),
+			ItemDefinitions.get_dish_preparation_text(dish_id),
 			_format_recipe(dish_id),
-			TestItemDefs.get_item_description(dish_id)
+			ItemDefinitions.get_item_description(dish_id)
 		],
-		"texture": TestItemDefs.get_item_texture(dish_id),
+		"texture": ItemDefinitions.get_item_texture(dish_id),
 		"process_states": _get_dish_process_states(dish_id)
 	}
 
 static func _get_tier(dish_id: StringName) -> String:
-	if TestItemDefs.is_boss_dish(dish_id):
+	if ItemDefinitions.is_boss_dish(dish_id):
 		return "BOSS"
-	if TestItemDefs.is_barrel_drink(dish_id):
+	if ItemDefinitions.is_barrel_drink(dish_id):
 		return "初级"
-	match TestItemDefs.get_dish_difficulty(dish_id):
+	match ItemDefinitions.get_dish_difficulty(dish_id):
 		1:
 			return "初级"
 		2:
@@ -154,35 +154,35 @@ static func _get_tier(dish_id: StringName) -> String:
 			return "高级"
 
 static func _get_ingredient_meta(item_id: StringName) -> Dictionary:
-	return {"kind": "肉类" if item_id in [TestItemDefs.MEAT_RED_ID, TestItemDefs.MEAT_WHITE_ID, TestItemDefs.SHRIMP_ID, TestItemDefs.CAMEL_MEAT_ID] or TestItemDefs.is_boss_ingredient(item_id) else "植物食材"}
+	return {"kind": "肉类" if item_id in [ItemDefinitions.MEAT_RED_ID, ItemDefinitions.MEAT_WHITE_ID, ItemDefinitions.SHRIMP_ID, ItemDefinitions.CAMEL_MEAT_ID] or ItemDefinitions.is_boss_ingredient(item_id) else "植物食材"}
 
 static func _format_recipe(dish_id: StringName) -> String:
-	if TestItemDefs.is_barrel_drink(dish_id):
-		var input_id := TestItemDefs.get_barrel_input_item_id(dish_id)
-		return "%s（酿）*1" % TestItemDefs.get_item_display_name(input_id)
+	if ItemDefinitions.is_barrel_drink(dish_id):
+		var input_id := ItemDefinitions.get_barrel_input_item_id(dish_id)
+		return "%s（酿）*1" % ItemDefinitions.get_item_display_name(input_id)
 
 	var parts: Array[String] = []
-	for entry in TestItemDefs.get_recipe_for_dish(dish_id):
+	for entry in ItemDefinitions.get_recipe_for_dish(dish_id):
 		if not (entry is Dictionary):
 			continue
 		var item_id := StringName(entry.get("item_id", &""))
 		var count := int(entry.get("count", 1))
 		parts.append("%s（%s）*%d" % [
-			TestItemDefs.get_item_display_name(item_id),
+			ItemDefinitions.get_item_display_name(item_id),
 			_format_entry_process(entry),
 			count
 		])
 	return " + ".join(parts)
 
 static func _format_entry_process(entry: Dictionary) -> String:
-	return TestItemDefs.get_recipe_entry_process_text(entry)
+	return ItemDefinitions.get_recipe_entry_process_text(entry)
 
 static func _get_dish_process_states(dish_id: StringName) -> Array[StringName]:
 	var result: Array[StringName] = []
-	for entry in TestItemDefs.get_recipe_for_dish(dish_id):
+	for entry in ItemDefinitions.get_recipe_for_dish(dish_id):
 		if not (entry is Dictionary):
 			continue
-		for process_state in TestItemDefs.get_recipe_entry_process_states(entry):
-			if TestItemDefs.get_process_icon_texture(process_state) != null and process_state not in result:
+		for process_state in ItemDefinitions.get_recipe_entry_process_states(entry):
+			if ItemDefinitions.get_process_icon_texture(process_state) != null and process_state not in result:
 				result.append(process_state)
 	return result

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const RECOVERY_MULTIPLIER := 0.10
 
 static func build(source: Array, final_boss: bool, available_tables: int) -> Array[Dictionary]:

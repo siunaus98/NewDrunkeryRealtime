@@ -1,7 +1,7 @@
 extends SceneTree
 
 const Defs = preload("res://Scripts/Core/MapMechanismDefs.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Scarab = preload("res://Scripts/Enemies/ScarabEnemy.gd")
 const Sand = preload("res://Scripts/Hazards/QuicksandHazard.gd")
 const Tail = preload("res://Scripts/Enemies/SandwormTailStrike.gd")

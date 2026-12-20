@@ -1,7 +1,7 @@
 extends SceneTree
 
 const ForagePoint = preload("res://Scripts/Forage/ForagePoint.gd")
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const FORAGE_POINT_SCENE = preload("res://Scenes/Forage/forage_point.tscn")
 
 func _init() -> void:
@@ -27,7 +27,7 @@ func _init() -> void:
 	var option_player := Node2D.new()
 	point.add_child(option_player)
 	point.set("active_player", option_player)
-	point.set("forage_item_ids", [TestItemDefs.RICE_ID])
+	point.set("forage_item_ids", [ItemDefinitions.RICE_ID])
 	point._build_options()
 	if point.get("option_root").get_child_count() < 2:
 		failures.append("采集选项应包含标题和卡片内容")

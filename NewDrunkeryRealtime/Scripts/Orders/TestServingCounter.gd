@@ -3,7 +3,7 @@ extends StaticBody2D
 
 const CarryItemRules = preload("res://Scripts/Kitchen/CarryItemRules.gd")
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
 
 const SCREEN_EDGE_PROMPT_GROUP := "serving_counter_screen_edge_prompts"
@@ -210,7 +210,7 @@ func _can_receive_at_slot(other_player: Node, local_slot: int) -> bool:
 	if held_item_id == &"ice_water":
 		var manager: Node = _get_order_manager()
 		return manager != null and local_slot >= 0 and manager.can_offer_water(_get_global_slot_number(local_slot))
-	if not TestItemDefs.is_dish(held_item_id):
+	if not ItemDefinitions.is_dish(held_item_id):
 		return false
 	var order_manager: Node = _get_order_manager()
 	if order_manager == null or (order_manager.has_method("has_active_order") and not order_manager.has_active_order()):
@@ -219,7 +219,7 @@ func _can_receive_at_slot(other_player: Node, local_slot: int) -> bool:
 		return false
 	if not other_player.has_method("get_held_item_recipe_signature"):
 		return false
-	if TestItemDefs.is_dessert(held_item_id):
+	if ItemDefinitions.is_dessert(held_item_id):
 		return order_manager.can_offer_dessert(_get_global_slot_number(local_slot), held_item_id, other_player.get_held_item_recipe_signature())
 	return not _get_delivery_order(other_player, local_slot).is_empty()
 
@@ -253,7 +253,7 @@ func receive_conveyor_item(carrier: Node2D, input_point: Vector2) -> bool:
 
 func can_take_item(actor: Node) -> bool:
 	var manager := _get_order_manager()
-	return is_instance_valid(actor) and actor.has_method("can_pick_up_item") and focused_slot_index >= 0 and manager != null and manager.get_table_dirty_plates(_get_global_slot_number(focused_slot_index)) > 0 and actor.can_pick_up_item(TestItemDefs.DIRTY_PLATE_ID)
+	return is_instance_valid(actor) and actor.has_method("can_pick_up_item") and focused_slot_index >= 0 and manager != null and manager.get_table_dirty_plates(_get_global_slot_number(focused_slot_index)) > 0 and actor.can_pick_up_item(ItemDefinitions.DIRTY_PLATE_ID)
 
 func take_item_to_player(actor: Node) -> bool:
 	return can_take_item(actor) and _get_order_manager().collect_table_dirty_plates(_get_global_slot_number(focused_slot_index), actor)
@@ -285,14 +285,14 @@ func _deliver_item(other_player: Node, local_slot: int, automated: bool) -> bool
 			return true
 		return false
 	var delivery_order: Dictionary = _get_delivery_order(other_player, local_slot)
-	if delivery_order.is_empty() and not TestItemDefs.is_dessert(other_player.get_held_item_id()):
+	if delivery_order.is_empty() and not ItemDefinitions.is_dessert(other_player.get_held_item_id()):
 		return false
 	var delivery_payload: Dictionary = CarryItemRules.payload_from(other_player)
 	delivery_payload["reward_world_position"] = other_player.global_position + Vector2(0, -48)
 	delivery_payload["quality_mismatch"] = bool(delivery_order.get("quality_mismatch", false))
 	delivery_payload["automated_delivery"] = automated
 	var returns_plate: bool = bool(CarryItemRules.payload_from(other_player).get("uses_plate", false))
-	var dessert := TestItemDefs.is_dessert(other_player.get_held_item_id())
+	var dessert := ItemDefinitions.is_dessert(other_player.get_held_item_id())
 	var order_manager: Node = _get_order_manager()
 	var serving_actor: Node = other_player
 	if not automated:
@@ -316,7 +316,7 @@ func _deliver_item(other_player: Node, local_slot: int, automated: bool) -> bool
 	if other_player.has_method("clear_held_item"):
 		other_player.clear_held_item()
 	if returns_plate and not automated:
-		other_player.pick_up_item(TestItemDefs.DIRTY_PLATE_ID, TestItemDefs.get_item_texture(TestItemDefs.DIRTY_PLATE_ID))
+		other_player.pick_up_item(ItemDefinitions.DIRTY_PLATE_ID, ItemDefinitions.get_item_texture(ItemDefinitions.DIRTY_PLATE_ID))
 
 	if order_manager != null and order_manager.has_method("complete_current_order"):
 		preload("res://Scripts/Player/PlayerWorkEvents.gd").completed(serving_actor, &"serve")
@@ -486,7 +486,7 @@ func _refresh_dirty_plates() -> void:
 		stack.global_transform = Transform2D(0.0, to_global(_get_slot_center_local(slot)))
 		for index: int in range(mini(amount, 3)):
 			var icon := Sprite2D.new()
-			icon.texture = TestItemDefs.get_item_texture(TestItemDefs.DIRTY_PLATE_ID)
+			icon.texture = ItemDefinitions.get_item_texture(ItemDefinitions.DIRTY_PLATE_ID)
 			icon.scale = Vector2.ONE * 0.48
 			icon.position.y = -index * 7.0
 			stack.add_child(icon)

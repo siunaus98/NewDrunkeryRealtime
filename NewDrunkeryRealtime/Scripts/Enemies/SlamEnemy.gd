@@ -2,7 +2,7 @@ extends CharacterBody2D
 
 const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const LINGERING_HAZARD_SCENE := preload("res://Scenes/Enemies/lingering_hazard.tscn")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
 const ZoneInteractionQuery = preload("res://Scripts/Core/ZoneInteractionQuery.gd")
@@ -21,7 +21,7 @@ enum AttackState {
 @export var movement_bounds: Rect2 = Rect2(Vector2.ZERO, Vector2(1792, 1152))
 @export var edge_padding: Vector2 = Vector2(36, 36)
 @export_range(0.0, 0.45, 0.01) var idle_edge_band_ratio: float = 0.0
-@export var drop_item_id: StringName = TestItemDefs.MEAT_RED_ID
+@export var drop_item_id: StringName = ItemDefinitions.MEAT_RED_ID
 @export var drop_count_min: int = 1
 @export var drop_count_max: int = 2
 @export var detection_distance: float = 260.0

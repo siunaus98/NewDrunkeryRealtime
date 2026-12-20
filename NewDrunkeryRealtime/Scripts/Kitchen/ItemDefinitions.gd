@@ -1,4 +1,4 @@
-class_name TestItemDefs
+class_name ItemDefinitions
 extends RefCounted
 
 const MEAT_RED_ID: StringName = &"meat_red"

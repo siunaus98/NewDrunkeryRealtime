@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const CATEGORIES: Array[StringName] = [&"drink", &"small_plate", &"main_dish", &"dessert"]
 const CAPACITIES := {&"drink": 3, &"small_plate": 2, &"main_dish": 2, &"dessert": 1}
 const NAMES := {&"drink": "酒水", &"small_plate": "小菜", &"main_dish": "主菜", &"dessert": "甜品"}

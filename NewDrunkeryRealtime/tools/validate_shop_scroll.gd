@@ -156,7 +156,7 @@ func _run() -> void:
 	await settle_layout()
 	check(selection_visible(), "Category switch and first navigation show the new selection")
 	# The actual shop retains earlier stock as later regions join the menu.
-	var items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+	var items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 	var previous_ids: Array[StringName] = []
 	for day in range(7):
 		flow.progression_state.day_index = day

@@ -1,7 +1,7 @@
 extends SceneTree
 
 const CodexController = preload("res://Scripts/UI/CodexController.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 
 func _init() -> void:
 	var controller := CodexController.new()

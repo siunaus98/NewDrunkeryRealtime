@@ -2,7 +2,7 @@ extends SceneTree
 
 const Focus = preload("res://Scripts/Player/InteractionFocusQuery.gd")
 const Geometry = preload("res://Scripts/Facilities/FacilityGeometry.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Context = preload("res://Scripts/Core/LevelContext.gd")
 var failures: Array[String] = []
 var checks := 0

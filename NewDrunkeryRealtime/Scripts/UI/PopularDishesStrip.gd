@@ -1,6 +1,6 @@
 extends PanelContainer
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Recipe = preload("res://Scripts/UI/RecipePresentation.gd")
 const Style = preload("res://Scripts/UI/AtelierStyle.gd")
 const HOLD_SECONDS := 2.0

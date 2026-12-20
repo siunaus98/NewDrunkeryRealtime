@@ -3,7 +3,7 @@ extends SceneTree
 const Layout = preload("res://Scripts/Tutorial/TutorialFacilityLayout.gd")
 const Geometry = preload("res://Scripts/Facilities/FacilityGeometry.gd")
 const Focus = preload("res://Scripts/Player/InteractionFocusQuery.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 var main: Node
 var tutorial: Node
 var actor: Node2D

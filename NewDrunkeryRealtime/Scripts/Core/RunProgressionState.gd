@@ -1,7 +1,7 @@
 class_name RunProgressionState
 extends RefCounted
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const IngredientSourceDefs = preload("res://Scripts/Core/IngredientSourceDefs.gd")
 const AttributeForgeDefs = preload("res://Scripts/Progression/AttributeForgeDefs.gd")
 const MapMechanismDefs = preload("res://Scripts/Core/MapMechanismDefs.gd")
@@ -23,16 +23,16 @@ const NON_DRINK_MENU_CAPS := {
 }
 
 const MEDIUM_DRINK_IDS: Array[StringName] = [
-	TestItemDefs.DRINK_QINGMEI_LIGHT_FERMENT_ID,
-	TestItemDefs.DRINK_DOUBLE_FERMENT_ID,
-	TestItemDefs.DRINK_STONEFLOWER_HONEY_ID,
-	TestItemDefs.DRINK_SUNWHEEL_INFUSION_ID
+	ItemDefinitions.DRINK_QINGMEI_LIGHT_FERMENT_ID,
+	ItemDefinitions.DRINK_DOUBLE_FERMENT_ID,
+	ItemDefinitions.DRINK_STONEFLOWER_HONEY_ID,
+	ItemDefinitions.DRINK_SUNWHEEL_INFUSION_ID
 ]
 
 const HIGH_DRINK_IDS: Array[StringName] = [
-	TestItemDefs.DRINK_ROYAL_AGED_ID,
-	TestItemDefs.DRINK_MOON_DEW_ID,
-	TestItemDefs.DRINK_SCORCH_DOUBLE_FERMENT_ID
+	ItemDefinitions.DRINK_ROYAL_AGED_ID,
+	ItemDefinitions.DRINK_MOON_DEW_ID,
+	ItemDefinitions.DRINK_SCORCH_DOUBLE_FERMENT_ID
 ]
 
 var gold: int = 0
@@ -115,15 +115,15 @@ func reset(starting_gold: int, starting_day_index: int = 0, map_mechanism_seed: 
 	modifiers.reset(map_mechanism_seed)
 	_initialize_map_mechanism_order(map_mechanism_seed)
 	menu_drink_ids = [
-		TestItemDefs.DRINK_OASIS_WINE_ID,
-		TestItemDefs.DRINK_GOLD_ALE_ID,
-		TestItemDefs.DRINK_QINGMEI_WINE_ID
+		ItemDefinitions.DRINK_OASIS_WINE_ID,
+		ItemDefinitions.DRINK_GOLD_ALE_ID,
+		ItemDefinitions.DRINK_QINGMEI_WINE_ID
 	]
 	menu_non_drink_ids = [
-		TestItemDefs.DISH_CRISP_PLATE_ID,
-		TestItemDefs.DISH_SAND_POTATO_PLATE_ID,
-		TestItemDefs.DISH_WHITE_PLATE_ID,
-		TestItemDefs.DISH_RED_DOUBLE_ROAST_ID
+		ItemDefinitions.DISH_CRISP_PLATE_ID,
+		ItemDefinitions.DISH_SAND_POTATO_PLATE_ID,
+		ItemDefinitions.DISH_WHITE_PLATE_ID,
+		ItemDefinitions.DISH_RED_DOUBLE_ROAST_ID
 	]
 	unlocked_dish_ids = MenuPlanRules.INITIAL.duplicate()
 	_clear_pending_menu_offer()
@@ -493,7 +493,7 @@ func is_non_drink_menu_full() -> bool:
 func get_menu_category_count(category: StringName) -> int:
 	var count: int = 0
 	for dish_id in get_menu_dish_ids():
-		if TestItemDefs.get_item_category(dish_id) == category:
+		if ItemDefinitions.get_item_category(dish_id) == category:
 			count += 1
 	return count
 
@@ -502,9 +502,9 @@ func get_menu_category_capacity(category: StringName) -> int:
 
 func should_offer_drink_menu_update() -> bool:
 	if day_index == 1:
-		return not _contains_any(unlocked_dish_ids, [TestItemDefs.DRINK_QINGMEI_LIGHT_FERMENT_ID, TestItemDefs.DRINK_DOUBLE_FERMENT_ID])
+		return not _contains_any(unlocked_dish_ids, [ItemDefinitions.DRINK_QINGMEI_LIGHT_FERMENT_ID, ItemDefinitions.DRINK_DOUBLE_FERMENT_ID])
 	if day_index == 2:
-		return not _contains_any(unlocked_dish_ids, [TestItemDefs.DRINK_STONEFLOWER_HONEY_ID, TestItemDefs.DRINK_SUNWHEEL_INFUSION_ID])
+		return not _contains_any(unlocked_dish_ids, [ItemDefinitions.DRINK_STONEFLOWER_HONEY_ID, ItemDefinitions.DRINK_SUNWHEEL_INFUSION_ID])
 	if day_index == 4:
 		return not _contains_any(unlocked_dish_ids, HIGH_DRINK_IDS)
 	return false
@@ -525,9 +525,9 @@ func create_next_drink_offer(option_count: int = 3) -> Array[StringName]:
 	_clear_pending_menu_offer()
 	var source_ids: Array[StringName] = []
 	if day_index == 1:
-		source_ids = [TestItemDefs.DRINK_QINGMEI_LIGHT_FERMENT_ID, TestItemDefs.DRINK_DOUBLE_FERMENT_ID]
+		source_ids = [ItemDefinitions.DRINK_QINGMEI_LIGHT_FERMENT_ID, ItemDefinitions.DRINK_DOUBLE_FERMENT_ID]
 	elif day_index == 2:
-		source_ids = [TestItemDefs.DRINK_STONEFLOWER_HONEY_ID, TestItemDefs.DRINK_SUNWHEEL_INFUSION_ID]
+		source_ids = [ItemDefinitions.DRINK_STONEFLOWER_HONEY_ID, ItemDefinitions.DRINK_SUNWHEEL_INFUSION_ID]
 	elif day_index == 4:
 		source_ids = HIGH_DRINK_IDS.duplicate()
 	else:
@@ -547,8 +547,8 @@ func create_next_non_drink_offer(option_count: int = 3) -> Array[StringName]:
 		owned[dish_id] = true
 
 	var candidates: Array[StringName] = []
-	for dish_id in TestItemDefs.get_all_dish_ids():
-		if not TestItemDefs.is_dish(dish_id) or TestItemDefs.is_drink(dish_id):
+	for dish_id in ItemDefinitions.get_all_dish_ids():
+		if not ItemDefinitions.is_dish(dish_id) or ItemDefinitions.is_drink(dish_id):
 			continue
 		if _is_special_recipe(dish_id):
 			continue
@@ -556,7 +556,7 @@ func create_next_non_drink_offer(option_count: int = 3) -> Array[StringName]:
 			continue
 		if owned.has(dish_id) or dish_id in unlocked_dish_ids:
 			continue
-		var category := TestItemDefs.get_item_category(dish_id)
+		var category := ItemDefinitions.get_item_category(dish_id)
 		candidates.append(dish_id)
 
 	# At each new region's first night, make its introduction an actual choice.
@@ -570,14 +570,14 @@ func create_next_non_drink_offer(option_count: int = 3) -> Array[StringName]:
 			candidates = regional_candidates
 
 	candidates.sort_custom(func(a: StringName, b: StringName) -> bool:
-		var category_a := TestItemDefs.get_item_category(a)
-		var category_b := TestItemDefs.get_item_category(b)
+		var category_a := ItemDefinitions.get_item_category(a)
+		var category_b := ItemDefinitions.get_item_category(b)
 		var remaining_a := get_menu_category_capacity(category_a) - get_menu_category_count(category_a)
 		var remaining_b := get_menu_category_capacity(category_b) - get_menu_category_count(category_b)
 		if remaining_a != remaining_b:
 			return remaining_a > remaining_b
-		var diff_a := TestItemDefs.get_dish_difficulty(a)
-		var diff_b := TestItemDefs.get_dish_difficulty(b)
+		var diff_a := ItemDefinitions.get_dish_difficulty(a)
+		var diff_b := ItemDefinitions.get_dish_difficulty(b)
 		if diff_a != diff_b:
 			return diff_a < diff_b
 		return String(a) < String(b)
@@ -595,7 +595,7 @@ func choose_menu_offer(offer_index: int, replace_index: int = -1) -> bool:
 		return false
 	if pending_menu_offer_kind == &"event":
 		if event_menu_target in get_boss_menu_selection(): return false
-		var menu: Array[StringName] = menu_drink_ids if TestItemDefs.is_drink(event_menu_target) else menu_non_drink_ids
+		var menu: Array[StringName] = menu_drink_ids if ItemDefinitions.is_drink(event_menu_target) else menu_non_drink_ids
 		var index := menu.find(event_menu_target)
 		if index < 0:
 			return false
@@ -622,9 +622,9 @@ func _set_pending_offer(offer_ids: Array[StringName], offer_kind: StringName) ->
 
 func _set_replacement_ids_for_offer(dish_id: StringName) -> void:
 	pending_menu_replacement_ids.clear()
-	var category := TestItemDefs.get_item_category(dish_id)
+	var category := ItemDefinitions.get_item_category(dish_id)
 	for current_dish_id in menu_non_drink_ids:
-		if TestItemDefs.get_item_category(current_dish_id) == category:
+		if ItemDefinitions.get_item_category(current_dish_id) == category:
 			pending_menu_replacement_ids.append(current_dish_id)
 	if not pending_menu_replacement_ids.is_empty():
 		pending_menu_replace_index = menu_dish_ids.find(pending_menu_replacement_ids[0])
@@ -643,7 +643,7 @@ func _take_offer_candidates(candidates: Array[StringName], option_count: int) ->
 
 func get_unlocked_dish_ids() -> Array[StringName]:
 	if MenuPlanRules.all_recipes_playtest_enabled():
-		return MenuPlanRules.normalize(TestItemDefs.get_all_dish_ids())
+		return MenuPlanRules.normalize(ItemDefinitions.get_all_dish_ids())
 	return unlocked_dish_ids.duplicate()
 
 func grant_daily_menu_rewards(completed_day: int) -> Array[StringName]:
@@ -687,13 +687,13 @@ func get_or_create_boss_menu_selection(mechanism_id: StringName, menu_ids: Array
 	# BOSS requirements have priority over the previous menu: each selected
 	# course occupies its category slot and is then locked for the day.
 	for id: StringName in selection:
-		var category := TestItemDefs.get_item_category(id)
+		var category := ItemDefinitions.get_item_category(id)
 		var category_menu: Array[StringName] = menu_drink_ids if category == &"drink" else menu_non_drink_ids
 		if id in category_menu: continue
 		while MenuPlanRules.category_ids(category_menu, category).size() >= int(MenuPlanRules.CAPACITIES[category]):
 			var removable: StringName = &""
 			for existing_id: StringName in category_menu:
-				if TestItemDefs.get_item_category(existing_id) == category and existing_id not in get_boss_menu_selection(): removable = existing_id; break
+				if ItemDefinitions.get_item_category(existing_id) == category and existing_id not in get_boss_menu_selection(): removable = existing_id; break
 			if removable == &"": break
 			category_menu.erase(removable)
 		category_menu.append(id)
@@ -739,18 +739,18 @@ func freeze_popular_dishes() -> Array[StringName]:
 func unlock_dishes(ids: Array) -> void:
 	for value in ids:
 		var id := StringName(value)
-		if TestItemDefs.is_dish(id) and not TestItemDefs.is_boss_dish(id) and id not in unlocked_dish_ids:
+		if ItemDefinitions.is_dish(id) and not ItemDefinitions.is_boss_dish(id) and id not in unlocked_dish_ids:
 			unlocked_dish_ids.append(id)
 
 func event_menu_candidates(old_id: StringName, relation: StringName) -> Array[StringName]:
 	var result: Array[StringName] = []
 	if old_id in get_boss_menu_selection(): return result
 	var difference: int = 1 if relation == &"higher" else (-1 if relation == &"lower" else 0)
-	var difficulty := TestItemDefs.get_dish_difficulty(old_id) + difference
-	for id: StringName in TestItemDefs.get_all_dish_ids():
-		if has_menu_dish(id) or TestItemDefs.get_item_category(id) != TestItemDefs.get_item_category(old_id):
+	var difficulty := ItemDefinitions.get_dish_difficulty(old_id) + difference
+	for id: StringName in ItemDefinitions.get_all_dish_ids():
+		if has_menu_dish(id) or ItemDefinitions.get_item_category(id) != ItemDefinitions.get_item_category(old_id):
 			continue
-		if TestItemDefs.get_dish_difficulty(id) == difficulty and not _is_special_recipe(id):
+		if ItemDefinitions.get_dish_difficulty(id) == difficulty and not _is_special_recipe(id):
 			if IngredientSourceDefs.is_menu_recipe_available(id, day_index):
 				result.append(id)
 	return result
@@ -771,8 +771,8 @@ func refresh_menu_offer(_option_count: int = 3) -> bool:
 	return false
 
 func _is_special_recipe(id: StringName) -> bool:
-	for entry: Dictionary in TestItemDefs.get_display_recipe_for_dish(id):
-		if TestItemDefs.is_boss_ingredient(StringName(entry.get("item_id", &""))):
+	for entry: Dictionary in ItemDefinitions.get_display_recipe_for_dish(id):
+		if ItemDefinitions.is_boss_ingredient(StringName(entry.get("item_id", &""))):
 			return true
 	return false
 
@@ -786,31 +786,31 @@ func _clean_menu_ids(values: Array, drinks_only: bool) -> Array[StringName]:
 	var result: Array[StringName] = []
 	for value in values:
 		var item_id := StringName(value)
-		if not TestItemDefs.is_dish(item_id):
+		if not ItemDefinitions.is_dish(item_id):
 			continue
-		if TestItemDefs.is_drink(item_id) != drinks_only:
+		if ItemDefinitions.is_drink(item_id) != drinks_only:
 			continue
 		if item_id not in result:
 			result.append(item_id)
 	return result
 
 func _add_to_menu(item_id: StringName) -> void:
-	if not TestItemDefs.is_dish(item_id) or has_menu_dish(item_id):
+	if not ItemDefinitions.is_dish(item_id) or has_menu_dish(item_id):
 		return
-	if TestItemDefs.is_drink(item_id):
+	if ItemDefinitions.is_drink(item_id):
 		menu_drink_ids.append(item_id)
 	else:
 		menu_non_drink_ids.append(item_id)
 
 func _ensure_menu_defaults() -> void:
 	if menu_drink_ids.is_empty():
-		menu_drink_ids = [TestItemDefs.DRINK_OASIS_WINE_ID, TestItemDefs.DRINK_GOLD_ALE_ID, TestItemDefs.DRINK_QINGMEI_WINE_ID]
+		menu_drink_ids = [ItemDefinitions.DRINK_OASIS_WINE_ID, ItemDefinitions.DRINK_GOLD_ALE_ID, ItemDefinitions.DRINK_QINGMEI_WINE_ID]
 	if menu_non_drink_ids.is_empty():
 		menu_non_drink_ids = [
-			TestItemDefs.DISH_CRISP_PLATE_ID,
-			TestItemDefs.DISH_SAND_POTATO_PLATE_ID,
-			TestItemDefs.DISH_WHITE_PLATE_ID,
-			TestItemDefs.DISH_RED_DOUBLE_ROAST_ID
+			ItemDefinitions.DISH_CRISP_PLATE_ID,
+			ItemDefinitions.DISH_SAND_POTATO_PLATE_ID,
+			ItemDefinitions.DISH_WHITE_PLATE_ID,
+			ItemDefinitions.DISH_RED_DOUBLE_ROAST_ID
 		]
 
 func _sync_legacy_menu_ids() -> void:

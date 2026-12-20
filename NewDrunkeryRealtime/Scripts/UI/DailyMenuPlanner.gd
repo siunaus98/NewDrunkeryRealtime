@@ -1,6 +1,6 @@
 extends VBoxContainer
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Rules = preload("res://Scripts/Core/MenuPlanRules.gd")
 const RecipeCard = preload("res://Scripts/UI/MenuRecipeCard.gd")
 const Keys = preload("res://Scripts/Input/GameKeys.gd")

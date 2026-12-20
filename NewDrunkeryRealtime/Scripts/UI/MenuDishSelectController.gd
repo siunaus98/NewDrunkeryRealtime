@@ -1,6 +1,6 @@
 extends Node
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const RecipePresentation = preload("res://Scripts/UI/RecipePresentation.gd")
 
 var overlay_title_label: Label
@@ -91,7 +91,7 @@ func prepare_for_open(
 	offer_dish_ids = new_offer_dish_ids.duplicate()
 	current_menu_dish_ids = new_current_menu_dish_ids.duplicate()
 	if current_menu_dish_ids.is_empty():
-		current_menu_dish_ids.append(TestItemDefs.DISH_WHITE_PLATE_ID)
+		current_menu_dish_ids.append(ItemDefinitions.DISH_WHITE_PLATE_ID)
 	menu_max_size = maxi(new_menu_max_size, 1)
 	needs_replacement = new_needs_replacement
 	is_mandatory_update = new_is_mandatory_update
@@ -285,7 +285,7 @@ func _build_catalog(panel: Panel) -> void:
 		var column := VBoxContainer.new()
 		inset.add_child(column)
 		var title := Label.new()
-		title.text = TestItemDefs.get_item_display_name(dish_id)
+		title.text = ItemDefinitions.get_item_display_name(dish_id)
 		title.add_theme_font_size_override("font_size", 23)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		column.add_child(title)
@@ -295,7 +295,7 @@ func _build_catalog(panel: Panel) -> void:
 		column.add_child(row)
 		var icon := TextureRect.new()
 		icon.custom_minimum_size = Vector2(88, 88)
-		icon.texture = TestItemDefs.get_item_texture(dish_id)
+		icon.texture = ItemDefinitions.get_item_texture(dish_id)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		row.add_child(icon)
@@ -369,7 +369,7 @@ func _build_column(panel: Panel, column_index: int) -> void:
 		var row_title := ""
 		if column_index == 1 and i == menu_selection_index and pending_offer_index >= 0:
 			row_title = "替换目标"
-		elif event_exchange and column_index == 1 and TestItemDefs.get_item_display_name(dish_id) == event_target_name:
+		elif event_exchange and column_index == 1 and ItemDefinitions.get_item_display_name(dish_id) == event_target_name:
 			row_title = "将被替换"
 		var is_disabled := column_index == 1 and needs_replacement and pending_offer_index >= 0 and dish_id not in replacement_dish_ids
 		_build_dish_row(list, dish_id, is_selected, row_title, is_disabled)
@@ -415,7 +415,7 @@ func _position_confirmation(generation: int) -> void:
 	stack.add_theme_constant_override("separation", 6)
 	inset.add_child(stack)
 	var title := Label.new()
-	title.text = "替换 %s？" % TestItemDefs.get_item_display_name(current_menu_dish_ids[pending_replace_index]) if pending_replace_index >= 0 else "解锁菜谱？"
+	title.text = "替换 %s？" % ItemDefinitions.get_item_display_name(current_menu_dish_ids[pending_replace_index]) if pending_replace_index >= 0 else "解锁菜谱？"
 	if event_exchange: title.text = "替换%s？" % event_target_name
 	title.add_theme_font_size_override("font_size", 22)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -508,7 +508,7 @@ func _build_dish_row(parent: VBoxContainer, dish_id: StringName, is_selected: bo
 	icon.custom_minimum_size = Vector2(94.0, 94.0)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture = TestItemDefs.get_item_texture(dish_id)
+	icon.texture = ItemDefinitions.get_item_texture(dish_id)
 	content.add_child(icon)
 
 	var text_column := VBoxContainer.new()
@@ -520,7 +520,7 @@ func _build_dish_row(parent: VBoxContainer, dish_id: StringName, is_selected: bo
 	var title := Label.new()
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_font_size_override("font_size", 25)
-	title.text = TestItemDefs.get_item_display_name(dish_id)
+	title.text = ItemDefinitions.get_item_display_name(dish_id)
 	if is_disabled:
 		title.modulate = Color(0.7, 0.72, 0.75, 0.7)
 	text_column.add_child(title)
@@ -532,8 +532,8 @@ func _build_body_text() -> String:
 	if offer_dish_ids.is_empty():
 		return ""
 	if pending_offer_index >= 0 and pending_replace_index != -2:
-		var name_text := TestItemDefs.get_item_display_name(offer_dish_ids[pending_offer_index])
-		return "解锁 %s%s" % [name_text, " · 替换 " + TestItemDefs.get_item_display_name(current_menu_dish_ids[pending_replace_index]) if pending_replace_index >= 0 else ""]
+		var name_text := ItemDefinitions.get_item_display_name(offer_dish_ids[pending_offer_index])
+		return "解锁 %s%s" % [name_text, " · 替换 " + ItemDefinitions.get_item_display_name(current_menu_dish_ids[pending_replace_index]) if pending_replace_index >= 0 else ""]
 	if needs_replacement:
 		return "选择新菜，再选择一道同类菜替换"
 	return "解锁菜谱后，可在组合台自行搭配菜单"
@@ -595,11 +595,11 @@ func _refresh_replacement_ids_for_pending_offer() -> void:
 	replacement_dish_ids.clear()
 	if pending_offer_index < 0 or pending_offer_index >= offer_dish_ids.size():
 		return
-	var offer_category := TestItemDefs.get_item_category(offer_dish_ids[pending_offer_index])
+	var offer_category := ItemDefinitions.get_item_category(offer_dish_ids[pending_offer_index])
 	for dish_id in current_menu_dish_ids:
-		if TestItemDefs.is_drink(dish_id):
+		if ItemDefinitions.is_drink(dish_id):
 			continue
-		if TestItemDefs.get_item_category(dish_id) == offer_category:
+		if ItemDefinitions.get_item_category(dish_id) == offer_category:
 			replacement_dish_ids.append(dish_id)
 
 func _get_allowed_replace_indices() -> Array[int]:

@@ -87,7 +87,7 @@ func run() -> void:
 	check(not actor.is_carrying_facility() and table.position == tutorial.CONTINUOUS_LAYOUT.TutorialPrepTableA, "K places the table back in its original cell without moving")
 	check(not tutorial.events.has(&"layout_rotate") and is_zero_approx(table.rotation), "No rotation is required to proceed")
 	check(not tutorial.ready_to_advance and tutorial.lesson_body.text.contains("第4段"), "Layout practice leads to roasting without bypassing cooking objectives")
-	var items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+	var items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 	actor.pick_up_item(items.RICE_ID, items.get_item_texture(items.RICE_ID), items.PROCESS_STATE_ROAST_WELL)
 	tutorial._update_objectives()
 	check(table.receive_item_from_player(actor), "Roast can be stored on the original table")

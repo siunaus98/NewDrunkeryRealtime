@@ -2,7 +2,7 @@ extends Node
 
 signal boss_defeated(mechanism_id: StringName)
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const IngredientSourceDefs = preload("res://Scripts/Core/IngredientSourceDefs.gd")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
 const MapMechanismDefs = preload("res://Scripts/Core/MapMechanismDefs.gd")
@@ -102,7 +102,7 @@ func configure_for_order_group(group_data: Dictionary) -> void:
 		for item_id in raw_allowed_meats:
 			var ingredient_id := StringName(item_id)
 			allowed_meats.append(ingredient_id)
-			if TestItemDefs.can_drop_ingredient_from_battle(ingredient_id):
+			if ItemDefinitions.can_drop_ingredient_from_battle(ingredient_id):
 				allowed_drop_items.append(ingredient_id)
 				if not _is_meat_item(ingredient_id):
 					allowed_non_meat_drops.append(ingredient_id)
@@ -110,7 +110,7 @@ func configure_for_order_group(group_data: Dictionary) -> void:
 	if raw_allowed_veggies is Array:
 		for item_id in raw_allowed_veggies:
 			var ingredient_id := StringName(item_id)
-			if TestItemDefs.can_drop_ingredient_from_battle(ingredient_id) and ingredient_id not in allowed_drop_items:
+			if ItemDefinitions.can_drop_ingredient_from_battle(ingredient_id) and ingredient_id not in allowed_drop_items:
 				allowed_drop_items.append(ingredient_id)
 				if not _is_meat_item(ingredient_id):
 					allowed_non_meat_drops.append(ingredient_id)
@@ -467,13 +467,13 @@ func _refresh_unlocked_recipe_battle_ingredients() -> void:
 		unlocked_recipe_ingredients_cached = true
 		return
 	for dish_id: StringName in progression.get_unlocked_dish_ids():
-		if TestItemDefs.is_boss_dish(dish_id):
+		if ItemDefinitions.is_boss_dish(dish_id):
 			continue
-		for entry: Dictionary in TestItemDefs.get_display_recipe_for_dish(dish_id):
+		for entry: Dictionary in ItemDefinitions.get_display_recipe_for_dish(dish_id):
 			var item_id := StringName(entry.get("item_id", &""))
-			if TestItemDefs.is_barrel_drink(item_id):
-				item_id = TestItemDefs.get_barrel_input_item_id(item_id)
-			if TestItemDefs.is_ingredient(item_id) and not TestItemDefs.is_boss_ingredient(item_id) and IngredientSourceDefs.get_sources_for_item(item_id).any(func(source: Dictionary) -> bool: return "战斗" in Array(source.get("methods", []))) and item_id not in unlocked_recipe_battle_ingredients:
+			if ItemDefinitions.is_barrel_drink(item_id):
+				item_id = ItemDefinitions.get_barrel_input_item_id(item_id)
+			if ItemDefinitions.is_ingredient(item_id) and not ItemDefinitions.is_boss_ingredient(item_id) and IngredientSourceDefs.get_sources_for_item(item_id).any(func(source: Dictionary) -> bool: return "战斗" in Array(source.get("methods", []))) and item_id not in unlocked_recipe_battle_ingredients:
 				unlocked_recipe_battle_ingredients.append(item_id)
 	unlocked_recipe_ingredients_cached = true
 
@@ -563,7 +563,7 @@ func _get_enemy_scene_for_id(enemy_id: StringName) -> PackedScene:
 
 func _pick_drop_item_id() -> StringName:
 	if allowed_drop_items.is_empty():
-		return TestItemDefs.MEAT_RED_ID
+		return ItemDefinitions.MEAT_RED_ID
 	if not allowed_non_meat_drops.is_empty() and rng.randf() < non_meat_drop_chance:
 		return allowed_non_meat_drops[rng.randi_range(0, allowed_non_meat_drops.size() - 1)]
 	if not allowed_meats.is_empty():
@@ -577,22 +577,22 @@ func _get_drop_item_for_enemy(enemy_id: StringName) -> StringName:
 func _get_boss_drop_item(mechanism_id: StringName) -> StringName:
 	match mechanism_id:
 		MapMechanismDefs.QUICKSAND:
-			return TestItemDefs.SANDWORM_CORE_ID
+			return ItemDefinitions.SANDWORM_CORE_ID
 		MapMechanismDefs.SCARAB:
-			return TestItemDefs.SCORPION_CLAW_ID
+			return ItemDefinitions.SCORPION_CLAW_ID
 		MapMechanismDefs.SANDSTORM:
-			return TestItemDefs.VULTURE_FEATHERHEART_ID
+			return ItemDefinitions.VULTURE_FEATHERHEART_ID
 		&"monitor":
-			return TestItemDefs.MONITOR_TENDERLOIN_ID
+			return ItemDefinitions.MONITOR_TENDERLOIN_ID
 		_:
-			return TestItemDefs.MEAT_RED_ID
+			return ItemDefinitions.MEAT_RED_ID
 
 func _is_meat_item(item_id: StringName) -> bool:
 	return item_id in [
-		TestItemDefs.MEAT_RED_ID,
-		TestItemDefs.MEAT_WHITE_ID,
-		TestItemDefs.SHRIMP_ID,
-		TestItemDefs.CAMEL_MEAT_ID
+		ItemDefinitions.MEAT_RED_ID,
+		ItemDefinitions.MEAT_WHITE_ID,
+		ItemDefinitions.SHRIMP_ID,
+		ItemDefinitions.CAMEL_MEAT_ID
 	]
 
 func _on_enemy_defeated(enemy: Node2D, drop_item_id: StringName, drop_count: int, defeat_position: Vector2) -> void:
@@ -617,8 +617,8 @@ func _on_enemy_defeated(enemy: Node2D, drop_item_id: StringName, drop_count: int
 	if drop_item_id == &"" or blessed_drop_count <= 0:
 		return
 	var attract_range_multiplier: float = float(blessing_runtime.get_drop_attract_range_multiplier(defeat_position)) if blessing_runtime != null else 1.0
-	var actual_drop_count := TestItemDefs.get_battle_drop_quantity(drop_item_id, blessed_drop_count)
-	if TestItemDefs.is_boss_ingredient(drop_item_id):
+	var actual_drop_count := ItemDefinitions.get_battle_drop_quantity(drop_item_id, blessed_drop_count)
+	if ItemDefinitions.is_boss_ingredient(drop_item_id):
 		_spawn_boss_ingredient_drops(drop_item_id, actual_drop_count, defeat_position)
 		return
 	var flow: Node = level_refs.get_level_flow_controller() if level_refs != null else null

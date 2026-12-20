@@ -3,7 +3,7 @@ extends RefCounted
 const LevelContext = preload("res://Scripts/Core/LevelContext.gd")
 const RunProgressionState = preload("res://Scripts/Core/RunProgressionState.gd")
 const OrderGroupDefs = preload("res://Scripts/Orders/OrderGroupDefs.gd")
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const CustomerArrivalSchedule = preload("res://Scripts/Orders/CustomerArrivalSchedule.gd")
 const CustomerArrivalTraffic = preload("res://Scripts/Orders/CustomerArrivalTraffic.gd")
 
@@ -63,9 +63,9 @@ func seat_customer(guest: Dictionary, manager: Node, context: LevelContext, prog
 		return 1
 	var menu: Array[StringName] = []
 	menu.assign(context.selected_order_group.get("regular_menu_dish_ids", progression.get_menu_dish_ids()))
-	menu = menu.filter(func(id: StringName) -> bool: return TestItemDefs.is_dish(id) and not TestItemDefs.is_dessert(id))
+	menu = menu.filter(func(id: StringName) -> bool: return ItemDefinitions.is_dish(id) and not ItemDefinitions.is_dessert(id))
 	if menu.is_empty():
-		menu.append(TestItemDefs.DISH_RED_ID)
+		menu.append(ItemDefinitions.DISH_RED_ID)
 	visits += 1
 	var orders: Array[Dictionary] = OrderGroupDefs.create_arriving_customer(menu, progression.day_index, slot, visits, schedule.rng, previous_dish, previous_course_count < 3, progression.get_popular_dishes())
 	for order: Dictionary in orders:
@@ -85,8 +85,8 @@ func can_summon_flyer(manager: Node, state: int, day_remaining: float, context: 
 func summon_flyer(manager: Node, context: LevelContext, progression: RunProgressionState, unlocked_count: int, day_remaining: float, reward_multiplier: float = 1.1) -> FlyerResult:
 	if context == null or not can_summon_flyer(manager, context.state, day_remaining, context):
 		return FlyerResult.REJECTED
-	var menu: Array[StringName] = progression.get_menu_dish_ids() if progression != null else [TestItemDefs.DISH_RED_ID]
-	menu = menu.filter(func(dish_id: StringName) -> bool: return not TestItemDefs.is_dessert(dish_id))
+	var menu: Array[StringName] = progression.get_menu_dish_ids() if progression != null else [ItemDefinitions.DISH_RED_ID]
+	menu = menu.filter(func(dish_id: StringName) -> bool: return not ItemDefinitions.is_dessert(dish_id))
 	if menu.is_empty():
 		return FlyerResult.REJECTED
 	var slot: int = get_free_slot(manager, context, unlocked_count)

@@ -2,7 +2,7 @@ extends SceneTree
 
 const Defs = preload("res://Scripts/Progression/NightEventDefs.gd")
 const State = preload("res://Scripts/Progression/NightEventState.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Context = preload("res://Scripts/Core/LevelContext.gd")
 const Orders = preload("res://Scripts/Orders/OrderGroupDefs.gd")
 const Aid = preload("res://Scripts/Enemies/SandSpiritAid.gd")

@@ -5,7 +5,7 @@ const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 
 const InteractionGeometry = preload("res://Scripts/Core/InteractionGeometry.gd")
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const CarryItemRules = preload("res://Scripts/Kitchen/CarryItemRules.gd")
 const Energy = preload("res://Scripts/Player/UltimateEnergyRules.gd")
 const WorkEvents = preload("res://Scripts/Player/PlayerWorkEvents.gd")
@@ -32,7 +32,7 @@ const CookerProgressView = preload("res://Scripts/Kitchen/CookerProgressView.gd"
 @export var interaction_area_columns: int = 4
 @export var interaction_area_rows: int = 2
 @export var cooking_process_mode: StringName = PROCESS_MODE_TAP
-@export var output_process_state: StringName = TestItemDefs.PROCESS_STATE_CUT
+@export var output_process_state: StringName = ItemDefinitions.PROCESS_STATE_CUT
 @export var required_interact_presses: int = 6
 @export var required_process_progress: float = 100.0
 @export var stage_thresholds: Array[float] = [0.33, 0.67]
@@ -74,8 +74,8 @@ var process_state_mark: Node2D
 
 var player: Node2D
 var has_item: bool = false
-var item_id: StringName = TestItemDefs.TEST_ITEM_ID
-var item_process_state: StringName = TestItemDefs.PROCESS_STATE_NONE
+var item_id: StringName = ItemDefinitions.TEST_ITEM_ID
+var item_process_state: StringName = ItemDefinitions.PROCESS_STATE_NONE
 var item_texture: Texture2D
 var item_payload: Dictionary = {}
 var processing_produced_item: bool = false
@@ -181,8 +181,8 @@ func can_take_item(other_player: Node) -> bool:
 	# be removed at any point; _clear_item() then discards the station progress.
 	if _is_cutting_in_progress():
 		return false
-	var is_box: bool = TestItemDefs.get_process_family(item_process_state) == &"grind"
-	var output_id: StringName = TestItemDefs.SEASONING_BOX_ID if is_box else item_id
+	var is_box: bool = ItemDefinitions.get_process_family(item_process_state) == &"grind"
+	var output_id: StringName = ItemDefinitions.SEASONING_BOX_ID if is_box else item_id
 	var payload: Dictionary = CarryItemRules.seasoning(item_id, item_process_state, item_payload) if is_box else item_payload.duplicate(true)
 	if is_box and batch_servings >= 0:
 		payload["servings"] = batch_servings
@@ -198,7 +198,7 @@ func is_pickup_drop_focusable(other_player: Node) -> bool:
 			cooking_process_mode != PROCESS_MODE_AUTO
 			and has_item
 			and processing_active
-			and TestItemDefs.is_ingredient(item_id)
+			and ItemDefinitions.is_ingredient(item_id)
 		)
 		or _can_be_carried_by_player(other_player)
 	)
@@ -215,12 +215,12 @@ func can_receive_item(other_player: Node) -> bool:
 	if not other_player.has_method("get_held_item_id"):
 		return false
 	var held_item_id: StringName = other_player.get_held_item_id()
-	if held_item_id == TestItemDefs.PLATE_ID:
+	if held_item_id == ItemDefinitions.PLATE_ID:
 		return _find_receivable_plate_portion(CarryItemRules.payload_from(other_player)) >= 0
-	if held_item_id == TestItemDefs.SEASONING_BOX_ID:
+	if held_item_id == ItemDefinitions.SEASONING_BOX_ID:
 		var data: Dictionary = CarryItemRules.payload_from(other_player)
-		return cooking_process_mode != PROCESS_MODE_AUTO and int(data.get("servings", 0)) > 0 and TestItemDefs.is_ingredient(StringName(data.get("item_id", &"")))
-	if not TestItemDefs.is_ingredient(held_item_id):
+		return cooking_process_mode != PROCESS_MODE_AUTO and int(data.get("servings", 0)) > 0 and ItemDefinitions.is_ingredient(StringName(data.get("item_id", &"")))
+	if not ItemDefinitions.is_ingredient(held_item_id):
 		return false
 	if not other_player.has_method("get_held_item_process_state"):
 		return false
@@ -234,7 +234,7 @@ func _find_receivable_plate_portion(payload: Dictionary) -> int:
 	for i in range(entries.size()):
 		var entry: Dictionary = entries[i]
 		var incoming_id: StringName = StringName(entry.get("item_id", &""))
-		if TestItemDefs.is_ingredient(incoming_id) and _can_receive_ingredient_state(incoming_id, StringName(entry.get("process_state", &""))):
+		if ItemDefinitions.is_ingredient(incoming_id) and _can_receive_ingredient_state(incoming_id, StringName(entry.get("process_state", &""))):
 			return i
 	return -1
 
@@ -244,23 +244,23 @@ func take_item_to_player(other_player: Node) -> bool:
 	if not other_player.has_method("pick_up_item"):
 		return false
 
-	var is_box: bool = TestItemDefs.get_process_family(item_process_state) == &"grind"
-	var output_id: StringName = TestItemDefs.SEASONING_BOX_ID if is_box else item_id
+	var is_box: bool = ItemDefinitions.get_process_family(item_process_state) == &"grind"
+	var output_id: StringName = ItemDefinitions.SEASONING_BOX_ID if is_box else item_id
 	var payload: Dictionary = CarryItemRules.seasoning(item_id, item_process_state, item_payload) if is_box else item_payload.duplicate(true)
-	var reward_on_pickup: bool = processing_produced_item and not TestItemDefs.is_raw_state(item_process_state) and item_process_state != TestItemDefs.PROCESS_STATE_BURNT and not bool(item_payload.get(Energy.PROCESS_REWARDED, false))
+	var reward_on_pickup: bool = processing_produced_item and not ItemDefinitions.is_raw_state(item_process_state) and item_process_state != ItemDefinitions.PROCESS_STATE_BURNT and not bool(item_payload.get(Energy.PROCESS_REWARDED, false))
 	if reward_on_pickup:
 		payload[Energy.PROCESS_REWARDED] = true
 	if is_box and batch_servings >= 0:
 		payload["servings"] = batch_servings
 	var leaves_servings: bool = is_box and CarryItemRules.is_collecting(other_player)
-	var was_picked_up: Variant = other_player.pick_up_item(output_id, TestItemDefs.get_item_texture(output_id), item_process_state if not is_box else &"", "", payload)
+	var was_picked_up: Variant = other_player.pick_up_item(output_id, ItemDefinitions.get_item_texture(output_id), item_process_state if not is_box else &"", "", payload)
 	if was_picked_up is bool and was_picked_up:
 		if reward_on_pickup:
 			Energy.claim_processing(other_player, item_payload)
 		if other_player.has_method("get_blessing_controller"):
 			var blessing_runtime: RefCounted = other_player.get_blessing_controller()
 			if blessing_runtime != null:
-				blessing_runtime.on_station_item_taken(item_process_state, not TestItemDefs.is_raw_state(item_process_state) and item_process_state != TestItemDefs.PROCESS_STATE_BURNT)
+				blessing_runtime.on_station_item_taken(item_process_state, not ItemDefinitions.is_raw_state(item_process_state) and item_process_state != ItemDefinitions.PROCESS_STATE_BURNT)
 		if leaves_servings and int(payload.servings) > 1:
 			# The finished batch remains on the station with its remaining portions.
 			batch_servings = CarryItemRules.GRIND_SERVINGS - 1 if batch_servings < 0 else batch_servings - 1
@@ -276,7 +276,7 @@ func receive_item_from_player(other_player: Node) -> bool:
 		return false
 
 	var from_plate: bool = CarryItemRules.is_collecting(other_player)
-	var from_box: bool = other_player.get_held_item_id() == TestItemDefs.SEASONING_BOX_ID
+	var from_box: bool = other_player.get_held_item_id() == ItemDefinitions.SEASONING_BOX_ID
 	var payload: Dictionary = CarryItemRules.payload_from(other_player)
 	var portion_index: int = _find_receivable_plate_portion(payload) if from_plate else -1
 	var incoming: Dictionary = Array(payload.get("items", []))[portion_index] if from_plate else payload
@@ -286,11 +286,11 @@ func receive_item_from_player(other_player: Node) -> bool:
 			item_payload.erase(key)
 	processing_produced_item = false
 	item_id = StringName(incoming.get("item_id", &"")) if from_plate or from_box else other_player.get_held_item_id()
-	item_process_state = StringName(incoming.get("process_state", &"")) if from_plate or from_box else TestItemDefs.normalize_process_state(other_player.get_held_item_process_state())
-	item_texture = TestItemDefs.get_item_texture(item_id)
-	batch_servings = int(payload.get("servings", 1)) if from_box else (1 if TestItemDefs.get_process_family(item_process_state) == &"grind" else -1)
+	item_process_state = StringName(incoming.get("process_state", &"")) if from_plate or from_box else ItemDefinitions.normalize_process_state(other_player.get_held_item_process_state())
+	item_texture = ItemDefinitions.get_item_texture(item_id)
+	batch_servings = int(payload.get("servings", 1)) if from_box else (1 if ItemDefinitions.get_process_family(item_process_state) == &"grind" else -1)
 	var required_progress: float = _get_required_process_progress()
-	var same_family: bool = TestItemDefs.get_process_family(item_process_state) == TestItemDefs.get_process_family(output_process_state)
+	var same_family: bool = ItemDefinitions.get_process_family(item_process_state) == ItemDefinitions.get_process_family(output_process_state)
 	process_progress = CookerProcessRules.progress_for_state(item_process_state, required_progress, _get_stage_thresholds()) if same_family else 0.0
 	process_press_count = int(floor(clampf(process_progress / required_progress, 0.0, 1.0) * float(required_interact_presses)))
 	overcook_progress = 0.0
@@ -302,7 +302,7 @@ func receive_item_from_player(other_player: Node) -> bool:
 		var blessing_runtime: RefCounted = other_player.get_blessing_controller()
 		if blessing_runtime != null:
 			blessing_auto_duration_multiplier = blessing_runtime.get_auto_stage_duration_multiplier()
-	if cooking_process_mode == PROCESS_MODE_HOLD and TestItemDefs.is_raw_state(item_process_state) and other_player.has_method("get_blessing_controller"):
+	if cooking_process_mode == PROCESS_MODE_HOLD and ItemDefinitions.is_raw_state(item_process_state) and other_player.has_method("get_blessing_controller"):
 		var blessing_runtime: RefCounted = other_player.get_blessing_controller()
 		if blessing_runtime != null:
 			var initial_ratio := maxf(blessing_runtime.get_initial_grind_progress_ratio(), blessing_runtime.get_grind_rebound_ratio())
@@ -325,7 +325,7 @@ func interact_with_player(other_player: Node) -> bool:
 		return false
 	if other_player.has_method("is_holding_item") and other_player.is_holding_item():
 		return false
-	if not TestItemDefs.is_ingredient(item_id) or not processing_active:
+	if not ItemDefinitions.is_ingredient(item_id) or not processing_active:
 		return false
 	last_processing_player = other_player
 	if cooking_process_mode == PROCESS_MODE_AUTO:
@@ -343,7 +343,7 @@ func interact_with_player(other_player: Node) -> bool:
 func process_hold_interaction(other_player: Node, delta: float) -> bool:
 	if cooking_process_mode != PROCESS_MODE_HOLD:
 		return false
-	if not has_item or not TestItemDefs.is_ingredient(item_id) or not processing_active:
+	if not has_item or not ItemDefinitions.is_ingredient(item_id) or not processing_active:
 		return false
 	if other_player.has_method("is_holding_item") and other_player.is_holding_item():
 		return false
@@ -360,7 +360,7 @@ func get_interaction_progress_data(other_player: Node) -> Dictionary:
 		return {}
 	if cooking_process_mode == PROCESS_MODE_AUTO:
 		return {}
-	if not has_item or not TestItemDefs.is_ingredient(item_id) or not processing_active:
+	if not has_item or not ItemDefinitions.is_ingredient(item_id) or not processing_active:
 		return {}
 	if other_player.has_method("is_holding_item") and other_player.is_holding_item():
 		return {}
@@ -398,7 +398,7 @@ func get_interaction_button_prompt(other_player: Node) -> String:
 	if (
 		cooking_process_mode != PROCESS_MODE_AUTO
 		and has_item
-		and TestItemDefs.is_ingredient(item_id)
+		and ItemDefinitions.is_ingredient(item_id)
 		and processing_active
 	):
 		prompts.append("K %s" % _get_process_action_label())
@@ -407,10 +407,10 @@ func get_interaction_button_prompt(other_player: Node) -> String:
 	return " / ".join(prompts)
 
 func _get_process_action_label() -> String:
-	match TestItemDefs.normalize_process_state(output_process_state):
-		TestItemDefs.PROCESS_STATE_CUT:
+	match ItemDefinitions.normalize_process_state(output_process_state):
+		ItemDefinitions.PROCESS_STATE_CUT:
 			return "切"
-		TestItemDefs.PROCESS_STATE_GRIND_FINE:
+		ItemDefinitions.PROCESS_STATE_GRIND_FINE:
 			return "研磨"
 		_:
 			return "加工"
@@ -419,7 +419,7 @@ func _is_cutting_in_progress() -> bool:
 	return (
 		has_item
 		and processing_active
-		and TestItemDefs.normalize_process_state(output_process_state) == TestItemDefs.PROCESS_STATE_CUT
+		and ItemDefinitions.normalize_process_state(output_process_state) == ItemDefinitions.PROCESS_STATE_CUT
 		and process_progress > 0.0
 		and process_progress < _get_required_process_progress()
 	)
@@ -449,7 +449,7 @@ func destroy_surface_food() -> void:
 	_clear_item()
 
 func get_station_process_state() -> StringName:
-	return TestItemDefs.normalize_process_state(output_process_state)
+	return ItemDefinitions.normalize_process_state(output_process_state)
 
 func get_layout_footprint() -> Vector2i:
 	return Vector2i(1, 1)
@@ -457,10 +457,10 @@ func get_layout_footprint() -> Vector2i:
 func _finish_processing(other_player: Node) -> void:
 	if cooking_process_mode == PROCESS_MODE_AUTO:
 		AudioCue.at(self, &"complete", -6.0)
-	item_process_state = TestItemDefs.normalize_process_state(output_process_state)
+	item_process_state = ItemDefinitions.normalize_process_state(output_process_state)
 	if cooking_process_mode != PROCESS_MODE_AUTO and is_instance_valid(other_player):
 		Energy.claim_processing(other_player, item_payload)
-		match TestItemDefs.get_process_family(item_process_state):
+		match ItemDefinitions.get_process_family(item_process_state):
 			&"cut":
 				WorkEvents.completed(other_player, &"cut")
 			&"grind":
@@ -479,7 +479,7 @@ func _finish_processing(other_player: Node) -> void:
 		if blessing_runtime != null:
 			if cooking_process_mode != PROCESS_MODE_AUTO:
 				blessing_runtime.on_manual_process_completed(item_process_state)
-			if TestItemDefs.get_process_family(item_process_state) == &"grind":
+			if ItemDefinitions.get_process_family(item_process_state) == &"grind":
 				blessing_runtime.on_grind_completed()
 
 	# Completing work leaves the result on the station. J is the explicit pickup.
@@ -490,8 +490,8 @@ func _clear_item() -> void:
 	processing_produced_item = false
 	batch_servings = -1
 	has_item = false
-	item_id = TestItemDefs.TEST_ITEM_ID
-	item_process_state = TestItemDefs.PROCESS_STATE_NONE
+	item_id = ItemDefinitions.TEST_ITEM_ID
+	item_process_state = ItemDefinitions.PROCESS_STATE_NONE
 	process_press_count = 0
 	process_progress = 0.0
 	overcook_progress = 0.0
@@ -514,7 +514,7 @@ func _is_auto_processing() -> bool:
 	return (
 		cooking_process_mode == PROCESS_MODE_AUTO
 		and has_item
-		and TestItemDefs.is_ingredient(item_id)
+		and ItemDefinitions.is_ingredient(item_id)
 		and processing_active
 	)
 
@@ -523,9 +523,9 @@ func _is_overcooking() -> bool:
 		overcook_enabled and
 		cooking_process_mode == PROCESS_MODE_AUTO
 		and has_item
-		and TestItemDefs.is_ingredient(item_id)
+		and ItemDefinitions.is_ingredient(item_id)
 		and not processing_active
-		and TestItemDefs.normalize_process_state(item_process_state) == TestItemDefs.normalize_process_state(output_process_state)
+		and ItemDefinitions.normalize_process_state(item_process_state) == ItemDefinitions.normalize_process_state(output_process_state)
 	)
 
 func _advance_overcook(delta: float) -> void:
@@ -534,7 +534,7 @@ func _advance_overcook(delta: float) -> void:
 		_get_required_overcook_progress()
 	)
 	if overcook_progress >= _get_required_overcook_progress():
-		item_process_state = TestItemDefs.PROCESS_STATE_BURNT
+		item_process_state = ItemDefinitions.PROCESS_STATE_BURNT
 		overcook_progress = 0.0
 	_update_item_visual()
 	_update_station_progress_visual()
@@ -551,10 +551,10 @@ func _advance_processing(delta: float, other_player: Node, is_tap: bool = false)
 	var process_gain: float = 0.0
 	var instant_work: bool = false
 	var instant_grind_to_coarse: bool = false
-	var can_consume_instant := process_progress <= 0.001 or (TestItemDefs.get_process_family(output_process_state) == &"grind" and TestItemDefs.normalize_process_state(item_process_state) == TestItemDefs.PROCESS_STATE_GRIND_COARSE)
+	var can_consume_instant := process_progress <= 0.001 or (ItemDefinitions.get_process_family(output_process_state) == &"grind" and ItemDefinitions.normalize_process_state(item_process_state) == ItemDefinitions.PROCESS_STATE_GRIND_COARSE)
 	if can_consume_instant and cooking_process_mode != PROCESS_MODE_AUTO and other_player != null and other_player.has_method("consume_instant_work"):
 		instant_work = bool(other_player.consume_instant_work(item_process_state, output_process_state, item_payload))
-		instant_grind_to_coarse = instant_work and TestItemDefs.get_process_family(output_process_state) == &"grind" and TestItemDefs.normalize_process_state(item_process_state) != TestItemDefs.PROCESS_STATE_GRIND_COARSE
+		instant_grind_to_coarse = instant_work and ItemDefinitions.get_process_family(output_process_state) == &"grind" and ItemDefinitions.normalize_process_state(item_process_state) != ItemDefinitions.PROCESS_STATE_GRIND_COARSE
 	if is_tap:
 		var tap_steps := 1
 		if other_player != null and other_player.has_method("get_blessing_controller"):
@@ -565,12 +565,12 @@ func _advance_processing(delta: float, other_player: Node, is_tap: bool = false)
 	elif cooking_process_mode == PROCESS_MODE_AUTO:
 		process_gain = required_progress * maxf(delta, 0.0) / maxf(auto_process_duration, 0.01)
 		# 火候偏爱只延长微生、半熟和全熟窗口；生食到微生的等待保持不变。
-		if TestItemDefs.normalize_process_state(item_process_state) in [TestItemDefs.PROCESS_STATE_ROAST_RARE, TestItemDefs.PROCESS_STATE_ROAST_MEDIUM]:
+		if ItemDefinitions.normalize_process_state(item_process_state) in [ItemDefinitions.PROCESS_STATE_ROAST_RARE, ItemDefinitions.PROCESS_STATE_ROAST_MEDIUM]:
 			process_gain /= blessing_auto_duration_multiplier
 	elif cooking_process_mode == PROCESS_MODE_HOLD:
 		process_gain = required_progress * maxf(delta, 0.0) / maxf(hold_process_duration, 0.01)
 	if instant_work:
-		if TestItemDefs.get_process_family(output_process_state) == &"grind" and process_progress < _get_stage_thresholds()[0] * required_progress:
+		if ItemDefinitions.get_process_family(output_process_state) == &"grind" and process_progress < _get_stage_thresholds()[0] * required_progress:
 			process_gain = _get_stage_thresholds()[0] * required_progress - process_progress
 		else:
 			process_gain = required_progress - process_progress
@@ -578,7 +578,7 @@ func _advance_processing(delta: float, other_player: Node, is_tap: bool = false)
 	if process_gain <= 0.0:
 		return true
 	var facility_multipliers: Array = [_get_nearby_support_cook_multiplier(), processing_speed_multiplier, UltimateBoost.get_multiplier(self)]
-	if other_player != null and other_player.has_method("has_blessing_title") and other_player.has_blessing_title("狂暴捣碎") and TestItemDefs.get_process_family(item_process_state) == &"grind" and TestItemDefs.normalize_process_state(item_process_state) == TestItemDefs.PROCESS_STATE_GRIND_COARSE:
+	if other_player != null and other_player.has_method("has_blessing_title") and other_player.has_blessing_title("狂暴捣碎") and ItemDefinitions.get_process_family(item_process_state) == &"grind" and ItemDefinitions.normalize_process_state(item_process_state) == ItemDefinitions.PROCESS_STATE_GRIND_COARSE:
 		facility_multipliers.append(3.0)
 	if cooking_process_mode == PROCESS_MODE_AUTO:
 		facility_multipliers.append(NightEventEffects.multiplier(self, &"roast"))
@@ -597,19 +597,19 @@ func _advance_processing(delta: float, other_player: Node, is_tap: bool = false)
 		process_gain = maxf(coarse_target - process_progress, 0.0)
 		instant_grind_requires_release = true
 
-	var work_cue := TestItemDefs.get_process_family(output_process_state)
+	var work_cue := ItemDefinitions.get_process_family(output_process_state)
 	AudioCue.work(self, &"roast" if cooking_process_mode == PROCESS_MODE_AUTO else work_cue)
 	var previous_progress: float = process_progress
 	process_progress = minf(process_progress + process_gain, required_progress)
 	_update_stage_process_state()
-	if cooking_process_mode != PROCESS_MODE_AUTO and TestItemDefs.get_process_family(output_process_state) == &"grind":
+	if cooking_process_mode != PROCESS_MODE_AUTO and ItemDefinitions.get_process_family(output_process_state) == &"grind":
 		var thresholds: Array[float] = _get_stage_thresholds()
 		var coarse_threshold: float = thresholds[0] * required_progress if not thresholds.is_empty() else required_progress * 0.5
 		if previous_progress < coarse_threshold and process_progress >= coarse_threshold:
 			WorkEvents.completed(other_player, &"grind_coarse")
-			if other_player != null and other_player.has_method("get_blessing_controller"): other_player.get_blessing_controller().on_manual_process_completed(TestItemDefs.PROCESS_STATE_GRIND_COARSE)
+			if other_player != null and other_player.has_method("get_blessing_controller"): other_player.get_blessing_controller().on_manual_process_completed(ItemDefinitions.PROCESS_STATE_GRIND_COARSE)
 	processing_produced_item = true
-	if cooking_process_mode != PROCESS_MODE_AUTO and not TestItemDefs.is_raw_state(item_process_state):
+	if cooking_process_mode != PROCESS_MODE_AUTO and not ItemDefinitions.is_raw_state(item_process_state):
 		Energy.claim_processing(other_player, item_payload)
 	process_stage_index = _get_current_process_stage_index()
 	var normalized_progress: float = process_progress / required_progress
@@ -626,7 +626,7 @@ func _advance_processing(delta: float, other_player: Node, is_tap: bool = false)
 func _is_processing_interrupted(other_player: Node) -> bool:
 	return (
 		cooking_process_mode != PROCESS_MODE_AUTO
-		and TestItemDefs.get_process_family(output_process_state) in [&"cut", &"grind"]
+		and ItemDefinitions.get_process_family(output_process_state) in [&"cut", &"grind"]
 		and is_instance_valid(other_player)
 		and other_player.has_method("is_quicksand_processing_blocked")
 		and other_player.is_quicksand_processing_blocked()
@@ -639,7 +639,7 @@ func _update_stage_process_state() -> void:
 	item_process_state = CookerProcessRules.state_at_progress(output_process_state, item_process_state, process_progress / _get_required_process_progress(), _get_stage_thresholds())
 	# A new raw batch earns the yield once. Reinserted boxes and individual
 	# portions already carry their quantity and must never grow on reprocessing.
-	if batch_servings < 0 and TestItemDefs.get_process_family(item_process_state) == &"grind":
+	if batch_servings < 0 and ItemDefinitions.get_process_family(item_process_state) == &"grind":
 		batch_servings = CarryItemRules.GRIND_SERVINGS + NightEventEffects.grind_yield_bonus(self) + (1 if preload("res://Scripts/Progression/FacilityUpgradeDefs.gd").has(self, &"grind_yield") else 0)
 	_update_item_visual()
 
@@ -658,16 +658,16 @@ func _update_item_visual() -> void:
 	item_sprite.visible = has_item
 	item_sprite.texture = item_texture
 	item_sprite.scale = item_highlight_scale if is_highlighted else item_normal_scale
-	var state_modulate: Color = TestItemDefs.get_item_modulate(item_process_state, item_id)
+	var state_modulate: Color = ItemDefinitions.get_item_modulate(item_process_state, item_id)
 	item_sprite.modulate = state_modulate * (highlight_modulate if is_highlighted else normal_modulate)
 	if is_instance_valid(process_state_mark):
 		process_state_mark.scale = item_sprite.scale
-		if TestItemDefs.get_process_family(item_process_state) == &"grind":
+		if ItemDefinitions.get_process_family(item_process_state) == &"grind":
 			var data: Dictionary = CarryItemRules.seasoning(item_id, item_process_state)
 			if batch_servings >= 0:
 				data["servings"] = batch_servings
-			item_sprite.texture = TestItemDefs.get_item_texture(TestItemDefs.SEASONING_BOX_ID)
-			process_state_mark.call("set_item_data", TestItemDefs.SEASONING_BOX_ID, &"", data, has_item)
+			item_sprite.texture = ItemDefinitions.get_item_texture(ItemDefinitions.SEASONING_BOX_ID)
+			process_state_mark.call("set_item_data", ItemDefinitions.SEASONING_BOX_ID, &"", data, has_item)
 		else:
 			process_state_mark.call("set_item_data", item_id, item_process_state, {}, has_item)
 
@@ -729,15 +729,15 @@ func _get_current_stage_progress() -> float:
 func _get_process_progress_display_mode() -> StringName:
 	if _uses_roast_stage_visual():
 		return &"stage_single"
-	if TestItemDefs.normalize_process_state(output_process_state) == TestItemDefs.PROCESS_STATE_GRIND_FINE:
+	if ItemDefinitions.normalize_process_state(output_process_state) == ItemDefinitions.PROCESS_STATE_GRIND_FINE:
 		return &"split"
 	return &"single"
 
 func _uses_roast_stage_visual() -> bool:
-	return TestItemDefs.normalize_process_state(output_process_state) == TestItemDefs.PROCESS_STATE_ROAST_WELL
+	return ItemDefinitions.normalize_process_state(output_process_state) == ItemDefinitions.PROCESS_STATE_ROAST_WELL
 
 func _uses_grind_stage_visual() -> bool:
-	return TestItemDefs.normalize_process_state(output_process_state) == TestItemDefs.PROCESS_STATE_GRIND_FINE
+	return ItemDefinitions.normalize_process_state(output_process_state) == ItemDefinitions.PROCESS_STATE_GRIND_FINE
 
 func _get_stage_colors() -> Array:
 	if _uses_roast_stage_visual():

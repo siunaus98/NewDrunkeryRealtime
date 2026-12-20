@@ -3,7 +3,7 @@ extends CanvasLayer
 const LevelContext = preload("res://Scripts/Core/LevelContext.gd")
 const RunProgressionState = preload("res://Scripts/Core/RunProgressionState.gd")
 const HealthBar = preload("res://Scripts/UI/HealthBar.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const RecipePresentation = preload("res://Scripts/UI/RecipePresentation.gd")
 
 signal order_exclusions_changed()

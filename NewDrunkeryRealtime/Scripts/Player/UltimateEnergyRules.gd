@@ -13,7 +13,7 @@ static func reward_for(event: StringName, quality: Dictionary = {}) -> float:
 	var base: float = float(REWARDS.get(event, 0))
 	if quality.is_empty():
 		return base
-	var Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+	var Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 	if event == &"serve":
 		var dish := StringName(quality.get("dish_item_id", &""))
 		if Items.is_barrel_drink(dish):

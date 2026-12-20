@@ -8,7 +8,7 @@ const HeldItemBubbleView = preload("res://Scripts/UI/HeldItemBubbleView.gd")
 const InteractionPromptView = preload("res://Scripts/UI/InteractionPromptView.gd")
 const InteractionFocusQuery = preload("res://Scripts/Player/InteractionFocusQuery.gd")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const CarryItemRules = preload("res://Scripts/Kitchen/CarryItemRules.gd")
 
 var player: CharacterBody2D
@@ -18,7 +18,7 @@ var prompt_view: RefCounted
 var push_controller: RefCounted
 
 var held_item_id: StringName = &""
-var held_item_process_state: StringName = TestItemDefs.PROCESS_STATE_NONE
+var held_item_process_state: StringName = ItemDefinitions.PROCESS_STATE_NONE
 var held_item_recipe_signature: String = ""
 var held_item_payload: Dictionary = {}
 var pickup_hold_requires_release: bool = false
@@ -68,23 +68,23 @@ func set_push_controller(new_push_controller: RefCounted) -> void:
 func is_holding_item() -> bool:
 	return held_item_id != &""
 
-func can_pick_up_item(item_id: StringName = &"", process_state: StringName = TestItemDefs.PROCESS_STATE_NONE, payload: Dictionary = {}) -> bool:
+func can_pick_up_item(item_id: StringName = &"", process_state: StringName = ItemDefinitions.PROCESS_STATE_NONE, payload: Dictionary = {}) -> bool:
 	if player.is_carrying_facility():
 		return false
-	if held_item_id == TestItemDefs.DIRTY_PLATE_ID and item_id == TestItemDefs.DIRTY_PLATE_ID:
+	if held_item_id == ItemDefinitions.DIRTY_PLATE_ID and item_id == ItemDefinitions.DIRTY_PLATE_ID:
 		return true
-	return not is_holding_item() or (held_item_id == TestItemDefs.PLATE_ID and (CarryItemRules.can_collect(held_item_payload, item_id, process_state, payload) or CarryItemRules.can_load_dish(held_item_payload, item_id, payload)))
+	return not is_holding_item() or (held_item_id == ItemDefinitions.PLATE_ID and (CarryItemRules.can_collect(held_item_payload, item_id, process_state, payload) or CarryItemRules.can_load_dish(held_item_payload, item_id, payload)))
 
-func pick_up_item(item_id: StringName, item_texture: Texture2D, process_state: StringName = TestItemDefs.PROCESS_STATE_NONE, recipe_signature: String = "", payload: Dictionary = {}) -> bool:
+func pick_up_item(item_id: StringName, item_texture: Texture2D, process_state: StringName = ItemDefinitions.PROCESS_STATE_NONE, recipe_signature: String = "", payload: Dictionary = {}) -> bool:
 	if player.is_carrying_facility():
 		return false
-	if held_item_id == TestItemDefs.DIRTY_PLATE_ID and item_id == TestItemDefs.DIRTY_PLATE_ID:
+	if held_item_id == ItemDefinitions.DIRTY_PLATE_ID and item_id == ItemDefinitions.DIRTY_PLATE_ID:
 		held_item_payload["dirty_plate_count"] = CarryItemRules.dirty_plate_count(held_item_payload) + CarryItemRules.dirty_plate_count(payload)
 		_update_held_item_process_mark()
 		return true
 	if is_holding_item():
 		if not can_pick_up_item(item_id, process_state, payload):
-			if held_item_id == TestItemDefs.PLATE_ID:
+			if held_item_id == ItemDefinitions.PLATE_ID:
 				show_hint("运输盘已满或该物品不能装盘")
 			return false
 		if CarryItemRules.can_load_dish(held_item_payload, item_id, payload):
@@ -100,11 +100,11 @@ func pick_up_item(item_id: StringName, item_texture: Texture2D, process_state: S
 	held_item_payload = payload.duplicate(true)
 
 	held_item_id = item_id
-	held_item_process_state = TestItemDefs.normalize_process_state(process_state)
+	held_item_process_state = ItemDefinitions.normalize_process_state(process_state)
 	held_item_recipe_signature = recipe_signature
 	if held_item_sprite != null:
-		held_item_sprite.texture = TestItemDefs.get_world_item_texture(item_id, held_item_payload, item_texture)
-		held_item_sprite.modulate = TestItemDefs.get_item_modulate(held_item_process_state)
+		held_item_sprite.texture = ItemDefinitions.get_world_item_texture(item_id, held_item_payload, item_texture)
+		held_item_sprite.modulate = ItemDefinitions.get_item_modulate(held_item_process_state)
 		held_item_sprite.visible = held_item_sprite.texture != null
 		preload("res://Scripts/Kitchen/DishPresentation.gd").apply(held_item_sprite, item_id)
 	_update_held_item_process_mark()
@@ -113,7 +113,7 @@ func pick_up_item(item_id: StringName, item_texture: Texture2D, process_state: S
 func set_held_item_payload(payload: Dictionary) -> void:
 	held_item_payload = payload.duplicate(true)
 	if held_item_sprite != null:
-		held_item_sprite.texture = TestItemDefs.get_world_item_texture(held_item_id, held_item_payload, held_item_sprite.texture)
+		held_item_sprite.texture = ItemDefinitions.get_world_item_texture(held_item_id, held_item_payload, held_item_sprite.texture)
 	_update_held_item_process_mark()
 
 func get_held_item_payload() -> Dictionary:
@@ -134,7 +134,7 @@ func get_held_item_recipe_signature() -> String:
 func clear_held_item() -> void:
 	held_item_payload = {}
 	held_item_id = &""
-	held_item_process_state = TestItemDefs.PROCESS_STATE_NONE
+	held_item_process_state = ItemDefinitions.PROCESS_STATE_NONE
 	held_item_recipe_signature = ""
 	if held_item_sprite != null:
 		held_item_sprite.texture = null
@@ -199,11 +199,11 @@ func handle_pickup_drop(aim_direction: Vector2) -> void:
 		return
 	if is_instance_valid(target):
 		if is_holding_item():
-			if held_item_id == TestItemDefs.DIRTY_PLATE_ID and target.has_method("can_take_item") and target.can_take_item(player):
+			if held_item_id == ItemDefinitions.DIRTY_PLATE_ID and target.has_method("can_take_item") and target.can_take_item(player):
 				if target.take_item_to_player(player):
 					AudioCue.play_sfx(&"pickup", -4.0)
 				return
-			if held_item_id == TestItemDefs.PLATE_ID and target.has_method("can_take_item"):
+			if held_item_id == ItemDefinitions.PLATE_ID and target.has_method("can_take_item"):
 				if target.can_take_item(player):
 					if target.take_item_to_player(player):
 						AudioCue.play_sfx(&"pickup", -4.0)
@@ -237,8 +237,8 @@ func _drop_held_item_on_belt(belt: Node2D) -> void:
 
 func _can_drop_held_item_on_ground() -> bool:
 	if not is_holding_item(): return false
-	if held_item_id == TestItemDefs.SEASONING_BOX_ID: return false
-	return not TestItemDefs.is_ingredient(held_item_id) or TestItemDefs.is_raw_state(held_item_process_state)
+	if held_item_id == ItemDefinitions.SEASONING_BOX_ID: return false
+	return not ItemDefinitions.is_ingredient(held_item_id) or ItemDefinitions.is_raw_state(held_item_process_state)
 
 func handle_interact() -> void:
 	var target = _get_current_interaction_target_instance()
@@ -272,7 +272,7 @@ func update_interaction_progress_ui() -> void:
 				)
 			else:
 				interaction_progress_bar.set_state(true, progress_data.get("progress", 0.0))
-			interaction_progress_bar.set_maturity_icon(TestItemDefs.get_process_icon_texture(StringName(progress_data.get("process_state", &""))))
+			interaction_progress_bar.set_maturity_icon(ItemDefinitions.get_process_icon_texture(StringName(progress_data.get("process_state", &""))))
 			_update_interaction_button_prompt()
 			return
 
@@ -378,9 +378,9 @@ func _get_interaction_button_prompt_text() -> String:
 func _can_current_target_pickup_drop(target: Node) -> bool:
 	if not is_instance_valid(target):
 		return false
-	if held_item_id == TestItemDefs.DIRTY_PLATE_ID and target.has_method("can_take_item") and target.can_take_item(player):
+	if held_item_id == ItemDefinitions.DIRTY_PLATE_ID and target.has_method("can_take_item") and target.can_take_item(player):
 		return true
-	if held_item_id == TestItemDefs.PLATE_ID and target.has_method("can_take_item") and target.can_take_item(player):
+	if held_item_id == ItemDefinitions.PLATE_ID and target.has_method("can_take_item") and target.can_take_item(player):
 		return true
 	if is_holding_item():
 		return target.has_method("receive_item_from_player") and target.has_method("can_receive_item") and bool(target.can_receive_item(player))

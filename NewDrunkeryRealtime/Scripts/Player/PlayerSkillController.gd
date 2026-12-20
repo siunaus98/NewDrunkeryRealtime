@@ -4,7 +4,7 @@ const Energy = preload("res://Scripts/Player/UltimateEnergyRules.gd")
 const SmallSkill = preload("res://Scripts/Player/PlayerSmallSkillController.gd")
 const BigSkill = preload("res://Scripts/Player/PlayerBigSkillController.gd")
 const Field = preload("res://Scripts/Player/SmallSkillField.gd")
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const SMALL_SKILL_KEY_LABEL := "U"
 const BIG_SKILL_KEY_LABEL := "I"
 
@@ -108,8 +108,8 @@ func get_facility_work_multiplier(target: Node2D) -> float:
 
 func consume_instant_work(process_state: StringName = &"", station_state: StringName = &"", payload: Dictionary = {}) -> bool:
 	var event: StringName = &"cut"
-	if TestItemDefs.get_process_family(station_state) == &"grind":
-		event = &"grind_fine" if TestItemDefs.normalize_process_state(process_state) == TestItemDefs.PROCESS_STATE_GRIND_COARSE else &"grind_coarse"
+	if ItemDefinitions.get_process_family(station_state) == &"grind":
+		event = &"grind_fine" if ItemDefinitions.normalize_process_state(process_state) == ItemDefinitions.PROCESS_STATE_GRIND_COARSE else &"grind_coarse"
 	elif process_state in [&"order", &"wash", &"cut", &"collect", &"repair"]:
 		event = process_state
 	return player.blessing_controller.try_instant_work(event) or big.try_instant_work(event, payload)

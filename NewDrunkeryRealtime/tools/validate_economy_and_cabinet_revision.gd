@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Requirements = preload("res://Scripts/Core/MenuRequirementsQuery.gd")
 const Rules = preload("res://Scripts/Core/MenuPlanRules.gd")
 const Modifiers = preload("res://Scripts/Progression/RunModifierDefs.gd")

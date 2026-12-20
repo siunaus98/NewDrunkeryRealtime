@@ -2,7 +2,7 @@ extends SceneTree
 
 const State = preload("res://Scripts/Core/RunProgressionState.gd")
 const MenuFlow = preload("res://Scripts/Progression/PostResultMenuFlow.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Sources = preload("res://Scripts/Core/IngredientSourceDefs.gd")
 const Rules = preload("res://Scripts/Core/MenuPlanRules.gd")
 var failures: Array[String] = []

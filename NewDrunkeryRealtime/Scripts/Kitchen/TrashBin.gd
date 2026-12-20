@@ -1,6 +1,6 @@
 extends StaticBody2D
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Carry = preload("res://Scripts/Kitchen/CarryItemRules.gd")
 const BIN_TEXTURE = preload("res://ArtResource/Kitchen/trash_bin.svg")
 var is_carried: bool = false

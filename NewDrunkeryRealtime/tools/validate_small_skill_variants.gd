@@ -3,7 +3,7 @@ extends SceneTree
 const Defs = preload("res://Scripts/Player/SmallSkillDefs.gd")
 const BigDefs = preload("res://Scripts/Player/BigSkillDefs.gd")
 const Field = preload("res://Scripts/Player/SmallSkillField.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Energy = preload("res://Scripts/Player/UltimateEnergyRules.gd")
 const Context = preload("res://Scripts/Core/LevelContext.gd")
 const MAIN = preload("res://Scenes/Main/main.tscn")

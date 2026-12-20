@@ -21,7 +21,7 @@ func _ready() -> void:
 	row.name = "Row"
 	marker.add_child(row)
 	var icon := TextureRect.new()
-	icon.texture = preload("res://Scripts/Kitchen/TestItemDefs.gd").get_item_texture(target.get_ref().stored_item_id)
+	icon.texture = preload("res://Scripts/Kitchen/ItemDefinitions.gd").get_item_texture(target.get_ref().stored_item_id)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.custom_minimum_size = Vector2(48, 48)

@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Cargo = preload("res://Scripts/Facilities/FacilityItems.gd")
 const Travel = preload("res://Scripts/Restaurant/BossArenaTravel.gd")
 var failures: Array[String] = []

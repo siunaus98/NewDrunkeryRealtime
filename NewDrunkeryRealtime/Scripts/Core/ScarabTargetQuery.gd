@@ -1,6 +1,6 @@
 extends RefCounted
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const GROUND_PREFERENCE_DISTANCE: float = 128.0
 
 ## Read-only target selection. Navigation is supplied by the caller so all
@@ -11,7 +11,7 @@ static func is_current_target_valid(scarab: Node2D) -> bool:
 	if scarab.current_target_kind == &"cabinet":
 		return scarab.current_target.has_method("is_scarab_steal_target") and bool(scarab.current_target.is_scarab_steal_target())
 	if scarab.current_target_kind == &"ground":
-		return is_player_interactable(scarab.current_target) and scarab.current_target.has_method("get_item_id") and TestItemDefs.is_ingredient(scarab.current_target.get_item_id())
+		return is_player_interactable(scarab.current_target) and scarab.current_target.has_method("get_item_id") and ItemDefinitions.is_ingredient(scarab.current_target.get_item_id())
 	return false
 
 static func collect(tree: SceneTree, storage_manager: Node, is_in_kitchen: Callable) -> Array[Dictionary]:
@@ -19,7 +19,7 @@ static func collect(tree: SceneTree, storage_manager: Node, is_in_kitchen: Calla
 	for item in tree.get_nodes_in_group("loose_items"):
 		if not is_instance_valid(item) or not item is Node2D:
 			continue
-		if item.has_method("get_item_id") and TestItemDefs.is_ingredient(item.get_item_id()):
+		if item.has_method("get_item_id") and ItemDefinitions.is_ingredient(item.get_item_id()):
 			if is_in_kitchen.call(item.global_position) and is_player_interactable(item):
 				targets.append({"node": item, "kind": &"ground"})
 	for cabinet in tree.get_nodes_in_group("storage_facilities"):

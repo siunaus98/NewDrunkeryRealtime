@@ -2,7 +2,7 @@ extends SceneTree
 
 const Catalog = preload("res://Scripts/Facilities/FacilityCatalog.gd")
 var failures: Array[String] = []
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Cargo = preload("res://Scripts/Facilities/FacilityItems.gd")
 const Effects = preload("res://Scripts/Facilities/FacilityControlEffect.gd")
 var main: Node

@@ -1,7 +1,7 @@
 extends RefCounted
 
 const InteractionProgressBar = preload("res://Scripts/Player/InteractionProgressBar.gd")
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 
 var station_bar: Node2D
 var normal_fill: Color
@@ -39,5 +39,5 @@ func update_station(data: Dictionary) -> void:
 	else:
 		station_bar.fill_color = normal_fill
 		station_bar.set_state(true, progress)
-	station_bar.set_maturity_icon(TestItemDefs.get_process_icon_texture(StringName(data.get("process_state", &""))), Vector2(128, 128))
+	station_bar.set_maturity_icon(ItemDefinitions.get_process_icon_texture(StringName(data.get("process_state", &""))), Vector2(128, 128))
 

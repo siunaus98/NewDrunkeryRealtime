@@ -3,7 +3,7 @@ extends StaticBody2D
 
 const InteractionGeometry = preload("res://Scripts/Core/InteractionGeometry.gd")
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const CarryItemRules = preload("res://Scripts/Kitchen/CarryItemRules.gd")
 const ProcessStateMark = preload("res://Scripts/Kitchen/ProcessStateMark.gd")
 
@@ -39,9 +39,9 @@ var process_state_mark: Node2D
 
 var player: Node2D
 var has_item: bool = false
-var item_id: StringName = TestItemDefs.TEST_ITEM_ID
+var item_id: StringName = ItemDefinitions.TEST_ITEM_ID
 var item_texture: Texture2D
-var item_process_state: StringName = TestItemDefs.PROCESS_STATE_NONE
+var item_process_state: StringName = ItemDefinitions.PROCESS_STATE_NONE
 var item_recipe_signature: String = ""
 var item_payload: Dictionary = {}
 var is_highlighted: bool = false
@@ -114,7 +114,7 @@ func can_receive_item(other_player: Node) -> bool:
 		and other_player.has_method("is_holding_item")
 		and other_player.is_holding_item()
 		and other_player.has_method("get_held_item_id")
-		and TestItemDefs.is_supported_item(other_player.get_held_item_id())
+		and ItemDefinitions.is_supported_item(other_player.get_held_item_id())
 	)
 
 func take_item_to_player(other_player: Node) -> bool:
@@ -131,9 +131,9 @@ func take_item_to_player(other_player: Node) -> bool:
 			_update_item_visual()
 			return true
 		has_item = false
-		item_id = TestItemDefs.TEST_ITEM_ID
+		item_id = ItemDefinitions.TEST_ITEM_ID
 		item_texture = null
-		item_process_state = TestItemDefs.PROCESS_STATE_NONE
+		item_process_state = ItemDefinitions.PROCESS_STATE_NONE
 		item_recipe_signature = ""
 		_update_item_visual()
 		return true
@@ -153,11 +153,11 @@ func receive_item_from_player(other_player: Node) -> bool:
 	if other_player.has_method("get_held_item_texture"):
 		item_texture = other_player.get_held_item_texture()
 	if item_texture == null:
-		item_texture = TestItemDefs.get_item_texture(item_id)
+		item_texture = ItemDefinitions.get_item_texture(item_id)
 	if other_player.has_method("get_held_item_process_state"):
-		item_process_state = TestItemDefs.normalize_process_state(other_player.get_held_item_process_state())
+		item_process_state = ItemDefinitions.normalize_process_state(other_player.get_held_item_process_state())
 	else:
-		item_process_state = TestItemDefs.PROCESS_STATE_NONE
+		item_process_state = ItemDefinitions.PROCESS_STATE_NONE
 	item_recipe_signature = String(other_player.get_held_item_recipe_signature()) if other_player.has_method("get_held_item_recipe_signature") else ""
 	if other_player.has_method("clear_held_item"):
 		other_player.clear_held_item()
@@ -188,9 +188,9 @@ func get_interaction_button_prompt(other_player: Node) -> String:
 func reset_state() -> void:
 	item_payload = {}
 	has_item = false
-	item_id = TestItemDefs.TEST_ITEM_ID
+	item_id = ItemDefinitions.TEST_ITEM_ID
 	item_texture = null
-	item_process_state = TestItemDefs.PROCESS_STATE_NONE
+	item_process_state = ItemDefinitions.PROCESS_STATE_NONE
 	item_recipe_signature = ""
 	is_highlighted = false
 	set_pickup_drop_highlight(false)
@@ -228,10 +228,10 @@ func get_layout_footprint() -> Vector2i:
 
 func _update_item_visual() -> void:
 	meat_sprite.visible = has_item
-	meat_sprite.texture = TestItemDefs.get_world_item_texture(item_id, item_payload, item_texture)
+	meat_sprite.texture = ItemDefinitions.get_world_item_texture(item_id, item_payload, item_texture)
 	preload("res://Scripts/Kitchen/DishPresentation.gd").apply(meat_sprite, item_id if has_item else &"")
 	meat_sprite.scale = meat_highlight_scale if is_highlighted else meat_normal_scale
-	var state_modulate: Color = TestItemDefs.get_item_modulate(item_process_state, item_id)
+	var state_modulate: Color = ItemDefinitions.get_item_modulate(item_process_state, item_id)
 	meat_sprite.modulate = state_modulate * (highlight_modulate if is_highlighted else normal_modulate)
 	if is_instance_valid(process_state_mark):
 		process_state_mark.scale = meat_sprite.scale

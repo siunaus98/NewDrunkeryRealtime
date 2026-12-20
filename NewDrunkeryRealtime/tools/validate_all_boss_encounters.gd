@@ -4,7 +4,7 @@ extends SceneTree
 ## this fixture tests combat contracts, not survival balance or manual pathing.
 const Boss = preload("res://Scripts/Enemies/MapMechanismBoss.gd")
 const Defs = preload("res://Scripts/Core/MapMechanismDefs.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 var failures: Array[String] = []
 var checks: int = 0
 var rows: Array[Dictionary] = []

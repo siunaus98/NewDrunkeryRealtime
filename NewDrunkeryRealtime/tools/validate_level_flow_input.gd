@@ -45,7 +45,7 @@ func _run() -> void:
 	_check(flow.order_group_select_controller.selected_group_index == selected, "Echo, key release and modifier-only events must not move selection.")
 	flow._input(_key(KEY_L))
 	_check(flow.get_current_level_state() == Context.LevelState.MENU_DISH_SELECT, "L must open the menu from order selection.")
-	var introductory_offer: Array[StringName] = [preload("res://Scripts/Kitchen/TestItemDefs.gd").DISH_GOLDEN_FLATBREAD_ID]
+	var introductory_offer: Array[StringName] = [preload("res://Scripts/Kitchen/ItemDefinitions.gd").DISH_GOLDEN_FLATBREAD_ID]
 	flow.progression_state.restore_menu_offer(introductory_offer, &"non_drink")
 	flow._open_menu_dish_overlay(true)
 	flow.menu_dish_select_controller.pending_offer_index = 0
@@ -128,7 +128,7 @@ func _run() -> void:
 	quit(0 if failures.is_empty() else 1)
 
 func _validate_menu_preselection(flow: Node) -> void:
-	const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+	const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 	var offers: Array[StringName] = [Items.DISH_GOLDEN_FLATBREAD_ID]
 	var full_menu: Array[StringName] = [Items.DISH_CRISP_PLATE_ID, Items.DISH_SAND_POTATO_PLATE_ID, Items.DISH_WHITE_PLATE_ID, Items.DISH_FOWL_POT_ID, Items.DISH_QINGMEI_SWEET_BOWL_ID]
 	var selector: Node = flow.menu_dish_select_controller

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const HIGHLIGHT = preload("res://ArtResource/Shaders/dish_highlight.gdshader")
 const SPARK = preload("res://ArtResource/Effects/dish_spark.svg")
 const COLORS: Array[Color] = [Color("f1f0ff"), Color("488fed"), Color("c6a1ff"), Color("ffd376")]

@@ -2,7 +2,7 @@ extends SceneTree
 
 const Catalog = preload("res://Scripts/Facilities/FacilityCatalog.gd")
 const Aura = preload("res://Scripts/Core/SupportFacilityAuraQuery.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 var failures: Array[String] = []
 var main: Node
 var flow: Node

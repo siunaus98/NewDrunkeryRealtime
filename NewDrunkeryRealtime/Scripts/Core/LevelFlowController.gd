@@ -18,7 +18,7 @@ const GlobalModifierSelectController = preload("res://Scripts/UI/GlobalModifierS
 const NightEventController = preload("res://Scripts/Progression/NightEventController.gd")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
 const RunProgressionState = preload("res://Scripts/Core/RunProgressionState.gd")
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const MenuRequirementsQuery = preload("res://Scripts/Core/MenuRequirementsQuery.gd")
 const MapMechanismDefs = preload("res://Scripts/Core/MapMechanismDefs.gd")
 const SandSpiritAid = preload("res://Scripts/Enemies/SandSpiritAid.gd")
@@ -1229,7 +1229,7 @@ func _open_menu_dish_overlay(is_mandatory_update: bool = false, title_text: Stri
 			title_text,
 			offer_header_text
 		)
-		menu_dish_select_controller.set_refresh_status(progression_state.menu_refreshes, is_event, TestItemDefs.get_item_display_name(progression_state.event_menu_target) if is_event else "")
+		menu_dish_select_controller.set_refresh_status(progression_state.menu_refreshes, is_event, ItemDefinitions.get_item_display_name(progression_state.event_menu_target) if is_event else "")
 		if not is_event:
 			menu_dish_select_controller.overlay_body_label.text = "解锁后可在组合台搭配菜单"
 		overlay_controller.set_menu_layout()
@@ -1310,7 +1310,7 @@ func _open_night_planning_overlay() -> void:
 	_set_overlay_layout_mode(true)
 	_set_overlay_visible(true)
 	if night_planning_controller != null and night_planning_controller.has_method("prepare_for_open"):
-		var menu_dish_ids: Array[StringName] = progression_state.get_menu_dish_ids() if progression_state != null else [TestItemDefs.DISH_RED_ID]
+		var menu_dish_ids: Array[StringName] = progression_state.get_menu_dish_ids() if progression_state != null else [ItemDefinitions.DISH_RED_ID]
 		night_planning_controller.prepare_for_open(menu_dish_ids)
 	_update_debug_label()
 
@@ -1819,7 +1819,7 @@ func _refresh_order_groups_for_current_day() -> void:
 		order_group_select_controller.set_current_menu_dish_ids(progression_state.get_menu_dish_ids())
 
 func _build_order_group_for_current_menu(group_data: Dictionary) -> Dictionary:
-	var menu_dish_ids: Array[StringName] = [TestItemDefs.DISH_WHITE_PLATE_ID]
+	var menu_dish_ids: Array[StringName] = [ItemDefinitions.DISH_WHITE_PLATE_ID]
 	if progression_state != null:
 		menu_dish_ids = progression_state.get_menu_dish_ids()
 	var final_boss := progression_state != null and progression_state.day_index == 6
@@ -2030,9 +2030,9 @@ func reconcile_removed_menu_ingredients(allowed_ids: Array[StringName]) -> void:
 	for loose: Node in get_tree().get_nodes_in_group("loose_items"):
 		if not is_instance_valid(loose) or not loose.has_method("get_item_id"): continue
 		var id: StringName = loose.get_item_id()
-		var source_id := StringName(loose.get_item_payload().get("item_id", &"")) if id == TestItemDefs.SEASONING_BOX_ID else id
-		if not TestItemDefs.is_ingredient(source_id) or allowed.has(source_id): continue
-		var amount := int(loose.get_item_payload().get("servings", 1)) if id == TestItemDefs.SEASONING_BOX_ID else 1
+		var source_id := StringName(loose.get_item_payload().get("item_id", &"")) if id == ItemDefinitions.SEASONING_BOX_ID else id
+		if not ItemDefinitions.is_ingredient(source_id) or allowed.has(source_id): continue
+		var amount := int(loose.get_item_payload().get("servings", 1)) if id == ItemDefinitions.SEASONING_BOX_ID else 1
 		storage_manager.add_stock(source_id, maxi(amount, 1))
 		loose.queue_free()
 
@@ -2048,7 +2048,7 @@ func _set_collision_enabled_recursive(node: Node, enabled: bool) -> void:
 		_set_collision_enabled_recursive(child, enabled)
 
 func _collect_current_menu_ingredient_ids() -> Array[StringName]:
-	var menu_dish_ids: Array[StringName] = progression_state.get_menu_dish_ids() if progression_state != null else [TestItemDefs.DISH_RED_ID]
+	var menu_dish_ids: Array[StringName] = progression_state.get_menu_dish_ids() if progression_state != null else [ItemDefinitions.DISH_RED_ID]
 	if tutorial_mode and run_context != null:
 		for order: Dictionary in run_context.selected_order_group.get("boss_special_orders", []):
 			var dish := StringName(order.dish_item_id)
@@ -2059,7 +2059,7 @@ func _collect_current_menu_ingredient_ids() -> Array[StringName]:
 		# fixed signature adds requirements beyond the player's selected menu.
 		for order: Dictionary in OrderGroupDefs.get_boss_special_orders(_get_daily_boss_mechanism_id()):
 			var dish := StringName(order.dish_item_id)
-			if TestItemDefs.is_boss_dish(dish) and dish not in menu_dish_ids:
+			if ItemDefinitions.is_boss_dish(dish) and dish not in menu_dish_ids:
 				menu_dish_ids.append(dish)
 	return MenuRequirementsQuery.collect_ingredient_ids(menu_dish_ids)
 
@@ -2150,7 +2150,7 @@ func get_menu_energy_gain_bonus(event: StringName, quality: Dictionary) -> float
 	# Only completed ordinary orders earn the menu service incentive.
 	if event != &"serve" or bool(quality.get("special_guest", false)): return 0.0
 	var dish := StringName(quality.get("dish_item_id", &""))
-	if not TestItemDefs.is_dish(dish) or TestItemDefs.is_dessert(dish) or TestItemDefs.is_boss_dish(dish): return 0.0
+	if not ItemDefinitions.is_dish(dish) or ItemDefinitions.is_dessert(dish) or ItemDefinitions.is_boss_dish(dish): return 0.0
 	var menu: Array = run_context.selected_order_group.get("regular_menu_dish_ids", []) if run_context != null else []
 	if dish not in menu: return 0.0
 	return float(get_final_menu_flavor_percent()) / 100.0

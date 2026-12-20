@@ -2,7 +2,7 @@ extends RefCounted
 
 ## Food transactions for the monitor boss. Never impersonate a player: eating
 ## cannot award work energy, trigger blessings or take an entire container.
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Carry = preload("res://Scripts/Kitchen/CarryItemRules.gd")
 const Table = preload("res://Scripts/Kitchen/TestTable.gd")
 const Cooker = preload("res://Scripts/Kitchen/TestCooker.gd")

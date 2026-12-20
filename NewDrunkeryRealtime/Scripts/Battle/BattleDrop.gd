@@ -2,7 +2,7 @@ extends Area2D
 
 const InteractionGeometry = preload("res://Scripts/Core/InteractionGeometry.gd")
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
 
 @export var move_drag: float = 860.0
@@ -69,8 +69,8 @@ func _refresh_visual() -> void:
 	if not is_instance_valid(sprite):
 		return
 
-	sprite.texture = TestItemDefs.get_item_texture(item_id)
-	sprite.modulate = TestItemDefs.get_item_modulate(TestItemDefs.PROCESS_STATE_NONE, item_id)
+	sprite.texture = ItemDefinitions.get_item_texture(item_id)
+	sprite.modulate = ItemDefinitions.get_item_modulate(ItemDefinitions.PROCESS_STATE_NONE, item_id)
 	sprite.scale = normal_scale if not is_collected else collected_scale
 
 func _clamp_to_bounds() -> void:

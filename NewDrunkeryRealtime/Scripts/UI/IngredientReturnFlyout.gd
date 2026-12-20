@@ -18,7 +18,7 @@ static func show_for(host: Node, id: StringName, source: Vector2, cabinet: Node2
 	effect.global_position = source
 	effect.z_index = 90
 	effect.sprite = Sprite2D.new()
-	effect.sprite.texture = preload("res://Scripts/Kitchen/TestItemDefs.gd").get_item_texture(id)
+	effect.sprite.texture = preload("res://Scripts/Kitchen/ItemDefinitions.gd").get_item_texture(id)
 	effect.sprite.scale = Vector2.ONE * .5
 	effect.add_child(effect.sprite)
 	if amount > 1:

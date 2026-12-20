@@ -9,7 +9,7 @@ const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 signal purchase_completed(new_gold: int)
 
 const RunProgressionState = preload("res://Scripts/Core/RunProgressionState.gd")
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const IngredientSourceDefs = preload("res://Scripts/Core/IngredientSourceDefs.gd")
 const AttributeForgeDefs = preload("res://Scripts/Progression/AttributeForgeDefs.gd")
 const ShopVisuals = preload("res://Scripts/UI/ShopItemVisuals.gd")
@@ -60,18 +60,18 @@ const SHOP_FACILITY_LIMITS := {
 # Account for yield and combat difficulty within each region, not only access.
 const FROZEN_FOOD_BATCH_SIZE := 3
 const FROZEN_FOOD_BATCH_PRICES := {
-	TestItemDefs.VEG_LEAF_ID: 30,
-	TestItemDefs.RICE_ID: 36,
-	TestItemDefs.EGG_ID: 48,
-	TestItemDefs.MEAT_WHITE_ID: 54,
-	TestItemDefs.SHRIMP_ID: 66,
-	TestItemDefs.CABBAGE_ID: 48,
-	TestItemDefs.MUSHROOM_ID: 54,
-	TestItemDefs.TOFU_ID: 66,
-	TestItemDefs.VEG_ROOT_ID: 60,
-	TestItemDefs.SUN_SEED_ID: 72,
-	TestItemDefs.MEAT_RED_ID: 90,
-	TestItemDefs.CAMEL_MEAT_ID: 108,
+	ItemDefinitions.VEG_LEAF_ID: 30,
+	ItemDefinitions.RICE_ID: 36,
+	ItemDefinitions.EGG_ID: 48,
+	ItemDefinitions.MEAT_WHITE_ID: 54,
+	ItemDefinitions.SHRIMP_ID: 66,
+	ItemDefinitions.CABBAGE_ID: 48,
+	ItemDefinitions.MUSHROOM_ID: 54,
+	ItemDefinitions.TOFU_ID: 66,
+	ItemDefinitions.VEG_ROOT_ID: 60,
+	ItemDefinitions.SUN_SEED_ID: 72,
+	ItemDefinitions.MEAT_RED_ID: 90,
+	ItemDefinitions.CAMEL_MEAT_ID: 108,
 }
 
 func configure_ui(
@@ -622,8 +622,8 @@ func get_unlocked_frozen_food_ids() -> Array[StringName]:
 	var current_day_index: int = progression_state.day_index if progression_state != null else 0
 	var stage := IngredientSourceDefs.get_menu_stage(current_day_index)
 	var result: Array[StringName] = []
-	for item_id: StringName in TestItemDefs.INGREDIENT_IDS:
-		if not TestItemDefs.is_boss_ingredient(item_id) and IngredientSourceDefs.get_ingredient_stage(item_id) <= stage:
+	for item_id: StringName in ItemDefinitions.INGREDIENT_IDS:
+		if not ItemDefinitions.is_boss_ingredient(item_id) and IngredientSourceDefs.get_ingredient_stage(item_id) <= stage:
 			result.append(item_id)
 	return result
 
@@ -632,7 +632,7 @@ func _build_frozen_food_shop_item(selected_item_id: StringName) -> Dictionary:
 		"id": StringName("frozen_%s" % selected_item_id),
 		"type": &"frozen_food",
 		"category": &"frozen",
-		"title": TestItemDefs.get_item_display_name(selected_item_id),
+		"title": ItemDefinitions.get_item_display_name(selected_item_id),
 		"description": "",
 		"cost": _frozen_food_price(selected_item_id),
 		"state_text": "库存 %d" % (storage_manager.get_stock(selected_item_id) if storage_manager != null else 0),

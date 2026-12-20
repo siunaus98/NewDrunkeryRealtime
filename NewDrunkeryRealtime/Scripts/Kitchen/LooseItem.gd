@@ -5,12 +5,12 @@ var conveyor_input_receipts: Dictionary = {}
 
 const InteractionGeometry = preload("res://Scripts/Core/InteractionGeometry.gd")
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const CarryItemRules = preload("res://Scripts/Kitchen/CarryItemRules.gd")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
 
 @export var initial_item_id: StringName = &""
-@export var initial_process_state: StringName = TestItemDefs.PROCESS_STATE_NONE
+@export var initial_process_state: StringName = ItemDefinitions.PROCESS_STATE_NONE
 
 @export var pickup_distance: float = 136.0
 @export var interaction_area_center: Vector2 = Vector2(0, -6)
@@ -60,7 +60,7 @@ const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
 
 var item_id: StringName = &""
 var item_texture: Texture2D
-var item_process_state: StringName = TestItemDefs.PROCESS_STATE_NONE
+var item_process_state: StringName = ItemDefinitions.PROCESS_STATE_NONE
 var item_recipe_signature: String = ""
 var item_payload: Dictionary = {}
 var player: CharacterBody2D
@@ -110,11 +110,11 @@ func _physics_process(delta: float) -> void:
 	_clamp_to_map_bounds()
 	_update_spin(delta)
 
-func setup_item(new_item_id: StringName, new_item_texture: Texture2D, new_item_process_state: StringName = TestItemDefs.PROCESS_STATE_NONE, new_recipe_signature: String = "", payload: Dictionary = {}) -> void:
+func setup_item(new_item_id: StringName, new_item_texture: Texture2D, new_item_process_state: StringName = ItemDefinitions.PROCESS_STATE_NONE, new_recipe_signature: String = "", payload: Dictionary = {}) -> void:
 	item_payload = payload.duplicate(true)
 	item_id = new_item_id
 	item_texture = new_item_texture
-	item_process_state = TestItemDefs.normalize_process_state(new_item_process_state)
+	item_process_state = ItemDefinitions.normalize_process_state(new_item_process_state)
 	item_recipe_signature = new_recipe_signature
 	_refresh_visual()
 
@@ -140,7 +140,7 @@ func set_held_item_payload(payload: Dictionary) -> void:
 	item_payload = payload.duplicate(true)
 	_refresh_visual()
 
-func pick_up_item(incoming_id: StringName, texture: Texture2D, state: StringName = TestItemDefs.PROCESS_STATE_NONE, signature: String = "", payload: Dictionary = {}) -> bool:
+func pick_up_item(incoming_id: StringName, texture: Texture2D, state: StringName = ItemDefinitions.PROCESS_STATE_NONE, signature: String = "", payload: Dictionary = {}) -> bool:
 	if is_transportable_item():
 		return false
 	setup_item(incoming_id, texture, state, signature, payload)
@@ -152,7 +152,7 @@ func get_held_item_texture() -> Texture2D:
 func get_held_item_recipe_signature() -> String:
 	return item_recipe_signature
 
-func can_pick_up_item(_incoming_id: StringName = &"", _incoming_state: StringName = TestItemDefs.PROCESS_STATE_NONE, _payload: Dictionary = {}) -> bool:
+func can_pick_up_item(_incoming_id: StringName = &"", _incoming_state: StringName = ItemDefinitions.PROCESS_STATE_NONE, _payload: Dictionary = {}) -> bool:
 	return false
 
 func try_spend_magic(amount: int) -> bool:
@@ -169,7 +169,7 @@ func show_hint(_message: String) -> void:
 func clear_held_item() -> void:
 	item_id = &""
 	item_texture = null
-	item_process_state = TestItemDefs.PROCESS_STATE_NONE
+	item_process_state = ItemDefinitions.PROCESS_STATE_NONE
 	item_recipe_signature = ""
 	item_payload = {}
 	_refresh_visual()
@@ -179,16 +179,16 @@ func _apply_initial_item_state() -> void:
 		return
 
 	item_id = initial_item_id
-	item_process_state = TestItemDefs.normalize_process_state(initial_process_state)
-	if item_texture == null and TestItemDefs.is_supported_item(item_id):
-		item_texture = TestItemDefs.get_item_texture(item_id)
+	item_process_state = ItemDefinitions.normalize_process_state(initial_process_state)
+	if item_texture == null and ItemDefinitions.is_supported_item(item_id):
+		item_texture = ItemDefinitions.get_item_texture(item_id)
 
 func can_take_item(target_player: Node) -> bool:
 	return not is_queued_for_deletion() and item_id != &"" and target_player.has_method("can_pick_up_item") and target_player.can_pick_up_item(item_id, item_process_state, item_payload)
 
 func is_pickup_drop_focusable(target_player: Node) -> bool:
 	# Invalid plate contents still consume J focus instead of dropping the plate.
-	return not is_queued_for_deletion() and (item_id == TestItemDefs.PLATE_ID or can_take_item(target_player) or can_receive_item(target_player) or CarryItemRules.is_collecting(target_player))
+	return not is_queued_for_deletion() and (item_id == ItemDefinitions.PLATE_ID or can_take_item(target_player) or can_receive_item(target_player) or CarryItemRules.is_collecting(target_player))
 
 func can_take_plate_portion(target_player: Node) -> bool:
 	return not is_queued_for_deletion() and CarryItemRules.can_take_last_portion(target_player, item_id, item_payload)
@@ -200,7 +200,7 @@ func interact_with_player(target_player: Node) -> bool:
 	return true
 
 func is_scarab_steal_target() -> bool:
-	return visible and TestItemDefs.is_ingredient(item_id) and not TestItemDefs.is_boss_ingredient(item_id)
+	return visible and ItemDefinitions.is_ingredient(item_id) and not ItemDefinitions.is_boss_ingredient(item_id)
 
 func can_receive_item(target_player: Node) -> bool:
 	return not is_queued_for_deletion() and CarryItemRules.can_put_into_plate(target_player, item_id, item_payload)
@@ -279,10 +279,10 @@ func _update_item_visual() -> void:
 	if not is_instance_valid(sprite):
 		return
 
-	sprite.texture = TestItemDefs.get_world_item_texture(item_id, item_payload, item_texture)
+	sprite.texture = ItemDefinitions.get_world_item_texture(item_id, item_payload, item_texture)
 	preload("res://Scripts/Kitchen/DishPresentation.gd").apply(sprite, item_id)
 	sprite.scale = highlight_scale if is_highlighted else normal_scale
-	var state_modulate: Color = TestItemDefs.get_item_modulate(item_process_state, item_id)
+	var state_modulate: Color = ItemDefinitions.get_item_modulate(item_process_state, item_id)
 	sprite.modulate = state_modulate * (highlight_modulate if is_highlighted else normal_modulate)
 	if is_instance_valid(process_state_mark):
 		process_state_mark.scale = sprite.scale

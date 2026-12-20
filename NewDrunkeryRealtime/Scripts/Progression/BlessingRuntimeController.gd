@@ -1,6 +1,6 @@
 extends RefCounted
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const BlessingDefs = preload("res://Scripts/Progression/BlessingDefs.gd")
 const Eligibility = preload("res://Scripts/Progression/BlessingEligibility.gd")
 const Refs = preload("res://Scripts/Core/LevelRefs.gd")
@@ -242,7 +242,7 @@ func get_ordinary_move_multiplier() -> float:
 	if has_title("一路向北") and direction.y < -0.1: result += 0.2
 	if has_title("长跑选手"): result += minf(floorf(continuous_move_time) * 0.1, 0.3)
 	if has_title("欢迎光临！") and _is_player_in_kitchen(): result += 0.2
-	if has_title("热盘快递") and _held_item_is_finished_dish() and not TestItemDefs.is_drink(player.get_held_item_id()): result += 0.2
+	if has_title("热盘快递") and _held_item_is_finished_dish() and not ItemDefinitions.is_drink(player.get_held_item_id()): result += 0.2
 	if has_title("设施亲和") and player.is_carrying_facility(): result += 0.2
 	if has_title("并行意识") and _nearby_working_station_count() >= 2: result += 0.15
 	if has_title("今日大吉") and today_luck_stat == &"move": result += 0.3
@@ -255,7 +255,7 @@ func get_ordinary_move_multiplier() -> float:
 
 func get_work_multiplier(station_state: StringName = &"") -> float:
 	var result := _slack_multiplier()
-	var family := TestItemDefs.get_process_family(station_state)
+	var family := ItemDefinitions.get_process_family(station_state)
 	if has_title("牛马赐福"): result += 0.25
 	if has_title("磨刀精神") and still_time >= 2: result += 0.5
 	if has_title("并行意识") and _nearby_working_station_count() >= 2: result += 0.3
@@ -458,7 +458,7 @@ func on_order_completed(data: Dictionary) -> Dictionary:
 		notify_effect("天降小费", "本次金币与经验收益 +40%")
 	for key in ["gold_reward", "xp_reward"]: result[key] = roundi(float(data.get(key, 0)) * (1 + bonus))
 	if has_title("开门红") and bool(data.get("customer_completed", false)) and int(data.get("day_completed_customer_index", 99)) < 3: result.gold_reward = roundi(float(result.gold_reward) * 1.5)
-	if has_title("甜品笑容") and TestItemDefs.is_dessert(dish) and not bool(data.get("rewards_disabled", false)): result.xp_reward += roundi(TestItemDefs.get_dish_xp_reward(dish) * 0.5)
+	if has_title("甜品笑容") and ItemDefinitions.is_dessert(dish) and not bool(data.get("rewards_disabled", false)): result.xp_reward += roundi(ItemDefinitions.get_dish_xp_reward(dish) * 0.5)
 	if has_title("满足笑容"): timers["serve_move"] = 3.0
 	last_dish_id = dish
 	return result
@@ -481,18 +481,18 @@ func on_assembly_result(success: bool, output: StringName, inputs: Array) -> Dic
 	_count("assemblies")
 	if has_title("组合巧手"): timers["assembly_work"] = 10.0
 	if has_title("剩料大师"):
-		var tier := clampi(TestItemDefs.get_dish_difficulty(output), 1, 3)
+		var tier := clampi(ItemDefinitions.get_dish_difficulty(output), 1, 3)
 		if roll([0.5, 0.3, 0.2][tier - 1]):
 			var refund := _pick_refund_item(inputs)
 			_refund_to_stock(refund)
-			if not refund.is_empty(): notify_effect("剩料大师", "%s +1 · 已回仓" % TestItemDefs.get_item_display_name(StringName(refund.item_id)))
+			if not refund.is_empty(): notify_effect("剩料大师", "%s +1 · 已回仓" % ItemDefinitions.get_item_display_name(StringName(refund.item_id)))
 	return {}
 
 func on_station_item_taken(state: StringName, finished: bool) -> void:
-	if finished and TestItemDefs.get_process_family(state) == &"roast" and has_title("烤炉工"): timers["hot_move"] = 1.0
+	if finished and ItemDefinitions.get_process_family(state) == &"roast" and has_title("烤炉工"): timers["hot_move"] = 1.0
 
 func on_manual_process_completed(state: StringName) -> void:
-	last_manual_process_family = TestItemDefs.get_process_family(state)
+	last_manual_process_family = ItemDefinitions.get_process_family(state)
 	timers["manual_chain"] = 10.0
 	if has_title("厨具亲和"):
 		_count("utensils")
@@ -576,10 +576,10 @@ func _active_orders_require_state(station_state: StringName) -> bool:
 	var manager := _order_manager()
 	if manager == null or not manager.has_method("get_active_orders"):
 		return false
-	var family := TestItemDefs.get_process_family(station_state)
+	var family := ItemDefinitions.get_process_family(station_state)
 	for order_data in manager.get_active_orders():
 		for recipe_item in order_data.get("recipe_items", []):
-			if TestItemDefs.get_process_family(StringName(recipe_item.get("process_state", &""))) == family:
+			if ItemDefinitions.get_process_family(StringName(recipe_item.get("process_state", &""))) == family:
 				return true
 	return false
 
@@ -593,7 +593,7 @@ func _nearby_working_station_count() -> int:
 	return count
 
 func _is_other_manual_family(station_state: StringName) -> bool:
-	var family := TestItemDefs.get_process_family(station_state)
+	var family := ItemDefinitions.get_process_family(station_state)
 	return last_manual_process_family != &"" and family != &"" and family != last_manual_process_family
 
 func _is_player_in_kitchen() -> bool:
@@ -609,19 +609,19 @@ func _get_player_zone_id() -> StringName:
 	return StringName(map.get_zone_for_point(player.global_position)) if map != null and map.has_method("get_zone_for_point") else &""
 
 func _held_item_is_finished_dish() -> bool:
-	return player != null and player.has_method("get_held_item_id") and TestItemDefs.is_dish(player.get_held_item_id())
+	return player != null and player.has_method("get_held_item_id") and ItemDefinitions.is_dish(player.get_held_item_id())
 
 func _held_item_is_raw() -> bool:
 	return (
 		player != null
 		and player.has_method("get_held_item_id")
 		and player.has_method("get_held_item_process_state")
-		and TestItemDefs.is_ingredient(player.get_held_item_id())
-		and TestItemDefs.is_raw_state(player.get_held_item_process_state())
+		and ItemDefinitions.is_ingredient(player.get_held_item_id())
+		and ItemDefinitions.is_raw_state(player.get_held_item_process_state())
 	)
 
 func _held_item_is_processed_ingredient() -> bool:
-	return player != null and player.has_method("get_held_item_id") and TestItemDefs.is_ingredient(player.get_held_item_id()) and not _held_item_is_raw()
+	return player != null and player.has_method("get_held_item_id") and ItemDefinitions.is_ingredient(player.get_held_item_id()) and not _held_item_is_raw()
 
 func _health_ratio() -> float:
 	return player.get_health_ratio_for_blessings() if player != null and player.has_method("get_health_ratio_for_blessings") else 1.0
@@ -668,10 +668,10 @@ func _is_battle_region_center(point: Vector2) -> bool:
 func _pick_refund_item(input_items: Array) -> Dictionary:
 	var candidates: Array[Dictionary] = []
 	for item_data in input_items:
-		if item_data is Dictionary and StringName(item_data.get("item_id", &"")) == TestItemDefs.SEASONING_BOX_ID:
+		if item_data is Dictionary and StringName(item_data.get("item_id", &"")) == ItemDefinitions.SEASONING_BOX_ID:
 			var ingredient := StringName(item_data.get("payload", {}).get("item_id", &""))
-			if TestItemDefs.is_ingredient(ingredient): candidates.append({"item_id": ingredient})
-		if item_data is Dictionary and TestItemDefs.is_ingredient(StringName(item_data.get("item_id", &""))) and not TestItemDefs.is_drink(StringName(item_data.get("item_id", &""))):
+			if ItemDefinitions.is_ingredient(ingredient): candidates.append({"item_id": ingredient})
+		if item_data is Dictionary and ItemDefinitions.is_ingredient(StringName(item_data.get("item_id", &""))) and not ItemDefinitions.is_drink(StringName(item_data.get("item_id", &""))):
 			candidates.append((item_data as Dictionary).duplicate(true))
 	return candidates[rng.randi_range(0, candidates.size() - 1)] if not candidates.is_empty() else {}
 
@@ -681,33 +681,33 @@ func try_dispose_trash(target: Node) -> bool:
 	var index := -1
 	var entry: Dictionary = {}
 	for i in range(items.size()):
-		if StringName(items[i].get("item_id", &"")) == TestItemDefs.TRASH_ID:
+		if StringName(items[i].get("item_id", &"")) == ItemDefinitions.TRASH_ID:
 			index = i
 			entry = items[i]
 			break
-	if entry.is_empty() and target.get("item_id") == TestItemDefs.TRASH_ID:
-		entry = {"item_id": TestItemDefs.TRASH_ID, "payload": target.get("item_payload")}
+	if entry.is_empty() and target.get("item_id") == ItemDefinitions.TRASH_ID:
+		entry = {"item_id": ItemDefinitions.TRASH_ID, "payload": target.get("item_payload")}
 	if entry.is_empty(): return false
 	var payload: Dictionary = entry.get("payload", {})
 	var inputs: Array = Array(payload.get("trash_ingredients", [])).duplicate(true)
 	var eligible: Array = []
 	for input in inputs:
-		if input is Dictionary and TestItemDefs.is_ingredient(StringName(input.get("item_id", &""))): eligible.append(input)
-		elif input is Dictionary and StringName(input.get("item_id", &"")) == TestItemDefs.SEASONING_BOX_ID:
+		if input is Dictionary and ItemDefinitions.is_ingredient(StringName(input.get("item_id", &""))): eligible.append(input)
+		elif input is Dictionary and StringName(input.get("item_id", &"")) == ItemDefinitions.SEASONING_BOX_ID:
 			var ingredient := StringName(input.get("payload", {}).get("item_id", &""))
-			if TestItemDefs.is_ingredient(ingredient): eligible.append({"item_id": ingredient})
+			if ItemDefinitions.is_ingredient(ingredient): eligible.append({"item_id": ingredient})
 	var count := floori(eligible.size() * 0.5)
 	for i in range(count):
 		var pick := rng.randi_range(0, eligible.size() - 1)
 		_refund_to_stock(eligible[pick])
 		eligible.remove_at(pick)
 	if index >= 0:
-		if bool(payload.get("uses_plate", false)): items[index] = {"item_id": TestItemDefs.DIRTY_PLATE_ID, "texture": TestItemDefs.get_item_texture(TestItemDefs.DIRTY_PLATE_ID), "process_state": &"", "payload": {}}
+		if bool(payload.get("uses_plate", false)): items[index] = {"item_id": ItemDefinitions.DIRTY_PLATE_ID, "texture": ItemDefinitions.get_item_texture(ItemDefinitions.DIRTY_PLATE_ID), "process_state": &"", "payload": {}}
 		else: items.remove_at(index)
 	elif bool(payload.get("uses_plate", false)):
-		target.item_id = TestItemDefs.DIRTY_PLATE_ID
+		target.item_id = ItemDefinitions.DIRTY_PLATE_ID
 		target.item_payload = {}
-		if target.get("item_texture") != null: target.item_texture = TestItemDefs.get_item_texture(TestItemDefs.DIRTY_PLATE_ID)
+		if target.get("item_texture") != null: target.item_texture = ItemDefinitions.get_item_texture(ItemDefinitions.DIRTY_PLATE_ID)
 	else:
 		if target.get("has_item") != null:
 			target.has_item = false
@@ -722,5 +722,5 @@ func can_dispose_trash(target: Node) -> bool:
 	if target == null or not has_title("垃圾处理者") or player.is_holding_item(): return false
 	if target.get("stored_items") is Array:
 		for entry in target.get("stored_items"):
-			if StringName(entry.get("item_id", &"")) == TestItemDefs.TRASH_ID: return true
-	return target.get("item_id") == TestItemDefs.TRASH_ID and target.get("has_item") != false
+			if StringName(entry.get("item_id", &"")) == ItemDefinitions.TRASH_ID: return true
+	return target.get("item_id") == ItemDefinitions.TRASH_ID and target.get("has_item") != false

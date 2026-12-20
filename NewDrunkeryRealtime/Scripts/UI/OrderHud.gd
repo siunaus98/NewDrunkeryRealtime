@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
 
 @export var card_size: Vector2 = Vector2(224.0, 288.0)
@@ -338,7 +338,7 @@ func _create_customer_card(orders: Array) -> Panel:
 	card.get_node("WaitingTable").visible = waiting
 	for order: Dictionary in orders:
 		var icon := TextureRect.new()
-		icon.texture = TestItemDefs.get_item_texture(StringName(order.get("dish_item_id", &"")))
+		icon.texture = ItemDefinitions.get_item_texture(StringName(order.get("dish_item_id", &"")))
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.custom_minimum_size = Vector2(38, 38)
@@ -362,8 +362,8 @@ func _create_customer_card(orders: Array) -> Panel:
 		row.size = Vector2(card_size.x - 24, 140)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		dishes.add_child(row)
-		_add_icon(row, "DishIcon", TestItemDefs.get_item_texture(dish_id), Vector2.ZERO, Vector2(54, 54))
-		_add_label(row, "DishName", String(order.get("dish_name", TestItemDefs.get_item_display_name(dish_id))), Vector2(66, 6), Vector2(row.size.x - 66, 42), 23)
+		_add_icon(row, "DishIcon", ItemDefinitions.get_item_texture(dish_id), Vector2.ZERO, Vector2(54, 54))
+		_add_label(row, "DishName", String(order.get("dish_name", ItemDefinitions.get_item_display_name(dish_id))), Vector2(66, 6), Vector2(row.size.x - 66, 42), 23)
 		_add_label(row, "TableLabel", str(int(order.get("target_slot", 1))), Vector2(0, 10), Vector2(42, 32), 20)
 		_add_label(row, "CourseLabel", "%d/%d" % [int(order.get("customer_order_index", order.get("special_guest_index", 0))) + 1, maxi(int(order.get("customer_order_total", order.get("special_guest_total", 1))), 1)] if sequential else "", Vector2(row.size.x - 48, 10), Vector2(48, 32), 18)
 		var recipe_row := Control.new()
@@ -374,7 +374,7 @@ func _create_customer_card(orders: Array) -> Panel:
 		recipe_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(recipe_row)
 		var ingredients: Array = order.get("recipe_items", [])
-		if ingredients.is_empty(): ingredients = TestItemDefs.get_display_recipe_for_dish(dish_id)
+		if ingredients.is_empty(): ingredients = ItemDefinitions.get_display_recipe_for_dish(dish_id)
 		_rebuild_recipe_icons(recipe_row, ingredients)
 	var frame := ColorRect.new()
 	frame.name = "PatienceBarFrame"
@@ -399,18 +399,18 @@ func _rebuild_recipe_icons(row: Control, recipe_items: Array) -> void:
 		child.queue_free()
 	# The main dish icon already identifies a basic drink. Its recipe shows
 	# only the raw ingredient with a brewing badge, never a duplicate drink.
-	var standalone_drink := TestItemDefs.is_barrel_drink(StringName(row.get_meta("dish_id", &"")))
+	var standalone_drink := ItemDefinitions.is_barrel_drink(StringName(row.get_meta("dish_id", &"")))
 	var portions: Array[Dictionary] = []
 	for entry: Variant in recipe_items:
 		if entry is Dictionary:
 			for _index in range(maxi(int(entry.get("count", 1)), 1)):
 				var portion: Dictionary = entry.duplicate(true)
 				var portion_id := StringName(portion.get("item_id", &""))
-				if standalone_drink and TestItemDefs.is_barrel_drink(portion_id):
-					portion["item_id"] = TestItemDefs.get_barrel_input_item_id(portion_id)
+				if standalone_drink and ItemDefinitions.is_barrel_drink(portion_id):
+					portion["item_id"] = ItemDefinitions.get_barrel_input_item_id(portion_id)
 					portion["source"] = &"barrel"
 				elif StringName(portion.get("source", &"")) == &"barrel" and not standalone_drink:
-					var brewed_id := TestItemDefs.get_barrel_drink_for_input(StringName(portion.get("item_id", &"")))
+					var brewed_id := ItemDefinitions.get_barrel_drink_for_input(StringName(portion.get("item_id", &"")))
 					if brewed_id != &"": portion["item_id"] = brewed_id
 				portions.append(portion)
 	row.set_meta("recipe_content_height", 0.0)
@@ -418,9 +418,9 @@ func _rebuild_recipe_icons(row: Control, recipe_items: Array) -> void:
 		return
 	var unit_count := 0
 	for portion: Dictionary in portions:
-		unit_count += 2 if TestItemDefs.is_barrel_drink(StringName(portion.get("item_id", &""))) else 1
+		unit_count += 2 if ItemDefinitions.is_barrel_drink(StringName(portion.get("item_id", &""))) else 1
 	var unit_width := 58.0
-	var minimum_columns := 2 if portions.any(func(entry: Dictionary) -> bool: return TestItemDefs.is_barrel_drink(StringName(entry.get("item_id", &"")))) else 1
+	var minimum_columns := 2 if portions.any(func(entry: Dictionary) -> bool: return ItemDefinitions.is_barrel_drink(StringName(entry.get("item_id", &"")))) else 1
 	var columns := maxi(mini(unit_count, floori(row.size.x / unit_width)), minimum_columns)
 	var width := row.size.x / float(columns)
 	var panel_height := 68.0
@@ -429,7 +429,7 @@ func _rebuild_recipe_icons(row: Control, recipe_items: Array) -> void:
 	var unit_cursor := 0
 	var row_index := 0
 	for entry: Dictionary in portions:
-		var drink := TestItemDefs.is_barrel_drink(StringName(entry.get("item_id", &"")))
+		var drink := ItemDefinitions.is_barrel_drink(StringName(entry.get("item_id", &"")))
 		var span := 2 if drink else 1
 		if unit_cursor > 0 and unit_cursor + span > columns:
 			unit_cursor = 0
@@ -449,11 +449,11 @@ func _rebuild_recipe_icons(row: Control, recipe_items: Array) -> void:
 			# remains visible beside its source, so a player can identify the
 			# requested wine at a glance instead of reverse-engineering the droplet.
 			var paired_size := minf(44.0, (panel.size.x - 28.0) * 0.5)
-			var drink_icon := _add_icon(panel, "DrinkIcon", TestItemDefs.get_item_texture(item_id), Vector2(4, (panel.size.y - paired_size) * 0.5), Vector2.ONE * paired_size)
-			drink_icon.tooltip_text = TestItemDefs.get_item_display_name(item_id)
-			var raw_id := TestItemDefs.get_barrel_input_item_id(item_id)
-			var raw_icon := _add_icon(panel, "IngredientIcon", TestItemDefs.get_item_texture(raw_id), Vector2(panel.size.x - paired_size - 14, (panel.size.y - paired_size) * 0.5), Vector2.ONE * paired_size)
-			raw_icon.tooltip_text = TestItemDefs.get_item_display_name(raw_id)
+			var drink_icon := _add_icon(panel, "DrinkIcon", ItemDefinitions.get_item_texture(item_id), Vector2(4, (panel.size.y - paired_size) * 0.5), Vector2.ONE * paired_size)
+			drink_icon.tooltip_text = ItemDefinitions.get_item_display_name(item_id)
+			var raw_id := ItemDefinitions.get_barrel_input_item_id(item_id)
+			var raw_icon := _add_icon(panel, "IngredientIcon", ItemDefinitions.get_item_texture(raw_id), Vector2(panel.size.x - paired_size - 14, (panel.size.y - paired_size) * 0.5), Vector2.ONE * paired_size)
+			raw_icon.tooltip_text = ItemDefinitions.get_item_display_name(raw_id)
 			_add_label(panel, "OpenBracket", "(", Vector2(raw_icon.position.x - 10, 0), Vector2(10, panel.size.y), 22)
 			_add_label(panel, "CloseBracket", ")", Vector2(panel.size.x - 12, 0), Vector2(10, panel.size.y), 22)
 			preload("res://Scripts/UI/RecipePresentation.gd").add_brew_badge(raw_icon, minf(16.0, paired_size * .42))
@@ -461,17 +461,17 @@ func _rebuild_recipe_icons(row: Control, recipe_items: Array) -> void:
 			continue
 		# Keep the ingredient artwork visually centred in the card instead of
 		# pinning it to the top edge.  The process badge remains at the bottom.
-		var icon := _add_icon(panel, "IngredientIcon", TestItemDefs.get_item_texture(item_id), Vector2((panel.size.x - icon_size) * 0.5, 3), Vector2.ONE * icon_size)
-		icon.tooltip_text = TestItemDefs.get_item_display_name(item_id)
+		var icon := _add_icon(panel, "IngredientIcon", ItemDefinitions.get_item_texture(item_id), Vector2((panel.size.x - icon_size) * 0.5, 3), Vector2.ONE * icon_size)
+		icon.tooltip_text = ItemDefinitions.get_item_display_name(item_id)
 		if needs_brewing:
 			preload("res://Scripts/UI/RecipePresentation.gd").add_brew_badge(icon)
 		var state := StringName(entry.get("process_state", &""))
-		var texture := TestItemDefs.get_process_icon_texture(state)
+		var texture := ItemDefinitions.get_process_icon_texture(state)
 		if texture != null:
 			var process_size := 22.0
 			var process_y := panel.size.y - process_size - 3.0
 			var process_icon := _add_icon(panel, "ProcessIcon", texture, Vector2((panel.size.x - process_size) * 0.5, process_y), Vector2.ONE * process_size)
-			process_icon.tooltip_text = TestItemDefs.get_process_display_name(state)
+			process_icon.tooltip_text = ItemDefinitions.get_process_display_name(state)
 			process_icon.set_meta("process_state", state)
 		unit_cursor += span
 	row.set_meta("recipe_content_height", (row_index + 1) * row_height)
@@ -516,11 +516,11 @@ func _update_card_progress(card: Panel) -> void:
 
 func _portion_count(order: Dictionary) -> int:
 	var entries: Array = order.get("recipe_items", [])
-	if entries.is_empty(): entries = TestItemDefs.get_display_recipe_for_dish(StringName(order.get("dish_item_id", &"")))
+	if entries.is_empty(): entries = ItemDefinitions.get_display_recipe_for_dish(StringName(order.get("dish_item_id", &"")))
 	var count := 0
 	for entry: Dictionary in entries:
 		var portions := maxi(int(entry.get("count", 1)), 1)
-		count += portions * (2 if TestItemDefs.is_barrel_drink(StringName(entry.get("item_id", &""))) or StringName(entry.get("source", &"")) == &"barrel" else 1)
+		count += portions * (2 if ItemDefinitions.is_barrel_drink(StringName(entry.get("item_id", &""))) or StringName(entry.get("source", &"")) == &"barrel" else 1)
 	return count
 
 func _preferred_width(card: Panel) -> float:
@@ -629,7 +629,7 @@ func _layout_card_contents(card: Panel, width: float) -> float:
 		recipes.size.x = row.size.x
 		var order: Dictionary = orders[dishes.get_children().find(row)]
 		var entries: Array = order.get("recipe_items", [])
-		if entries.is_empty(): entries = TestItemDefs.get_display_recipe_for_dish(StringName(order.get("dish_item_id", &"")))
+		if entries.is_empty(): entries = ItemDefinitions.get_display_recipe_for_dish(StringName(order.get("dish_item_id", &"")))
 		_rebuild_recipe_icons(recipes, entries)
 		var recipe_height: float = recipes.get_meta("recipe_content_height", 0.0)
 		recipes.size.y = recipe_height

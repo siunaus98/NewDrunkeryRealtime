@@ -3,11 +3,11 @@ extends StaticBody2D
 
 const InteractionGeometry = preload("res://Scripts/Core/InteractionGeometry.gd")
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
 
 @export var front_collision_z: int = 0
-@export var stored_item_id: StringName = TestItemDefs.MEAT_RED_ID
+@export var stored_item_id: StringName = ItemDefinitions.MEAT_RED_ID
 @export var pickup_distance: float = 172.0
 @export var interaction_area_center: Vector2 = Vector2(0, -10)
 @export var interaction_area_size: Vector2 = Vector2(136, 132)
@@ -106,7 +106,7 @@ func can_take_item(other_player: Node) -> bool:
 		return false
 	if storage_manager.get_available_stock(stored_item_id) <= 0:
 		return false
-	return other_player.has_method("can_pick_up_item") and other_player.can_pick_up_item(stored_item_id, TestItemDefs.PROCESS_STATE_NONE)
+	return other_player.has_method("can_pick_up_item") and other_player.can_pick_up_item(stored_item_id, ItemDefinitions.PROCESS_STATE_NONE)
 
 func is_scarab_steal_target() -> bool:
 	# Boss ingredients are protected. Other sources follow menu/visibility
@@ -118,7 +118,7 @@ func is_scarab_steal_target() -> bool:
 func is_ordinary_stock_event_source() -> bool:
 	# Locked stone cabinets may retain hidden stock, but it is not part of
 	# the restaurant's usable inventory for theft or voluntary event trades.
-	return is_visible_in_tree() and menu_item_enabled and storage_manager != null and not TestItemDefs.is_boss_ingredient(stored_item_id)
+	return is_visible_in_tree() and menu_item_enabled and storage_manager != null and not ItemDefinitions.is_boss_ingredient(stored_item_id)
 
 func get_scarab_steal_reach() -> float:
 	# Allow arrival tolerance around the four cardinal stand-off points.
@@ -152,7 +152,7 @@ func can_receive_item(other_player: Node) -> bool:
 		return false
 	if other_player.get_held_item_id() != stored_item_id:
 		return false
-	if TestItemDefs.normalize_process_state(other_player.get_held_item_process_state()) != TestItemDefs.PROCESS_STATE_NONE:
+	if ItemDefinitions.normalize_process_state(other_player.get_held_item_process_state()) != ItemDefinitions.PROCESS_STATE_NONE:
 		return false
 	if not _has_room_for_item():
 		return false
@@ -166,8 +166,8 @@ func take_item_to_player(other_player: Node) -> bool:
 	if not other_player.has_method("pick_up_item"):
 		return false
 
-	var item_texture: Texture2D = TestItemDefs.get_item_texture(stored_item_id)
-	var was_picked_up: Variant = other_player.pick_up_item(stored_item_id, item_texture, TestItemDefs.PROCESS_STATE_NONE)
+	var item_texture: Texture2D = ItemDefinitions.get_item_texture(stored_item_id)
+	var was_picked_up: Variant = other_player.pick_up_item(stored_item_id, item_texture, ItemDefinitions.PROCESS_STATE_NONE)
 	if not (was_picked_up is bool and was_picked_up):
 		return false
 
@@ -221,7 +221,7 @@ func show_ingredient_source_hint() -> void:
 		old_hint.queue_free()
 	var bubble := Label.new()
 	bubble.name = "IngredientSourceHint"
-	bubble.text = "%s来源\n%s" % [TestItemDefs.get_item_display_name(stored_item_id), SourceDefs.format_source_hint(stored_item_id)]
+	bubble.text = "%s来源\n%s" % [ItemDefinitions.get_item_display_name(stored_item_id), SourceDefs.format_source_hint(stored_item_id)]
 	bubble.position = Vector2(-145.0, -148.0)
 	bubble.z_index = 40
 	bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -296,8 +296,8 @@ func reset_state() -> void:
 func _refresh_content() -> void:
 	_update_menu_visibility()
 	if item_icon != null:
-		item_icon.texture = TestItemDefs.get_item_texture(stored_item_id)
-		item_icon.modulate = TestItemDefs.get_item_modulate(TestItemDefs.PROCESS_STATE_NONE, stored_item_id)
+		item_icon.texture = ItemDefinitions.get_item_texture(stored_item_id)
+		item_icon.modulate = ItemDefinitions.get_item_modulate(ItemDefinitions.PROCESS_STATE_NONE, stored_item_id)
 
 	var fresh_amount: int = 0
 	var frozen_amount: int = 0
@@ -312,7 +312,7 @@ func _refresh_content() -> void:
 		fresh_stock_label.hide()
 	if frozen_stock_label != null:
 		frozen_stock_label.text = str(fresh_amount + frozen_amount)
-		frozen_stock_label.tooltip_text = TestItemDefs.get_item_display_name(stored_item_id)
+		frozen_stock_label.tooltip_text = ItemDefinitions.get_item_display_name(stored_item_id)
 
 func _layout_stock_label() -> void:
 	if frozen_stock_label == null:
@@ -332,7 +332,7 @@ func _apply_visual_state() -> void:
 	if item_icon != null:
 		item_icon.visible = menu_item_enabled
 		item_icon.scale = item_icon_highlight_scale if is_highlighted else item_icon_normal_scale
-		item_icon.modulate = TestItemDefs.get_item_modulate(TestItemDefs.PROCESS_STATE_NONE, stored_item_id) * (highlight_modulate if is_highlighted else normal_modulate)
+		item_icon.modulate = ItemDefinitions.get_item_modulate(ItemDefinitions.PROCESS_STATE_NONE, stored_item_id) * (highlight_modulate if is_highlighted else normal_modulate)
 		item_icon.z_index = front_z + 1 if is_player_in_front else back_z + 1
 	if frozen_stock_label != null:
 		frozen_stock_label.visible = menu_item_enabled

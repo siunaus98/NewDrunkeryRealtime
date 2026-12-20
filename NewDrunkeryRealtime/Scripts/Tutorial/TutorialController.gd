@@ -1,6 +1,6 @@
 extends Node2D
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Context = preload("res://Scripts/Core/LevelContext.gd")
 const Style = preload("res://Scripts/UI/AtelierStyle.gd")
 const Layout = preload("res://Scripts/Tutorial/TutorialFacilityLayout.gd")

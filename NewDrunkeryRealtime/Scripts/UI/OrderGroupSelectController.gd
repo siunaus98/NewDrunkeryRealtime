@@ -1,6 +1,6 @@
 extends Node
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 
 var overlay_title_label: Label
 var overlay_body_label: Label
@@ -47,7 +47,7 @@ func set_order_groups(new_order_groups: Array[Dictionary]) -> void:
 func set_current_menu_dish_ids(new_menu_dish_ids: Array[StringName]) -> void:
 	current_menu_dish_ids = new_menu_dish_ids.duplicate()
 	if current_menu_dish_ids.is_empty():
-		current_menu_dish_ids.append(TestItemDefs.DISH_RED_ID)
+		current_menu_dish_ids.append(ItemDefinitions.DISH_RED_ID)
 
 func prepare_for_open() -> void:
 	selected_group_index = 0 if order_groups.size() == 1 else -1
@@ -236,16 +236,16 @@ func _stringify_id_list(values: Variant) -> Array[String]:
 	return result
 
 func _get_item_display_name(item_id: StringName) -> String:
-	return TestItemDefs.get_item_display_name(item_id)
+	return ItemDefinitions.get_item_display_name(item_id)
 
 func _collect_menu_items_by_kind(meat_only: bool) -> Array[StringName]:
 	var result: Array[StringName] = []
 	for dish_id in current_menu_dish_ids:
-		for entry in TestItemDefs.get_recipe_for_dish(dish_id):
+		for entry in ItemDefinitions.get_recipe_for_dish(dish_id):
 			if not (entry is Dictionary):
 				continue
 			var item_id := StringName(entry.get("item_id", &""))
-			if not TestItemDefs.is_ingredient(item_id):
+			if not ItemDefinitions.is_ingredient(item_id):
 				continue
 			if _is_meat_item(item_id) != meat_only:
 				continue
@@ -254,4 +254,4 @@ func _collect_menu_items_by_kind(meat_only: bool) -> Array[StringName]:
 	return result
 
 func _is_meat_item(item_id: StringName) -> bool:
-	return item_id in [TestItemDefs.MEAT_RED_ID, TestItemDefs.MEAT_WHITE_ID, TestItemDefs.SHRIMP_ID]
+	return item_id in [ItemDefinitions.MEAT_RED_ID, ItemDefinitions.MEAT_WHITE_ID, ItemDefinitions.SHRIMP_ID]

@@ -1,7 +1,7 @@
 extends RefCounted
 
 static func build(dish_id: StringName, font_size: int = 20) -> HBoxContainer:
-	var items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+	var items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 	var row := HBoxContainer.new()
 	row.name = "DishBaseRewards"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE

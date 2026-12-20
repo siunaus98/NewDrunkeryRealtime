@@ -7,7 +7,7 @@ const InteractionGeometry = preload("res://Scripts/Core/InteractionGeometry.gd")
 
 signal forage_finished(point: Node, success: bool)
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
 
 enum ForageState {
@@ -19,9 +19,9 @@ enum ForageState {
 
 @export var display_name: String = "采集点"
 @export var forage_item_ids: Array[StringName] = [
-	TestItemDefs.VEG_LEAF_ID,
-	TestItemDefs.RICE_ID,
-	TestItemDefs.EGG_ID
+	ItemDefinitions.VEG_LEAF_ID,
+	ItemDefinitions.RICE_ID,
+	ItemDefinitions.EGG_ID
 ]
 @export var search_duration: float = 3.0
 @export var selection_duration: float = 1.0
@@ -262,7 +262,7 @@ func _show_harvest_feedback(item_id: StringName, amount: int) -> void:
 	get_parent().add_child(feedback)
 	feedback.global_position = active_player.global_position + Vector2(0, -100)
 	var icon := Sprite2D.new()
-	icon.texture = TestItemDefs.get_item_texture(item_id)
+	icon.texture = ItemDefinitions.get_item_texture(item_id)
 	icon.scale = Vector2.ONE * .7
 	feedback.add_child(icon)
 	var text := Label.new()
@@ -286,7 +286,7 @@ func _build_options() -> void:
 	for i in range(key_slots.size()):
 		var item_id: StringName = StringName(item_ids[i])
 		var slot: Dictionary = key_slots[i]
-		var yield_range := TestItemDefs.get_forage_yield_range(item_id)
+		var yield_range := ItemDefinitions.get_forage_yield_range(item_id)
 		var yield_min := maxi(yield_range.x, 1)
 		var yield_max := maxi(yield_range.y, yield_min)
 		active_options.append({
@@ -322,7 +322,7 @@ func harvest_for_vehicle(capacity: int) -> Dictionary:
 	var result: Dictionary = {}
 	var total := 0
 	for id: StringName in forage_item_ids:
-		var yield_range: Vector2i = TestItemDefs.get_forage_yield_range(id)
+		var yield_range: Vector2i = ItemDefinitions.get_forage_yield_range(id)
 		var amount := rng.randi_range(maxi(yield_range.x, 1), maxi(yield_range.y, 1))
 		total += amount
 		result[id] = int(result.get(id, 0)) + amount
@@ -360,7 +360,7 @@ func _refresh_option_nodes() -> void:
 		marker.add_child(back)
 
 		var icon := TextureRect.new()
-		icon.texture = TestItemDefs.get_item_texture(item_id)
+		icon.texture = ItemDefinitions.get_item_texture(item_id)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.size = Vector2(72, 72)
@@ -544,8 +544,8 @@ func _draw() -> void:
 		var at := Vector2(cos(angle) * 32, sin(angle) * 10 + 5)
 		draw_circle(at, 6 + index % 3, color.lightened(0.16))
 		draw_arc(at, 6 + index % 3, PI, TAU, 12, color.lightened(0.35), 1.5, true)
-	var stony: bool = forage_item_ids.has(TestItemDefs.TOFU_ID)
-	var grain: bool = forage_item_ids.has(TestItemDefs.RICE_ID)
+	var stony: bool = forage_item_ids.has(ItemDefinitions.TOFU_ID)
+	var grain: bool = forage_item_ids.has(ItemDefinitions.RICE_ID)
 	for index in range(5):
 		var root := Vector2(float(index - 2) * 13, -4 + absf(float(index - 2)) * 3)
 		var tip := root + Vector2(float(index % 3 - 1) * 9, -36 - (index * 7) % 19)

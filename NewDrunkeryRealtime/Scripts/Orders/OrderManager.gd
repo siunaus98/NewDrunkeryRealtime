@@ -2,7 +2,7 @@ extends Node
 
 const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const OrderGroupDefs = preload("res://Scripts/Orders/OrderGroupDefs.gd")
 const SERVED_DRINK_PATIENCE_FRACTION: float = 0.10
 const SERVED_DISH_PATIENCE_FRACTION: float = 0.20
@@ -46,9 +46,9 @@ func add_table_dirty_plate(slot: int) -> void:
 
 func collect_table_dirty_plates(slot: int, actor: Node) -> bool:
 	var amount := get_table_dirty_plates(slot)
-	if amount <= 0 or not actor.can_pick_up_item(TestItemDefs.DIRTY_PLATE_ID):
+	if amount <= 0 or not actor.can_pick_up_item(ItemDefinitions.DIRTY_PLATE_ID):
 		return false
-	if not actor.pick_up_item(TestItemDefs.DIRTY_PLATE_ID, TestItemDefs.get_item_texture(TestItemDefs.DIRTY_PLATE_ID), &"", "", {"dirty_plate_count": amount}):
+	if not actor.pick_up_item(ItemDefinitions.DIRTY_PLATE_ID, ItemDefinitions.get_item_texture(ItemDefinitions.DIRTY_PLATE_ID), &"", "", {"dirty_plate_count": amount}):
 		return false
 	table_dirty_plates.erase(slot)
 	dirty_plates_changed.emit()
@@ -244,7 +244,7 @@ func add_orders(order_list: Array) -> void:
 			continue
 		if not customers.has(customer_id) and get_table_dirty_plates(slot) > 0:
 			continue
-		var cook_patience: float = maxf(float(order.get("patience_duration", TestItemDefs.get_dish_patience_duration(StringName(order.get("dish_item_id", &""))))), 0.001)
+		var cook_patience: float = maxf(float(order.get("patience_duration", ItemDefinitions.get_dish_patience_duration(StringName(order.get("dish_item_id", &""))))), 0.001)
 		if not bool(order.get("special_guest", false)):
 			cook_patience *= run_patience
 		if not customers.has(customer_id):
@@ -286,7 +286,7 @@ func add_orders(order_list: Array) -> void:
 			order["gold_reward"] = 0
 			order["xp_reward"] = 0
 		if not order.has("recipe_items"):
-			order["recipe_items"] = TestItemDefs.instantiate_order_recipe_for_dish(StringName(order.get("dish_item_id", &"")))
+			order["recipe_items"] = ItemDefinitions.instantiate_order_recipe_for_dish(StringName(order.get("dish_item_id", &"")))
 		waiting_orders.append(order)
 	_emit_waiting_orders_changed()
 	_emit_orders_changed()
@@ -319,11 +319,11 @@ func get_active_order_for_delivery(slot_number: int, dish_id: StringName, signat
 	for order: Dictionary in active_orders:
 		if int(order.get("target_slot", -1)) != slot_number or StringName(order.get("dish_item_id", &"")) != dish_id:
 			continue
-		if TestItemDefs.is_barrel_drink(dish_id) or TestItemDefs.signature_matches_recipe(signature, order.get("recipe_items", [])):
+		if ItemDefinitions.is_barrel_drink(dish_id) or ItemDefinitions.signature_matches_recipe(signature, order.get("recipe_items", [])):
 			var exact := _order_snapshot(order)
 			exact["quality_mismatch"] = false
 			return exact
-		if TestItemDefs.signature_matches_recipe_process_family(signature, order.get("recipe_items", [])):
+		if ItemDefinitions.signature_matches_recipe_process_family(signature, order.get("recipe_items", [])):
 			var flexible := _order_snapshot(order)
 			flexible["quality_mismatch"] = true
 			return flexible
@@ -436,7 +436,7 @@ func complete_current_order(slot_number: int = -1, exact_recipe: bool = true, or
 	var banquet_order := bool(completed.get("banquet_member", false))
 	if banquet_order:
 		banquet_completed += 1
-		var fraction: float = SERVED_DRINK_PATIENCE_FRACTION if TestItemDefs.is_drink(StringName(completed.dish_item_id)) else SERVED_DISH_PATIENCE_FRACTION
+		var fraction: float = SERVED_DRINK_PATIENCE_FRACTION if ItemDefinitions.is_drink(StringName(completed.dish_item_id)) else SERVED_DISH_PATIENCE_FRACTION
 		_restore_customer_patience(customers[customer_id], fraction * _serving_patience_multiplier(customers[customer_id], dish_payload))
 	var sequential_customer := _is_sequential_order(completed)
 	if sequential_customer:
@@ -478,7 +478,7 @@ func complete_current_order(slot_number: int = -1, exact_recipe: bool = true, or
 		customers.erase(customer_id)
 	elif not banquet_order:
 		var customer: Dictionary = customers[customer_id]
-		var fraction: float = SERVED_DRINK_PATIENCE_FRACTION if TestItemDefs.is_drink(StringName(completed.dish_item_id)) else SERVED_DISH_PATIENCE_FRACTION
+		var fraction: float = SERVED_DRINK_PATIENCE_FRACTION if ItemDefinitions.is_drink(StringName(completed.dish_item_id)) else SERVED_DISH_PATIENCE_FRACTION
 		_restore_customer_patience(customer, fraction * _serving_patience_multiplier(customer, dish_payload))
 	if is_inside_tree():
 		preload("res://Scripts/Player/UltimateEnergyRules.gd").award_team(get_tree(), &"serve", completed)
@@ -597,9 +597,9 @@ func restore_all_active_order_patience_fraction(fraction: float) -> void:
 
 func can_offer_dessert(slot: int, dish_id: StringName, signature: String) -> bool:
 	var customer: Dictionary = customers.get("slot:%d" % slot, {})
-	var recipe: Array = TestItemDefs.get_recipe_for_dish(dish_id)
-	var valid_recipe := TestItemDefs.signature_matches_recipe(signature, recipe) or TestItemDefs.signature_matches_recipe_process_family(signature, recipe)
-	return not customer.is_empty() and bool(customer.get("accepted", false)) and not bool(customer.get("dessert_received", false)) and TestItemDefs.is_dessert(dish_id) and valid_recipe
+	var recipe: Array = ItemDefinitions.get_recipe_for_dish(dish_id)
+	var valid_recipe := ItemDefinitions.signature_matches_recipe(signature, recipe) or ItemDefinitions.signature_matches_recipe_process_family(signature, recipe)
+	return not customer.is_empty() and bool(customer.get("accepted", false)) and not bool(customer.get("dessert_received", false)) and ItemDefinitions.is_dessert(dish_id) and valid_recipe
 
 func offer_dessert(slot: int, dish_id: StringName, signature: String, dish_payload: Dictionary = {}) -> bool:
 	if not can_offer_dessert(slot, dish_id, signature):
@@ -611,8 +611,8 @@ func offer_dessert(slot: int, dish_id: StringName, signature: String, dish_paylo
 	# and boss-order bonuses. Reward eligibility is fixed when the guest arrives.
 	var reward_data: Dictionary = {
 		"dish_item_id": dish_id,
-		"gold_reward": 0 if bool(customer.get("rewards_disabled", false)) else TestItemDefs.get_dish_gold_reward(dish_id),
-		"xp_reward": 0 if bool(customer.get("rewards_disabled", false)) else TestItemDefs.get_dish_xp_reward(dish_id),
+		"gold_reward": 0 if bool(customer.get("rewards_disabled", false)) else ItemDefinitions.get_dish_gold_reward(dish_id),
+		"xp_reward": 0 if bool(customer.get("rewards_disabled", false)) else ItemDefinitions.get_dish_xp_reward(dish_id),
 		"day_customer_index": customer.get("day_customer_index", 0),
 		"facility_reward_multiplier": customer.get("facility_reward_multiplier", 1.0),
 		"exact_recipe": true,
@@ -620,8 +620,8 @@ func offer_dessert(slot: int, dish_id: StringName, signature: String, dish_paylo
 		"rewards_disabled": bool(customer.get("rewards_disabled", false)),
 		"automated_delivery": bool(dish_payload.get("automated_delivery", false)),
 	}
-	var dessert_quality_mismatch := not TestItemDefs.signature_matches_recipe(signature, TestItemDefs.get_recipe_for_dish(dish_id))
-	if dessert_quality_mismatch and TestItemDefs.signature_matches_recipe_process_family(signature, TestItemDefs.get_recipe_for_dish(dish_id)):
+	var dessert_quality_mismatch := not ItemDefinitions.signature_matches_recipe(signature, ItemDefinitions.get_recipe_for_dish(dish_id))
+	if dessert_quality_mismatch and ItemDefinitions.signature_matches_recipe_process_family(signature, ItemDefinitions.get_recipe_for_dish(dish_id)):
 		reward_data["quality_mismatch"] = true
 		reward_data["quality_multiplier"] = WRONG_MATURITY_REWARD_MULTIPLIER
 		reward_data["gold_reward"] = roundi(float(reward_data.gold_reward) * WRONG_MATURITY_REWARD_MULTIPLIER)

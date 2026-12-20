@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Carry = preload("res://Scripts/Kitchen/CarryItemRules.gd")
 const LOOSE = preload("res://Scenes/Restaurant/loose_item.tscn")
 

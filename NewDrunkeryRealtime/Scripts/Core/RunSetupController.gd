@@ -1,6 +1,6 @@
 extends Node
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const MapMechanismDefs = preload("res://Scripts/Core/MapMechanismDefs.gd")
 const LOOSE_ITEM_SCENE := preload("res://Scenes/Restaurant/loose_item.tscn")
 
@@ -86,9 +86,9 @@ func _strip_magic_net_from_node(node: Node) -> void:
 		node.set("stored", {})
 	if node.get("has_item") == true and StringName(node.get("item_id")) == &"magic_net":
 		node.set("has_item", false)
-		node.set("item_id", TestItemDefs.TEST_ITEM_ID)
+		node.set("item_id", ItemDefinitions.TEST_ITEM_ID)
 		node.set("item_texture", null)
-		node.set("item_process_state", TestItemDefs.PROCESS_STATE_NONE)
+		node.set("item_process_state", ItemDefinitions.PROCESS_STATE_NONE)
 		node.set("item_recipe_signature", "")
 		node.set("item_payload", {})
 	var transit_value: Variant = node.get("transit")
@@ -134,17 +134,17 @@ func build_progression_snapshot(run_context: LevelContext, current_day_index: in
 			"forged_attributes": {},
 			"map_mechanism_order": MapMechanismDefs.get_all_ids(),
 			"menu_drink_ids": [
-				TestItemDefs.DRINK_OASIS_WINE_ID,
-				TestItemDefs.DRINK_GOLD_ALE_ID,
-				TestItemDefs.DRINK_QINGMEI_WINE_ID
+				ItemDefinitions.DRINK_OASIS_WINE_ID,
+				ItemDefinitions.DRINK_GOLD_ALE_ID,
+				ItemDefinitions.DRINK_QINGMEI_WINE_ID
 			],
-			"menu_non_drink_ids": [TestItemDefs.DISH_CRISP_PLATE_ID, TestItemDefs.DISH_WHITE_PLATE_ID],
+			"menu_non_drink_ids": [ItemDefinitions.DISH_CRISP_PLATE_ID, ItemDefinitions.DISH_WHITE_PLATE_ID],
 			"menu_dish_ids": [
-				TestItemDefs.DRINK_OASIS_WINE_ID,
-				TestItemDefs.DRINK_GOLD_ALE_ID,
-				TestItemDefs.DRINK_QINGMEI_WINE_ID,
-				TestItemDefs.DISH_CRISP_PLATE_ID,
-				TestItemDefs.DISH_WHITE_PLATE_ID
+				ItemDefinitions.DRINK_OASIS_WINE_ID,
+				ItemDefinitions.DRINK_GOLD_ALE_ID,
+				ItemDefinitions.DRINK_QINGMEI_WINE_ID,
+				ItemDefinitions.DISH_CRISP_PLATE_ID,
+				ItemDefinitions.DISH_WHITE_PLATE_ID
 			]
 		}
 	# Keep the authoritative snapshot schema in RunProgressionState. New state
@@ -181,7 +181,7 @@ func _reset_all_station_states() -> void:
 		_reset_station_state(station)
 	# Resetting the rack also resets all circulating containers, once per phase.
 	for item: Node in get_tree().get_nodes_in_group("loose_items"):
-		if item.get("item_id") in [TestItemDefs.PLATE_ID, TestItemDefs.DIRTY_PLATE_ID, TestItemDefs.SEASONING_BOX_ID]:
+		if item.get("item_id") in [ItemDefinitions.PLATE_ID, ItemDefinitions.DIRTY_PLATE_ID, ItemDefinitions.SEASONING_BOX_ID]:
 			item.queue_free()
 
 func _reset_storage_state() -> void:
@@ -218,7 +218,7 @@ func _respawn_loot_for_selected_group(run_context: LevelContext) -> void:
 		var loose_item: Node2D = LOOSE_ITEM_SCENE.instantiate()
 		scene_root.add_child(loose_item)
 		if loose_item.has_method("setup_item"):
-			loose_item.setup_item(item_id, TestItemDefs.get_item_texture(item_id), TestItemDefs.PROCESS_STATE_NONE)
+			loose_item.setup_item(item_id, ItemDefinitions.get_item_texture(item_id), ItemDefinitions.PROCESS_STATE_NONE)
 		loose_item.global_position = slot_data.get("position", Vector2.ZERO)
 
 	if battle_manager != null and battle_manager.has_method("configure_for_order_group"):
@@ -254,17 +254,17 @@ func _extract_loose_item_id(node: Node) -> StringName:
 	return StringName(initial_item_id) if initial_item_id != null else &""
 
 func _get_slot_category_for_item(item_id: StringName) -> String:
-	if item_id in [TestItemDefs.MEAT_RED_ID, TestItemDefs.MEAT_WHITE_ID, TestItemDefs.SHRIMP_ID, TestItemDefs.CAMEL_MEAT_ID]:
+	if item_id in [ItemDefinitions.MEAT_RED_ID, ItemDefinitions.MEAT_WHITE_ID, ItemDefinitions.SHRIMP_ID, ItemDefinitions.CAMEL_MEAT_ID]:
 		return "meat"
 	if item_id in [
-		TestItemDefs.VEG_LEAF_ID,
-		TestItemDefs.CABBAGE_ID,
-		TestItemDefs.EGG_ID,
-		TestItemDefs.VEG_ROOT_ID,
-		TestItemDefs.TOFU_ID,
-		TestItemDefs.MUSHROOM_ID,
-		TestItemDefs.RICE_ID,
-		TestItemDefs.SUN_SEED_ID
+		ItemDefinitions.VEG_LEAF_ID,
+		ItemDefinitions.CABBAGE_ID,
+		ItemDefinitions.EGG_ID,
+		ItemDefinitions.VEG_ROOT_ID,
+		ItemDefinitions.TOFU_ID,
+		ItemDefinitions.MUSHROOM_ID,
+		ItemDefinitions.RICE_ID,
+		ItemDefinitions.SUN_SEED_ID
 	]:
 		return "veg"
 	return ""

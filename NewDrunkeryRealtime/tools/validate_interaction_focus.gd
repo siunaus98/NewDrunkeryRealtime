@@ -2,7 +2,7 @@ extends SceneTree
 
 const Query = preload("res://Scripts/Player/InteractionFocusQuery.gd")
 const Controller = preload("res://Scripts/Player/PlayerInteractionController.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 var failures: int = 0
 
 class FocusPlayer extends CharacterBody2D:

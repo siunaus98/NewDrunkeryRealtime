@@ -2,7 +2,7 @@ extends Button
 
 ## Both the recipe library and today's menu use the same complete recipe view.
 ## Flow wrapping contributes to the card height instead of clipping ingredients.
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Recipe = preload("res://Scripts/UI/RecipePresentation.gd")
 
 var content: VBoxContainer

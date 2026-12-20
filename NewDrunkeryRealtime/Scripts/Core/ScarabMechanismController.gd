@@ -3,7 +3,7 @@ extends Node
 
 const ScarabNavigationCache = preload("res://Scripts/Core/ScarabNavigationCache.gd")
 const ScarabTargetQuery = preload("res://Scripts/Core/ScarabTargetQuery.gd")
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const MapMechanismDefs = preload("res://Scripts/Core/MapMechanismDefs.gd")
 const ScarabEnemy = preload("res://Scripts/Enemies/ScarabEnemy.gd")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")

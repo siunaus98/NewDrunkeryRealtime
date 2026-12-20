@@ -1,6 +1,6 @@
 extends Node
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 
 enum PlanningAction {
 	VIEW_MENU,
@@ -41,7 +41,7 @@ func configure_ui(
 func prepare_for_open(new_menu_dish_ids: Array[StringName]) -> void:
 	current_menu_dish_ids = new_menu_dish_ids.duplicate()
 	if current_menu_dish_ids.is_empty():
-		current_menu_dish_ids.append(TestItemDefs.DISH_RED_ID)
+		current_menu_dish_ids.append(ItemDefinitions.DISH_RED_ID)
 	selected_action_index = 0
 	hovered_action_index = -1
 	last_confirm_frame = -1
@@ -153,7 +153,7 @@ func _stringify_id_list(values: Variant) -> Array[String]:
 	var result: Array[String] = []
 	if values is Array:
 		for value in values:
-			result.append(TestItemDefs.get_item_display_name(StringName(value)))
+			result.append(ItemDefinitions.get_item_display_name(StringName(value)))
 	return result
 
 func _get_active_card_index() -> int:

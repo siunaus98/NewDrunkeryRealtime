@@ -4,7 +4,7 @@ const MenuFlow = preload("res://Scripts/Progression/PostResultMenuFlow.gd")
 const State = preload("res://Scripts/Core/RunProgressionState.gd")
 const Context = preload("res://Scripts/Core/LevelContext.gd")
 const Adapter = preload("res://Scripts/Core/LevelFlowInputAdapter.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 var failures: Array[String] = []
 var checks := 0
 

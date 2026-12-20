@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const BREW_BADGE = preload("res://ArtResource/UI/brew_badge.svg")
 
 static func add_brew_badge(icon: Control, badge_size: float = 18.0) -> TextureRect:

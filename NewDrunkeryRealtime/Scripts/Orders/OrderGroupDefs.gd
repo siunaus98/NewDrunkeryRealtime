@@ -1,7 +1,7 @@
 class_name OrderGroupDefs
 extends RefCounted
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const SPECIAL_GUEST_TAKE_DURATION: float = 120.0
 const SPECIAL_GUEST_PATIENCE_DURATION: float = 600.0
 const BOSS_PATIENCE_BONUS_MAX: float = 0.50
@@ -15,7 +15,7 @@ const CUSTOMER_NAMES := [
 
 static func create_advanced_dish_playtest_group() -> Dictionary:
 	# A sampled set kept stable across restarts so cooking issues are repeatable.
-	var dishes: Array[StringName] = [TestItemDefs.DISH_ROYAL_ROAST_PLATE_ID, TestItemDefs.DISH_CAMEL_DOUBLE_ROAST_ID, TestItemDefs.DISH_STONEFLOWER_HONEY_FEAST_ID]
+	var dishes: Array[StringName] = [ItemDefinitions.DISH_ROYAL_ROAST_PLATE_ID, ItemDefinitions.DISH_CAMEL_DOUBLE_ROAST_ID, ItemDefinitions.DISH_STONEFLOWER_HONEY_FEAST_ID]
 	var waves: Array = []
 	for index in dishes.size():
 		var order := _order("TEST-%02d" % (index + 1), index + 1, dishes[index], 0.0)
@@ -31,70 +31,70 @@ static func create_advanced_dish_playtest_group() -> Dictionary:
 
 static func create_default_order_groups(day_index: int = -1) -> Array[Dictionary]:
 	var groups: Array[Dictionary] = [
-		_group(&"d1_cactus_intro", 0, "第一日 料理台入门", "先认识处理台、研磨台和火候台，再把最简单的订单送出去。", [TestItemDefs.MEAT_RED_ID, TestItemDefs.MEAT_WHITE_ID], [TestItemDefs.VEG_LEAF_ID, TestItemDefs.VEG_ROOT_ID], [&"chaser", &"sprinter"], 4.5, [
-			_wave(1, [_order("01", 3, TestItemDefs.DISH_RED_ROLL_ID, 44.0), _order("02", 6, TestItemDefs.DRINK_OASIS_WINE_ID, 44.0)]),
-			_wave(2, [_order("03", 4, TestItemDefs.DISH_CRISP_PLATE_ID, 42.0), _order("04", 7, TestItemDefs.DISH_GOLDEN_FLATBREAD_ID, 46.0)]),
-			_wave(3, [_order("05", 2, TestItemDefs.DISH_RED_ROLL_ID, 44.0), _order("06", 8, TestItemDefs.DISH_CRISP_PLATE_ID, 44.0)])
+		_group(&"d1_cactus_intro", 0, "第一日 料理台入门", "先认识处理台、研磨台和火候台，再把最简单的订单送出去。", [ItemDefinitions.MEAT_RED_ID, ItemDefinitions.MEAT_WHITE_ID], [ItemDefinitions.VEG_LEAF_ID, ItemDefinitions.VEG_ROOT_ID], [&"chaser", &"sprinter"], 4.5, [
+			_wave(1, [_order("01", 3, ItemDefinitions.DISH_RED_ROLL_ID, 44.0), _order("02", 6, ItemDefinitions.DRINK_OASIS_WINE_ID, 44.0)]),
+			_wave(2, [_order("03", 4, ItemDefinitions.DISH_CRISP_PLATE_ID, 42.0), _order("04", 7, ItemDefinitions.DISH_GOLDEN_FLATBREAD_ID, 46.0)]),
+			_wave(3, [_order("05", 2, ItemDefinitions.DISH_RED_ROLL_ID, 44.0), _order("06", 8, ItemDefinitions.DISH_CRISP_PLATE_ID, 44.0)])
 		]),
-		_group(&"d1_oasis_herbs", 0, "第一日 组合台识读", "小菜先走，主菜后走，让玩家知道组合台负责什么。", [TestItemDefs.MEAT_WHITE_ID], [TestItemDefs.MUSHROOM_ID, TestItemDefs.TOFU_ID, TestItemDefs.CABBAGE_ID, TestItemDefs.EGG_ID], [&"chaser", &"ranged"], 4.5, [
-			_wave(1, [_order("01", 2, TestItemDefs.DISH_DRYFROST_ROLL_ID, 44.0), _order("02", 6, TestItemDefs.DISH_STONEFLOWER_BAKED_CUP_ID, 44.0)]),
-			_wave(2, [_order("03", 3, TestItemDefs.DISH_DRYFROST_ROLL_ID, 46.0), _order("04", 7, TestItemDefs.DISH_QINGMEI_SWEET_BOWL_ID, 42.0)]),
-			_wave(3, [_order("05", 1, TestItemDefs.DISH_STONEFLOWER_BAKED_CUP_ID, 46.0), _order("06", 8, TestItemDefs.DISH_DRYFROST_ROLL_ID, 44.0)])
+		_group(&"d1_oasis_herbs", 0, "第一日 组合台识读", "小菜先走，主菜后走，让玩家知道组合台负责什么。", [ItemDefinitions.MEAT_WHITE_ID], [ItemDefinitions.MUSHROOM_ID, ItemDefinitions.TOFU_ID, ItemDefinitions.CABBAGE_ID, ItemDefinitions.EGG_ID], [&"chaser", &"ranged"], 4.5, [
+			_wave(1, [_order("01", 2, ItemDefinitions.DISH_DRYFROST_ROLL_ID, 44.0), _order("02", 6, ItemDefinitions.DISH_STONEFLOWER_BAKED_CUP_ID, 44.0)]),
+			_wave(2, [_order("03", 3, ItemDefinitions.DISH_DRYFROST_ROLL_ID, 46.0), _order("04", 7, ItemDefinitions.DISH_QINGMEI_SWEET_BOWL_ID, 42.0)]),
+			_wave(3, [_order("05", 1, ItemDefinitions.DISH_STONEFLOWER_BAKED_CUP_ID, 46.0), _order("06", 8, ItemDefinitions.DISH_DRYFROST_ROLL_ID, 44.0)])
 		]),
-		_group(&"d1_sand_potato", 0, "第一日 火候窗口", "把火候台的等待和收手时机先学会。", [TestItemDefs.MEAT_RED_ID, TestItemDefs.SHRIMP_ID], [TestItemDefs.VEG_ROOT_ID, TestItemDefs.RICE_ID, TestItemDefs.MUSHROOM_ID], [&"sprinter", &"ranged"], 4.0, [
-			_wave(1, [_order("01", 3, TestItemDefs.DISH_GOLDEN_FLATBREAD_ID, 46.0), _order("02", 5, TestItemDefs.DISH_HARE_SKEWER_ID, 46.0)]),
-			_wave(2, [_order("03", 2, TestItemDefs.DISH_SAND_POTATO_CUTLET_ID, 42.0), _order("04", 6, TestItemDefs.DISH_STONEFLOWER_BAKED_CUP_ID, 46.0)]),
-			_wave(3, [_order("05", 4, TestItemDefs.DISH_GOLDEN_FLATBREAD_ID, 46.0), _order("06", 8, TestItemDefs.DISH_HARE_SKEWER_ID, 48.0)])
+		_group(&"d1_sand_potato", 0, "第一日 火候窗口", "把火候台的等待和收手时机先学会。", [ItemDefinitions.MEAT_RED_ID, ItemDefinitions.SHRIMP_ID], [ItemDefinitions.VEG_ROOT_ID, ItemDefinitions.RICE_ID, ItemDefinitions.MUSHROOM_ID], [&"sprinter", &"ranged"], 4.0, [
+			_wave(1, [_order("01", 3, ItemDefinitions.DISH_GOLDEN_FLATBREAD_ID, 46.0), _order("02", 5, ItemDefinitions.DISH_HARE_SKEWER_ID, 46.0)]),
+			_wave(2, [_order("03", 2, ItemDefinitions.DISH_SAND_POTATO_CUTLET_ID, 42.0), _order("04", 6, ItemDefinitions.DISH_STONEFLOWER_BAKED_CUP_ID, 46.0)]),
+			_wave(3, [_order("05", 4, ItemDefinitions.DISH_GOLDEN_FLATBREAD_ID, 46.0), _order("06", 8, ItemDefinitions.DISH_HARE_SKEWER_ID, 48.0)])
 		]),
-		_group(&"d1_sunseed_oil", 0, "第一日 研磨与调味", "让玩家开始把碎金子、太阳籽和香草联想到研磨台。", [TestItemDefs.MEAT_RED_ID, TestItemDefs.MEAT_WHITE_ID], [TestItemDefs.SUN_SEED_ID, TestItemDefs.RICE_ID, TestItemDefs.VEG_LEAF_ID], [&"chaser", &"slammer"], 4.5, [
-			_wave(1, [_order("01", 2, TestItemDefs.DISH_SUNSEED_CRISP_ID, 46.0), _order("02", 4, TestItemDefs.DISH_GOLDEN_FOWL_CAKE_ID, 48.0)]),
-			_wave(2, [_order("03", 6, TestItemDefs.DISH_FOWL_POT_ID, 48.0), _order("04", 7, TestItemDefs.DISH_SUNRISE_BANQUET_ID, 44.0)]),
-			_wave(3, [_order("05", 1, TestItemDefs.DISH_SUNSEED_CRISP_ID, 46.0), _order("06", 8, TestItemDefs.DISH_GOLDEN_FOWL_CAKE_ID, 48.0)])
+		_group(&"d1_sunseed_oil", 0, "第一日 研磨与调味", "让玩家开始把碎金子、太阳籽和香草联想到研磨台。", [ItemDefinitions.MEAT_RED_ID, ItemDefinitions.MEAT_WHITE_ID], [ItemDefinitions.SUN_SEED_ID, ItemDefinitions.RICE_ID, ItemDefinitions.VEG_LEAF_ID], [&"chaser", &"slammer"], 4.5, [
+			_wave(1, [_order("01", 2, ItemDefinitions.DISH_SUNSEED_CRISP_ID, 46.0), _order("02", 4, ItemDefinitions.DISH_GOLDEN_FOWL_CAKE_ID, 48.0)]),
+			_wave(2, [_order("03", 6, ItemDefinitions.DISH_FOWL_POT_ID, 48.0), _order("04", 7, ItemDefinitions.DISH_SUNRISE_BANQUET_ID, 44.0)]),
+			_wave(3, [_order("05", 1, ItemDefinitions.DISH_SUNSEED_CRISP_ID, 46.0), _order("06", 8, ItemDefinitions.DISH_GOLDEN_FOWL_CAKE_ID, 48.0)])
 		]),
-		_group(&"d1_market_mix", 0, "第一日 菜单确认", "一眼能看懂当前菜单需要哪些台、哪些食材、哪些成品。", [TestItemDefs.MEAT_RED_ID, TestItemDefs.SHRIMP_ID], [TestItemDefs.VEG_LEAF_ID, TestItemDefs.VEG_ROOT_ID, TestItemDefs.COCONUT_ID, TestItemDefs.SUN_SEED_ID, TestItemDefs.CABBAGE_ID], [&"chaser", &"sprinter", &"ranged"], 4.0, [
-			_wave(1, [_order("01", 2, TestItemDefs.DISH_CRISP_PLATE_ID, 42.0), _order("02", 4, TestItemDefs.DISH_DRYFROST_ROLL_ID, 42.0), _order("03", 6, TestItemDefs.DISH_HARE_SKEWER_ID, 46.0)]),
-			_wave(2, [_order("04", 3, TestItemDefs.DISH_GOLDEN_FOWL_CAKE_ID, 48.0), _order("05", 7, TestItemDefs.DISH_STONEFLOWER_BAKED_CUP_ID, 46.0)]),
-			_wave(3, [_order("06", 1, TestItemDefs.DISH_CRISP_PLATE_ID, 44.0), _order("07", 8, TestItemDefs.DISH_HARE_SKEWER_ID, 48.0)])
+		_group(&"d1_market_mix", 0, "第一日 菜单确认", "一眼能看懂当前菜单需要哪些台、哪些食材、哪些成品。", [ItemDefinitions.MEAT_RED_ID, ItemDefinitions.SHRIMP_ID], [ItemDefinitions.VEG_LEAF_ID, ItemDefinitions.VEG_ROOT_ID, ItemDefinitions.COCONUT_ID, ItemDefinitions.SUN_SEED_ID, ItemDefinitions.CABBAGE_ID], [&"chaser", &"sprinter", &"ranged"], 4.0, [
+			_wave(1, [_order("01", 2, ItemDefinitions.DISH_CRISP_PLATE_ID, 42.0), _order("02", 4, ItemDefinitions.DISH_DRYFROST_ROLL_ID, 42.0), _order("03", 6, ItemDefinitions.DISH_HARE_SKEWER_ID, 46.0)]),
+			_wave(2, [_order("04", 3, ItemDefinitions.DISH_GOLDEN_FOWL_CAKE_ID, 48.0), _order("05", 7, ItemDefinitions.DISH_STONEFLOWER_BAKED_CUP_ID, 46.0)]),
+			_wave(3, [_order("06", 1, ItemDefinitions.DISH_CRISP_PLATE_ID, 44.0), _order("07", 8, ItemDefinitions.DISH_HARE_SKEWER_ID, 48.0)])
 		]),
-		_group(&"d2_spice_heat", 1, "第二日 莳萝热锅", "莳萝和肉类组合变多，炒锅压力开始上升。", [TestItemDefs.MEAT_RED_ID, TestItemDefs.SHRIMP_ID], [TestItemDefs.MUSHROOM_ID, TestItemDefs.VEG_LEAF_ID, TestItemDefs.VEG_ROOT_ID], [&"sprinter", &"slammer", &"sniper"], 5.5, [
-			_wave(1, [_order("01", 1, TestItemDefs.DISH_HARE_SKEWER_ID, 27.0), _order("02", 5, TestItemDefs.DISH_ROYAL_ROAST_PLATE_ID, 36.0)]),
-			_wave(2, [_order("03", 3, TestItemDefs.DISH_SPICED_LAMB_ID, 38.0), _order("04", 8, TestItemDefs.DISH_CAMEL_DOUBLE_ROAST_ID, 44.0)])
+		_group(&"d2_spice_heat", 1, "第二日 莳萝热锅", "莳萝和肉类组合变多，炒锅压力开始上升。", [ItemDefinitions.MEAT_RED_ID, ItemDefinitions.SHRIMP_ID], [ItemDefinitions.MUSHROOM_ID, ItemDefinitions.VEG_LEAF_ID, ItemDefinitions.VEG_ROOT_ID], [&"sprinter", &"slammer", &"sniper"], 5.5, [
+			_wave(1, [_order("01", 1, ItemDefinitions.DISH_HARE_SKEWER_ID, 27.0), _order("02", 5, ItemDefinitions.DISH_ROYAL_ROAST_PLATE_ID, 36.0)]),
+			_wave(2, [_order("03", 3, ItemDefinitions.DISH_SPICED_LAMB_ID, 38.0), _order("04", 8, ItemDefinitions.DISH_CAMEL_DOUBLE_ROAST_ID, 44.0)])
 		]),
-		_group(&"d2_frost_leaf", 1, "第二日 旱霜菜席", "火候台和凉菜穿插，考验半成品识别。", [TestItemDefs.MEAT_WHITE_ID], [TestItemDefs.CABBAGE_ID, TestItemDefs.VEG_LEAF_ID, TestItemDefs.EGG_ID, TestItemDefs.TOFU_ID], [&"chaser", &"bruiser", &"sniper"], 5.0, [
-			_wave(1, [_order("01", 2, TestItemDefs.DISH_DRYFROST_ROLL_ID, 34.0), _order("02", 6, TestItemDefs.DISH_STONEFLOWER_COLD_PLATE_ID, 42.0)]),
-			_wave(2, [_order("03", 4, TestItemDefs.DISH_FOWL_POT_ID, 36.0), _order("04", 8, TestItemDefs.DISH_OASIS_HOTPOT_ID, 46.0)])
+		_group(&"d2_frost_leaf", 1, "第二日 旱霜菜席", "火候台和凉菜穿插，考验半成品识别。", [ItemDefinitions.MEAT_WHITE_ID], [ItemDefinitions.CABBAGE_ID, ItemDefinitions.VEG_LEAF_ID, ItemDefinitions.EGG_ID, ItemDefinitions.TOFU_ID], [&"chaser", &"bruiser", &"sniper"], 5.0, [
+			_wave(1, [_order("01", 2, ItemDefinitions.DISH_DRYFROST_ROLL_ID, 34.0), _order("02", 6, ItemDefinitions.DISH_STONEFLOWER_COLD_PLATE_ID, 42.0)]),
+			_wave(2, [_order("03", 4, ItemDefinitions.DISH_FOWL_POT_ID, 36.0), _order("04", 8, ItemDefinitions.DISH_OASIS_HOTPOT_ID, 46.0)])
 		]),
-		_group(&"d2_sweet_oasis", 1, "第二日 甜味绿洲", "晴天梅和砂冠花负责甜品与高级组合。", [TestItemDefs.MEAT_WHITE_ID], [TestItemDefs.EGG_ID, TestItemDefs.TOFU_ID, TestItemDefs.RICE_ID, TestItemDefs.CABBAGE_ID], [&"ranged", &"sniper", &"bullet_fan"], 4.8, [
-			_wave(1, [_order("01", 1, TestItemDefs.DISH_QINGMEI_SWEET_BOWL_ID, 36.0), _order("02", 4, TestItemDefs.DISH_STONEFLOWER_BAKED_CUP_ID, 30.0), _order("03", 7, TestItemDefs.DISH_DILL_FOWL_POT_ID, 38.0)]),
-			_wave(2, [_order("04", 2, TestItemDefs.DISH_OASIS_HOTPOT_ID, 46.0), _order("05", 8, TestItemDefs.DISH_QINGMEI_SWEET_BOWL_ID, 34.0)])
+		_group(&"d2_sweet_oasis", 1, "第二日 甜味绿洲", "晴天梅和砂冠花负责甜品与高级组合。", [ItemDefinitions.MEAT_WHITE_ID], [ItemDefinitions.EGG_ID, ItemDefinitions.TOFU_ID, ItemDefinitions.RICE_ID, ItemDefinitions.CABBAGE_ID], [&"ranged", &"sniper", &"bullet_fan"], 4.8, [
+			_wave(1, [_order("01", 1, ItemDefinitions.DISH_QINGMEI_SWEET_BOWL_ID, 36.0), _order("02", 4, ItemDefinitions.DISH_STONEFLOWER_BAKED_CUP_ID, 30.0), _order("03", 7, ItemDefinitions.DISH_DILL_FOWL_POT_ID, 38.0)]),
+			_wave(2, [_order("04", 2, ItemDefinitions.DISH_OASIS_HOTPOT_ID, 46.0), _order("05", 8, ItemDefinitions.DISH_QINGMEI_SWEET_BOWL_ID, 34.0)])
 		]),
-		_group(&"d2_grain_line", 1, "第二日 碎金主食", "碎金子与太阳籽成为主食底，烤台占用更明显。", [TestItemDefs.MEAT_RED_ID, TestItemDefs.SHRIMP_ID], [TestItemDefs.RICE_ID, TestItemDefs.SUN_SEED_ID, TestItemDefs.COCONUT_ID, TestItemDefs.VEG_ROOT_ID], [&"sprinter", &"slammer", &"bullet_fan"], 4.8, [
-			_wave(1, [_order("01", 2, TestItemDefs.DISH_SUNSEED_CRISP_ID, 30.0), _order("02", 5, TestItemDefs.DISH_SUNRISE_BANQUET_ID, 42.0)]),
-			_wave(2, [_order("03", 1, TestItemDefs.DISH_DILL_FOWL_POT_ID, 38.0), _order("04", 6, TestItemDefs.DISH_ROYAL_HEAT_PLATE_ID, 52.0), _order("05", 8, TestItemDefs.DISH_GOLDEN_FLATBREAD_ID, 30.0)])
+		_group(&"d2_grain_line", 1, "第二日 碎金主食", "碎金子与太阳籽成为主食底，烤台占用更明显。", [ItemDefinitions.MEAT_RED_ID, ItemDefinitions.SHRIMP_ID], [ItemDefinitions.RICE_ID, ItemDefinitions.SUN_SEED_ID, ItemDefinitions.COCONUT_ID, ItemDefinitions.VEG_ROOT_ID], [&"sprinter", &"slammer", &"bullet_fan"], 4.8, [
+			_wave(1, [_order("01", 2, ItemDefinitions.DISH_SUNSEED_CRISP_ID, 30.0), _order("02", 5, ItemDefinitions.DISH_SUNRISE_BANQUET_ID, 42.0)]),
+			_wave(2, [_order("03", 1, ItemDefinitions.DISH_DILL_FOWL_POT_ID, 38.0), _order("04", 6, ItemDefinitions.DISH_ROYAL_HEAT_PLATE_ID, 52.0), _order("05", 8, ItemDefinitions.DISH_GOLDEN_FLATBREAD_ID, 30.0)])
 		]),
-		_group(&"d2_caravan_exam", 1, "第二日 商队考核", "三件和四件菜混排，开始逼迫玩家规划路线。", [TestItemDefs.MEAT_RED_ID, TestItemDefs.MEAT_WHITE_ID, TestItemDefs.SHRIMP_ID], [TestItemDefs.VEG_LEAF_ID, TestItemDefs.CABBAGE_ID, TestItemDefs.RICE_ID, TestItemDefs.MUSHROOM_ID], [&"chaser", &"bruiser", &"sniper", &"bullet_fan"], 4.5, [
-			_wave(1, [_order("01", 1, TestItemDefs.DISH_ROYAL_ROAST_PLATE_ID, 38.0), _order("02", 5, TestItemDefs.DISH_SUNRISE_BANQUET_ID, 42.0)]),
-			_wave(2, [_order("03", 3, TestItemDefs.DISH_CAMEL_DOUBLE_ROAST_ID, 46.0), _order("04", 6, TestItemDefs.DISH_OASIS_HOTPOT_ID, 46.0), _order("05", 8, TestItemDefs.DISH_STONEFLOWER_BAKED_CUP_ID, 34.0)])
+		_group(&"d2_caravan_exam", 1, "第二日 商队考核", "三件和四件菜混排，开始逼迫玩家规划路线。", [ItemDefinitions.MEAT_RED_ID, ItemDefinitions.MEAT_WHITE_ID, ItemDefinitions.SHRIMP_ID], [ItemDefinitions.VEG_LEAF_ID, ItemDefinitions.CABBAGE_ID, ItemDefinitions.RICE_ID, ItemDefinitions.MUSHROOM_ID], [&"chaser", &"bruiser", &"sniper", &"bullet_fan"], 4.5, [
+			_wave(1, [_order("01", 1, ItemDefinitions.DISH_ROYAL_ROAST_PLATE_ID, 38.0), _order("02", 5, ItemDefinitions.DISH_SUNRISE_BANQUET_ID, 42.0)]),
+			_wave(2, [_order("03", 3, ItemDefinitions.DISH_CAMEL_DOUBLE_ROAST_ID, 46.0), _order("04", 6, ItemDefinitions.DISH_OASIS_HOTPOT_ID, 46.0), _order("05", 8, ItemDefinitions.DISH_STONEFLOWER_BAKED_CUP_ID, 34.0)])
 		]),
-		_group(&"d3_market_rush", 2, "第三日 烈日快单", "低中难度菜大量穿插，客人耐心更短。", [TestItemDefs.MEAT_RED_ID, TestItemDefs.SHRIMP_ID], [TestItemDefs.VEG_LEAF_ID, TestItemDefs.VEG_ROOT_ID, TestItemDefs.RICE_ID, TestItemDefs.EGG_ID, TestItemDefs.CABBAGE_ID], [&"sprinter", &"splitter", &"ranged"], 4.2, [
-			_wave(1, [_order("01", 1, TestItemDefs.DISH_RED_ROLL_ID, 22.0), _order("02", 4, TestItemDefs.DISH_CRISP_PLATE_ID, 24.0), _order("03", 7, TestItemDefs.DISH_SUNSEED_CRISP_ID, 25.0)]),
-			_wave(2, [_order("04", 3, TestItemDefs.DISH_GOLDEN_FOWL_CAKE_ID, 30.0), _order("05", 6, TestItemDefs.DISH_DILL_FOWL_POT_ID, 34.0), _order("06", 8, TestItemDefs.DISH_DRYFROST_ROLL_ID, 26.0)])
+		_group(&"d3_market_rush", 2, "第三日 烈日快单", "低中难度菜大量穿插，客人耐心更短。", [ItemDefinitions.MEAT_RED_ID, ItemDefinitions.SHRIMP_ID], [ItemDefinitions.VEG_LEAF_ID, ItemDefinitions.VEG_ROOT_ID, ItemDefinitions.RICE_ID, ItemDefinitions.EGG_ID, ItemDefinitions.CABBAGE_ID], [&"sprinter", &"splitter", &"ranged"], 4.2, [
+			_wave(1, [_order("01", 1, ItemDefinitions.DISH_RED_ROLL_ID, 22.0), _order("02", 4, ItemDefinitions.DISH_CRISP_PLATE_ID, 24.0), _order("03", 7, ItemDefinitions.DISH_SUNSEED_CRISP_ID, 25.0)]),
+			_wave(2, [_order("04", 3, ItemDefinitions.DISH_GOLDEN_FOWL_CAKE_ID, 30.0), _order("05", 6, ItemDefinitions.DISH_DILL_FOWL_POT_ID, 34.0), _order("06", 8, ItemDefinitions.DISH_DRYFROST_ROLL_ID, 26.0)])
 		]),
-		_group(&"d3_hot_sand", 2, "第三日 热砂压迫", "砸地和弹幕压迫更多，厨房需要边打边做。", [TestItemDefs.MEAT_WHITE_ID], [TestItemDefs.TOFU_ID, TestItemDefs.CABBAGE_ID, TestItemDefs.VEG_ROOT_ID, TestItemDefs.MUSHROOM_ID, TestItemDefs.COCONUT_ID], [&"slammer", &"bruiser", &"bullet_fan", &"orbiter"], 4.0, [
-			_wave(1, [_order("01", 2, TestItemDefs.DISH_OASIS_HOTPOT_ID, 44.0), _order("02", 5, TestItemDefs.DISH_SPICED_LAMB_ID, 38.0), _order("03", 8, TestItemDefs.DISH_STONEFLOWER_BAKED_CUP_ID, 26.0)]),
-			_wave(2, [_order("04", 1, TestItemDefs.DISH_ROYAL_HEAT_PLATE_ID, 50.0), _order("05", 6, TestItemDefs.DISH_SUNRISE_BANQUET_ID, 42.0)])
+		_group(&"d3_hot_sand", 2, "第三日 热砂压迫", "砸地和弹幕压迫更多，厨房需要边打边做。", [ItemDefinitions.MEAT_WHITE_ID], [ItemDefinitions.TOFU_ID, ItemDefinitions.CABBAGE_ID, ItemDefinitions.VEG_ROOT_ID, ItemDefinitions.MUSHROOM_ID, ItemDefinitions.COCONUT_ID], [&"slammer", &"bruiser", &"bullet_fan", &"orbiter"], 4.0, [
+			_wave(1, [_order("01", 2, ItemDefinitions.DISH_OASIS_HOTPOT_ID, 44.0), _order("02", 5, ItemDefinitions.DISH_SPICED_LAMB_ID, 38.0), _order("03", 8, ItemDefinitions.DISH_STONEFLOWER_BAKED_CUP_ID, 26.0)]),
+			_wave(2, [_order("04", 1, ItemDefinitions.DISH_ROYAL_HEAT_PLATE_ID, 50.0), _order("05", 6, ItemDefinitions.DISH_SUNRISE_BANQUET_ID, 42.0)])
 		]),
-		_group(&"d3_banquet_line", 2, "第三日 王陵长宴", "高收益四件菜为主，单子少但每张都重。", [TestItemDefs.MEAT_RED_ID, TestItemDefs.SHRIMP_ID], [TestItemDefs.RICE_ID, TestItemDefs.TOFU_ID, TestItemDefs.VEG_LEAF_ID, TestItemDefs.MUSHROOM_ID, TestItemDefs.COCONUT_ID], [&"bruiser", &"sniper", &"bullet_fan", &"orbiter"], 5.0, [
-			_wave(1, [_order("01", 1, TestItemDefs.DISH_CAMEL_DOUBLE_ROAST_ID, 50.0), _order("02", 5, TestItemDefs.DISH_OASIS_HOTPOT_ID, 48.0)]),
-			_wave(2, [_order("03", 3, TestItemDefs.DISH_ROYAL_HEAT_PLATE_ID, 50.0), _order("04", 8, TestItemDefs.DISH_WINE_PLATTER_ID, 62.0)])
+		_group(&"d3_banquet_line", 2, "第三日 王陵长宴", "高收益四件菜为主，单子少但每张都重。", [ItemDefinitions.MEAT_RED_ID, ItemDefinitions.SHRIMP_ID], [ItemDefinitions.RICE_ID, ItemDefinitions.TOFU_ID, ItemDefinitions.VEG_LEAF_ID, ItemDefinitions.MUSHROOM_ID, ItemDefinitions.COCONUT_ID], [&"bruiser", &"sniper", &"bullet_fan", &"orbiter"], 5.0, [
+			_wave(1, [_order("01", 1, ItemDefinitions.DISH_CAMEL_DOUBLE_ROAST_ID, 50.0), _order("02", 5, ItemDefinitions.DISH_OASIS_HOTPOT_ID, 48.0)]),
+			_wave(2, [_order("03", 3, ItemDefinitions.DISH_ROYAL_HEAT_PLATE_ID, 50.0), _order("04", 8, ItemDefinitions.DISH_WINE_PLATTER_ID, 62.0)])
 		]),
-		_group(&"d3_full_menu", 2, "第三日 全菜单抽查", "覆盖全部料理台，订单类型跨度最大。", [TestItemDefs.MEAT_RED_ID, TestItemDefs.MEAT_WHITE_ID, TestItemDefs.SHRIMP_ID], [TestItemDefs.VEG_LEAF_ID, TestItemDefs.VEG_ROOT_ID, TestItemDefs.CABBAGE_ID, TestItemDefs.RICE_ID, TestItemDefs.EGG_ID, TestItemDefs.TOFU_ID, TestItemDefs.SUN_SEED_ID], [&"chaser", &"sprinter", &"slammer", &"ranged", &"bullet_fan", &"orbiter"], 3.8, [
-			_wave(1, [_order("01", 1, TestItemDefs.DISH_QINGMEI_SWEET_BOWL_ID, 28.0), _order("02", 4, TestItemDefs.DISH_ROYAL_ROAST_PLATE_ID, 34.0), _order("03", 8, TestItemDefs.DISH_DRYFROST_ROLL_ID, 33.0)]),
-			_wave(2, [_order("04", 2, TestItemDefs.DISH_CAMEL_DOUBLE_ROAST_ID, 42.0), _order("05", 6, TestItemDefs.DISH_OASIS_HOTPOT_ID, 48.0), _order("06", 7, TestItemDefs.DISH_ROYAL_HEAT_PLATE_ID, 50.0)])
+		_group(&"d3_full_menu", 2, "第三日 全菜单抽查", "覆盖全部料理台，订单类型跨度最大。", [ItemDefinitions.MEAT_RED_ID, ItemDefinitions.MEAT_WHITE_ID, ItemDefinitions.SHRIMP_ID], [ItemDefinitions.VEG_LEAF_ID, ItemDefinitions.VEG_ROOT_ID, ItemDefinitions.CABBAGE_ID, ItemDefinitions.RICE_ID, ItemDefinitions.EGG_ID, ItemDefinitions.TOFU_ID, ItemDefinitions.SUN_SEED_ID], [&"chaser", &"sprinter", &"slammer", &"ranged", &"bullet_fan", &"orbiter"], 3.8, [
+			_wave(1, [_order("01", 1, ItemDefinitions.DISH_QINGMEI_SWEET_BOWL_ID, 28.0), _order("02", 4, ItemDefinitions.DISH_ROYAL_ROAST_PLATE_ID, 34.0), _order("03", 8, ItemDefinitions.DISH_DRYFROST_ROLL_ID, 33.0)]),
+			_wave(2, [_order("04", 2, ItemDefinitions.DISH_CAMEL_DOUBLE_ROAST_ID, 42.0), _order("05", 6, ItemDefinitions.DISH_OASIS_HOTPOT_ID, 48.0), _order("06", 7, ItemDefinitions.DISH_ROYAL_HEAT_PLATE_ID, 50.0)])
 		]),
-		_group(&"d3_region_finale", 2, "第三日 第一绿洲试炼", "最终 demo 关：五件试炼菜和高压刷怪一起出现。", [TestItemDefs.MEAT_RED_ID, TestItemDefs.MEAT_WHITE_ID, TestItemDefs.SHRIMP_ID], [TestItemDefs.TOFU_ID, TestItemDefs.RICE_ID, TestItemDefs.EGG_ID, TestItemDefs.CABBAGE_ID, TestItemDefs.VEG_ROOT_ID, TestItemDefs.COCONUT_ID, TestItemDefs.SUN_SEED_ID], [&"sprinter", &"bruiser", &"sniper", &"bullet_fan", &"orbiter", &"splitter"], 3.5, [
-			_wave(1, [_order("01", 2, TestItemDefs.DISH_ROYAL_HEAT_PLATE_ID, 46.0), _order("02", 5, TestItemDefs.DISH_WINE_PLATTER_ID, 52.0), _order("03", 8, TestItemDefs.DISH_OASIS_HOTPOT_ID, 47.0)]),
-			_wave(2, [_order("04", 1, TestItemDefs.DISH_ROYAL_HEAT_PLATE_ID, 64.0), _order("05", 6, TestItemDefs.DISH_CAMEL_DOUBLE_ROAST_ID, 50.0), _order("06", 3, TestItemDefs.DISH_ROYAL_HEAT_PLATE_ID, 60.0)])
+		_group(&"d3_region_finale", 2, "第三日 第一绿洲试炼", "最终 demo 关：五件试炼菜和高压刷怪一起出现。", [ItemDefinitions.MEAT_RED_ID, ItemDefinitions.MEAT_WHITE_ID, ItemDefinitions.SHRIMP_ID], [ItemDefinitions.TOFU_ID, ItemDefinitions.RICE_ID, ItemDefinitions.EGG_ID, ItemDefinitions.CABBAGE_ID, ItemDefinitions.VEG_ROOT_ID, ItemDefinitions.COCONUT_ID, ItemDefinitions.SUN_SEED_ID], [&"sprinter", &"bruiser", &"sniper", &"bullet_fan", &"orbiter", &"splitter"], 3.5, [
+			_wave(1, [_order("01", 2, ItemDefinitions.DISH_ROYAL_HEAT_PLATE_ID, 46.0), _order("02", 5, ItemDefinitions.DISH_WINE_PLATTER_ID, 52.0), _order("03", 8, ItemDefinitions.DISH_OASIS_HOTPOT_ID, 47.0)]),
+			_wave(2, [_order("04", 1, ItemDefinitions.DISH_ROYAL_HEAT_PLATE_ID, 64.0), _order("05", 6, ItemDefinitions.DISH_CAMEL_DOUBLE_ROAST_ID, 50.0), _order("06", 3, ItemDefinitions.DISH_ROYAL_HEAT_PLATE_ID, 60.0)])
 		])
 	]
 
@@ -112,14 +112,14 @@ static func build_group_for_menu(group_data: Dictionary, menu_dish_ids: Array[St
 	var clean_menu: Array[StringName] = []
 	var orderable_menu: Array[StringName] = []
 	for dish_id in menu_dish_ids:
-		if TestItemDefs.is_dish(dish_id):
+		if ItemDefinitions.is_dish(dish_id):
 			clean_menu.append(dish_id)
-			if not TestItemDefs.is_dessert(dish_id):
+			if not ItemDefinitions.is_dessert(dish_id):
 				orderable_menu.append(dish_id)
 	if orderable_menu.is_empty():
-		orderable_menu.append(TestItemDefs.DISH_WHITE_PLATE_ID)
-		if TestItemDefs.DISH_WHITE_PLATE_ID not in clean_menu:
-			clean_menu.append(TestItemDefs.DISH_WHITE_PLATE_ID)
+		orderable_menu.append(ItemDefinitions.DISH_WHITE_PLATE_ID)
+		if ItemDefinitions.DISH_WHITE_PLATE_ID not in clean_menu:
+			clean_menu.append(ItemDefinitions.DISH_WHITE_PLATE_ID)
 
 	var rng := RandomNumberGenerator.new()
 	if random_seed < 0:
@@ -184,7 +184,7 @@ static func get_customer_patience(dishes: Array[StringName]) -> float:
 	var total := 0.0
 	var longest := 0.0
 	for dish in dishes:
-		var duration := TestItemDefs.get_dish_patience_duration(dish)
+		var duration := ItemDefinitions.get_dish_patience_duration(dish)
 		total += duration
 		longest = maxf(longest, duration)
 	if dishes.size() <= 1: return total
@@ -196,7 +196,7 @@ static func _choose_customer_dishes(menu: Array[StringName], day_index: int, rng
 	if allow_elite and rng.randf() < get_elite_customer_chance(day_index):
 		var by_category: Dictionary = {}
 		for dish_id in menu:
-			var category := TestItemDefs.get_item_category(dish_id)
+			var category := ItemDefinitions.get_item_category(dish_id)
 			if not by_category.has(category):
 				by_category[category] = []
 			by_category[category].append(dish_id)
@@ -264,13 +264,13 @@ static func get_boss_menu_dish_ids(mechanism_id: StringName, menu_ids: Array, ra
 		var temporary := shuffled_tiers[index]
 		shuffled_tiers[index] = shuffled_tiers[swap_index]
 		shuffled_tiers[swap_index] = temporary
-	var unlocked: Array = unlocked_ids if not unlocked_ids.is_empty() else TestItemDefs.get_all_dish_ids()
+	var unlocked: Array = unlocked_ids if not unlocked_ids.is_empty() else ItemDefinitions.get_all_dish_ids()
 	for index in categories.size():
 		var category: StringName = categories[index]
 		var tier := shuffled_tiers[index]
 		var candidates := _boss_menu_candidates(menu_ids, category, tier)
 		if candidates.is_empty(): candidates = _boss_menu_candidates(unlocked, category, tier)
-		if candidates.is_empty(): candidates = _boss_menu_candidates(TestItemDefs.get_all_dish_ids(), category, tier)
+		if candidates.is_empty(): candidates = _boss_menu_candidates(ItemDefinitions.get_all_dish_ids(), category, tier)
 		if candidates.is_empty(): continue
 		candidates.sort()
 		result.append(candidates[rng.randi_range(0, candidates.size() - 1)])
@@ -280,7 +280,7 @@ static func _boss_menu_candidates(source: Array, category: StringName, tier: int
 	var result: Array[StringName] = []
 	for value in source:
 		var id := StringName(value)
-		if TestItemDefs.is_dish(id) and not TestItemDefs.is_boss_dish(id) and TestItemDefs.get_item_category(id) == category and TestItemDefs.get_dish_difficulty(id) == tier and id not in result:
+		if ItemDefinitions.is_dish(id) and not ItemDefinitions.is_boss_dish(id) and ItemDefinitions.get_item_category(id) == category and ItemDefinitions.get_dish_difficulty(id) == tier and id not in result:
 			result.append(id)
 	return result
 
@@ -291,16 +291,16 @@ static func get_boss_special_orders(mechanism_id: StringName, selected_menu_dish
 	match mechanism_id:
 		&"quicksand":
 			guest_name = "沙海王庭使者"
-			dishes = [TestItemDefs.DRINK_OASIS_WINE_ID, TestItemDefs.DISH_STONEFLOWER_COLD_PLATE_ID, TestItemDefs.DISH_SANDWORM_ROYAL_HEAT_PLATE_ID]
+			dishes = [ItemDefinitions.DRINK_OASIS_WINE_ID, ItemDefinitions.DISH_STONEFLOWER_COLD_PLATE_ID, ItemDefinitions.DISH_SANDWORM_ROYAL_HEAT_PLATE_ID]
 		&"scarab":
 			guest_name = "毒宴商会会首"
-			dishes = [TestItemDefs.DRINK_GOLD_ALE_ID, TestItemDefs.DISH_QINGMEI_LEAF_SHARD_ID, TestItemDefs.DISH_SCORPION_SUNPLATE_ID]
+			dishes = [ItemDefinitions.DRINK_GOLD_ALE_ID, ItemDefinitions.DISH_QINGMEI_LEAF_SHARD_ID, ItemDefinitions.DISH_SCORPION_SUNPLATE_ID]
 		&"sandstorm":
 			guest_name = "逐风信使"
-			dishes = [TestItemDefs.DRINK_QINGMEI_WINE_ID, TestItemDefs.DISH_DRYFROST_ROLL_ID, TestItemDefs.DISH_VULTURE_FEATHER_FEAST_ID]
+			dishes = [ItemDefinitions.DRINK_QINGMEI_WINE_ID, ItemDefinitions.DISH_DRYFROST_ROLL_ID, ItemDefinitions.DISH_VULTURE_FEATHER_FEAST_ID]
 		&"monitor":
 			guest_name = "沙海宴会评审"
-			dishes = [TestItemDefs.DISH_MONITOR_ROYAL_BANQUET_ID, TestItemDefs.DISH_ROYAL_ROAST_PLATE_ID, TestItemDefs.DRINK_OASIS_WINE_ID]
+			dishes = [ItemDefinitions.DISH_MONITOR_ROYAL_BANQUET_ID, ItemDefinitions.DISH_ROYAL_ROAST_PLATE_ID, ItemDefinitions.DRINK_OASIS_WINE_ID]
 		_:
 			return []
 	var result: Array[Dictionary] = []
@@ -311,10 +311,10 @@ static func get_boss_special_orders(mechanism_id: StringName, selected_menu_dish
 		for category: StringName in [&"small_plate", &"drink", &"main_dish"]:
 			for value in selected_menu_dishes:
 				var selected_id := StringName(value)
-				if TestItemDefs.get_item_category(selected_id) == category and selected_id not in ordered_dishes:
+				if ItemDefinitions.get_item_category(selected_id) == category and selected_id not in ordered_dishes:
 					ordered_dishes.append(selected_id)
 		for signature: StringName in dishes:
-			if TestItemDefs.is_boss_dish(signature): ordered_dishes.append(signature)
+			if ItemDefinitions.is_boss_dish(signature): ordered_dishes.append(signature)
 	else:
 		ordered_dishes = dishes.duplicate()
 		ordered_dishes.sort_custom(func(a: StringName, b: StringName) -> bool:
@@ -322,7 +322,7 @@ static func get_boss_special_orders(mechanism_id: StringName, selected_menu_dish
 		)
 	for index in ordered_dishes.size():
 		var dish_id: StringName = ordered_dishes[index]
-		var is_selected_menu_dish := not TestItemDefs.is_boss_dish(dish_id) and dish_id in selected_menu_dishes
+		var is_selected_menu_dish := not ItemDefinitions.is_boss_dish(dish_id) and dish_id in selected_menu_dishes
 		var order := _order("BOSS-%02d" % (index + 1), 1, dish_id, SPECIAL_GUEST_PATIENCE_DURATION)
 		order["customer_name"] = guest_name
 		order["special_guest"] = true
@@ -341,7 +341,7 @@ static func get_boss_special_orders(mechanism_id: StringName, selected_menu_dish
 	return result
 
 static func _customer_course_rank(dish_id: StringName) -> int:
-	match TestItemDefs.get_item_category(dish_id):
+	match ItemDefinitions.get_item_category(dish_id):
 		&"small_plate":
 			return 0
 		&"drink":
@@ -359,7 +359,7 @@ static func get_order_weight(dish_item_id: StringName) -> float:
 		&"small_plate": 1.15,
 		&"main_dish": 0.95,
 		&"dessert": 0.82
-	}.get(TestItemDefs.get_item_category(dish_item_id), 1.0))
+	}.get(ItemDefinitions.get_item_category(dish_item_id), 1.0))
 
 static func get_day_order_level_weights(day_index: int) -> Array:
 	return [
@@ -376,7 +376,7 @@ static func _choose_menu_level(candidates: Array[StringName], day_index: int, rn
 	var by_level := {}
 	var total := 0.0
 	for dish in candidates:
-		var level := TestItemDefs.get_dish_difficulty(dish)
+		var level := ItemDefinitions.get_dish_difficulty(dish)
 		if not by_level.has(level): by_level[level] = []
 		by_level[level].append(dish)
 	for level: int in by_level:
@@ -397,7 +397,7 @@ static func _choose_menu_level(candidates: Array[StringName], day_index: int, rn
 
 static func _choose_weighted_dish(candidates: Array[StringName], rng: RandomNumberGenerator, previous_dish_id: StringName = &"", day_index: int = -1, popular: Array[StringName] = [], full_menu: Array[StringName] = []) -> StringName:
 	if candidates.is_empty():
-		return TestItemDefs.DISH_WHITE_PLATE_ID
+		return ItemDefinitions.DISH_WHITE_PLATE_ID
 	var eligible_popular: Array[StringName] = []
 	var popular_source: Array[StringName] = full_menu if not full_menu.is_empty() else candidates
 	for dish_id: StringName in popular:
@@ -477,33 +477,33 @@ static func _wave(wave_number: int, orders: Array) -> Dictionary:
 	}
 
 static func _order(order_id: String, target_slot: int, dish_item_id: StringName, _authored_patience_duration: float) -> Dictionary:
-	var difficulty: int = TestItemDefs.get_dish_difficulty(dish_item_id)
+	var difficulty: int = ItemDefinitions.get_dish_difficulty(dish_item_id)
 	var customer_index: int = abs(hash("%s_%s" % [order_id, String(dish_item_id)])) % CUSTOMER_NAMES.size()
 	return {
 		"order_id": order_id,
 		"customer_name": CUSTOMER_NAMES[customer_index],
 		"dish_item_id": dish_item_id,
-		"dish_name": TestItemDefs.get_item_display_name(dish_item_id),
+		"dish_name": ItemDefinitions.get_item_display_name(dish_item_id),
 		"target_slot": target_slot,
-		"patience_duration": TestItemDefs.get_dish_patience_duration(dish_item_id),
-		"gold_reward": TestItemDefs.get_dish_gold_reward(dish_item_id),
-		"xp_reward": TestItemDefs.get_dish_xp_reward(dish_item_id),
+		"patience_duration": ItemDefinitions.get_dish_patience_duration(dish_item_id),
+		"gold_reward": ItemDefinitions.get_dish_gold_reward(dish_item_id),
+		"xp_reward": ItemDefinitions.get_dish_xp_reward(dish_item_id),
 		"reputation_penalty": clampi(18 + difficulty * 4, 20, 42),
-		"recipe_items": TestItemDefs.instantiate_order_recipe_for_dish(dish_item_id)
+		"recipe_items": ItemDefinitions.instantiate_order_recipe_for_dish(dish_item_id)
 	}
 
 static func _collect_recipe_items_by_kind(dish_ids: Array[StringName], meat_only: bool) -> Array[StringName]:
 	var result: Array[StringName] = []
 	for dish_id in dish_ids:
-		for entry in TestItemDefs.get_display_recipe_for_dish(dish_id):
+		for entry in ItemDefinitions.get_display_recipe_for_dish(dish_id):
 			if not (entry is Dictionary):
 				continue
 			var item_id := StringName(entry.get("item_id", &""))
-			if not TestItemDefs.is_ingredient(item_id):
+			if not ItemDefinitions.is_ingredient(item_id):
 				continue
 			# Boss ingredients come only from defeating their Boss, never the
 			# ordinary battle/forage sources or initial loose-item slots.
-			if TestItemDefs.is_boss_ingredient(item_id):
+			if ItemDefinitions.is_boss_ingredient(item_id):
 				continue
 			if _is_meat_item(item_id) != meat_only:
 				continue
@@ -513,8 +513,8 @@ static func _collect_recipe_items_by_kind(dish_ids: Array[StringName], meat_only
 
 static func _is_meat_item(item_id: StringName) -> bool:
 	return item_id in [
-		TestItemDefs.MEAT_RED_ID,
-		TestItemDefs.MEAT_WHITE_ID,
-		TestItemDefs.SHRIMP_ID,
-		TestItemDefs.CAMEL_MEAT_ID
+		ItemDefinitions.MEAT_RED_ID,
+		ItemDefinitions.MEAT_WHITE_ID,
+		ItemDefinitions.SHRIMP_ID,
+		ItemDefinitions.CAMEL_MEAT_ID
 	]

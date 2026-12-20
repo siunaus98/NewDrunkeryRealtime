@@ -1,6 +1,6 @@
 extends StaticBody2D
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const PlateRack = preload("res://Scripts/Kitchen/PlateRack.gd")
 const UltimateBoost = preload("res://Scripts/Player/UltimateFacilityBoost.gd")
 const STATION_TEXTURE = preload("res://ArtResource/Kitchen/plate_wash_station.svg")

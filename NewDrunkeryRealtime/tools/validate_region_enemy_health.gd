@@ -84,8 +84,8 @@ func _run() -> void:
 	check(&"ranged" in left_candidates and &"sniper" in left_candidates and &"orbiter" in left_candidates, "Left region retains all beetles when a day pool omits them")
 	var storage: Node = battle.level_refs.get_storage_manager()
 	storage.clear_all()
-	storage.add_stock(preload("res://Scripts/Kitchen/TestItemDefs.gd").MEAT_WHITE_ID, 0)
-	storage.add_stock(preload("res://Scripts/Kitchen/TestItemDefs.gd").SHRIMP_ID, 30)
+	storage.add_stock(preload("res://Scripts/Kitchen/ItemDefinitions.gd").MEAT_WHITE_ID, 0)
+	storage.add_stock(preload("res://Scripts/Kitchen/ItemDefinitions.gd").SHRIMP_ID, 30)
 	var chicken_picks := 0
 	for index in range(1000):
 		if battle._pick_enemy_id(&"near") == &"chaser": chicken_picks += 1

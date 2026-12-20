@@ -1,6 +1,6 @@
 extends StaticBody2D
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 
 var sink: Node
 var highlighted: bool = false

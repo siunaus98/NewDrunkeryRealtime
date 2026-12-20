@@ -1,6 +1,6 @@
 extends Node2D
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 
 var source_kind: StringName = &"forage"
 var forage_item_ids: Array[StringName] = []
@@ -48,7 +48,7 @@ func _build_icons() -> void:
 			var center: Vector2 = points[i]
 			# Collection icons use most of the board's available area. Three
 			# ingredients form a readable triangle instead of a tiny row.
-			_add_icon(TestItemDefs.get_item_texture(ids[i]), center, Vector2.ONE * minf(content.size.x, content.size.y) * 0.44)
+			_add_icon(ItemDefinitions.get_item_texture(ids[i]), center, Vector2.ONE * minf(content.size.x, content.size.y) * 0.44)
 	else:
 		if battle_entries.is_empty():
 			return
@@ -64,7 +64,7 @@ func _build_icons() -> void:
 			var icon_size := minf((cell_size.x - 26.0) * 0.5, cell_size.y - 8.0)
 			var offset := icon_size * 0.5 + 16.0
 			_add_icon(ENEMY_TEXTURES.get(StringName(entry.get("enemy_id", &""))), center - Vector2(offset, 0), Vector2.ONE * icon_size)
-			_add_icon(TestItemDefs.get_item_texture(StringName(entry.get("item_id", &""))), center + Vector2(offset, 0), Vector2.ONE * icon_size)
+			_add_icon(ItemDefinitions.get_item_texture(StringName(entry.get("item_id", &""))), center + Vector2(offset, 0), Vector2.ONE * icon_size)
 			arrow_centers.append(center)
 
 func _spread_points(count: int, area: Rect2) -> Array[Vector2]:

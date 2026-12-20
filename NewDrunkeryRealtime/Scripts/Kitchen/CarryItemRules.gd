@@ -2,7 +2,7 @@ extends RefCounted
 
 ## Container contents travel as a separate payload; dish signatures keep their
 ## existing meaning. All payloads are copied at ownership boundaries.
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const ProcessRules = preload("res://Scripts/Kitchen/CookerProcessRules.gd")
 const PLATE_CAPACITY: int = 6
 const GRIND_SERVINGS: int = 4

@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Catalog = preload("res://Scripts/Facilities/FacilityCatalog.gd")
 const Cargo = preload("res://Scripts/Facilities/FacilityItems.gd")
 const Context = preload("res://Scripts/Core/LevelContext.gd")

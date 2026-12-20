@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Context = preload("res://Scripts/Core/LevelContext.gd")
 const Carry = preload("res://Scripts/Kitchen/CarryItemRules.gd")
 const Focus = preload("res://Scripts/Player/InteractionFocusQuery.gd")

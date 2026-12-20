@@ -1,7 +1,7 @@
 extends SceneTree
 
 const Transport = preload("res://Scripts/Facilities/ConveyorTransport.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 var main: Node
 var player: Node
 var map: Node

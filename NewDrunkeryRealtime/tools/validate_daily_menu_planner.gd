@@ -1,7 +1,7 @@
 extends SceneTree
 
 const Rules = preload("res://Scripts/Core/MenuPlanRules.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Progression = preload("res://Scripts/Core/RunProgressionState.gd")
 const Context = preload("res://Scripts/Core/LevelContext.gd")
 const Adapter = preload("res://Scripts/Core/LevelFlowInputAdapter.gd")

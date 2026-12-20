@@ -2,7 +2,7 @@ extends SceneTree
 
 const Manager = preload("res://Scripts/Orders/OrderManager.gd")
 const Groups = preload("res://Scripts/Orders/OrderGroupDefs.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 var failures: Array[String] = []
 var checks: int = 0
 var manager: Node

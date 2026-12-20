@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Catalog = preload("res://Scripts/UI/CodexCatalog.gd")
 const Context = preload("res://Scripts/Core/LevelContext.gd")
 var checks := 0

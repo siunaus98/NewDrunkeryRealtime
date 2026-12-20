@@ -1,7 +1,7 @@
 extends SceneTree
 
 const Context = preload("res://Scripts/Core/LevelContext.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Energy = preload("res://Scripts/Player/UltimateEnergyRules.gd")
 const Groups = preload("res://Scripts/Orders/OrderGroupDefs.gd")
 var failures: Array[String] = []

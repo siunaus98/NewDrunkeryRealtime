@@ -5,7 +5,7 @@ const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 
 const InteractionGeometry = preload("res://Scripts/Core/InteractionGeometry.gd")
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const CarryItemRules = preload("res://Scripts/Kitchen/CarryItemRules.gd")
 const UltimateBoost = preload("res://Scripts/Player/UltimateFacilityBoost.gd")
 
@@ -62,7 +62,7 @@ func _process(_delta: float) -> void:
 	else:
 		_advance_fill(_delta)
 	if drink_sprite != null:
-		drink_sprite.texture = TestItemDefs.get_item_texture(current_drink_item_id)
+		drink_sprite.texture = ItemDefinitions.get_item_texture(current_drink_item_id)
 		drink_sprite.visible = serving_count > 0
 		preload("res://Scripts/Kitchen/DishPresentation.gd").apply(drink_sprite, current_drink_item_id)
 
@@ -106,7 +106,7 @@ func can_take_item(other_player: Node) -> bool:
 		return false
 	if other_player == null or not other_player.has_method("can_pick_up_item"):
 		return false
-	return other_player.can_pick_up_item(current_drink_item_id, TestItemDefs.PROCESS_STATE_NONE)
+	return other_player.can_pick_up_item(current_drink_item_id, ItemDefinitions.PROCESS_STATE_NONE)
 
 func take_item_to_player(other_player: Node) -> bool:
 	if not can_take_item(other_player):
@@ -115,8 +115,8 @@ func take_item_to_player(other_player: Node) -> bool:
 		return false
 	var picked_up: Variant = other_player.pick_up_item(
 		current_drink_item_id,
-		TestItemDefs.get_item_texture(current_drink_item_id),
-		TestItemDefs.PROCESS_STATE_NONE
+		ItemDefinitions.get_item_texture(current_drink_item_id),
+		ItemDefinitions.PROCESS_STATE_NONE
 	)
 	if picked_up is bool and picked_up:
 		serving_count = maxi(serving_count - 1, 0)
@@ -133,7 +133,7 @@ func receive_item_from_player(other_player: Node) -> bool:
 		return false
 	var plate_index: int = _plate_input_index(other_player)
 	var input_id: StringName = StringName(Array(CarryItemRules.payload_from(other_player).get("items", []))[plate_index].get("item_id", &"")) if plate_index >= 0 else other_player.get_held_item_id()
-	var target_drink_id := TestItemDefs.get_barrel_drink_for_input(input_id)
+	var target_drink_id := ItemDefinitions.get_barrel_drink_for_input(input_id)
 	if not other_player.has_method("clear_held_item"):
 		return false
 	if current_drink_item_id == &"":
@@ -219,7 +219,7 @@ func _can_fill(other_player: Node) -> bool:
 		return false
 	if other_player != null and other_player.has_method("is_holding_item") and other_player.is_holding_item():
 		return false
-	return TestItemDefs.is_barrel_drink(current_drink_item_id)
+	return ItemDefinitions.is_barrel_drink(current_drink_item_id)
 
 func _advance_fill(delta: float) -> void:
 	if preload("res://Scripts/Facilities/FacilityWorkPause.gd").is_paused(self):
@@ -242,7 +242,7 @@ func _advance_fill(delta: float) -> void:
 	# Enhanced yields belong to this batch and must not be truncated by the ordinary capacity.
 	serving_count += total_servings_per_fill * factor
 	if drink_sprite != null:
-		drink_sprite.texture = TestItemDefs.get_item_texture(current_drink_item_id)
+		drink_sprite.texture = ItemDefinitions.get_item_texture(current_drink_item_id)
 		drink_sprite.visible = true
 		preload("res://Scripts/Kitchen/DishPresentation.gd").apply(drink_sprite, current_drink_item_id)
 		preload("res://Scripts/Kitchen/DishPresentation.gd").celebrate(drink_sprite, current_drink_item_id)
@@ -255,8 +255,8 @@ func _plate_input_index(other_player: Node) -> int:
 		return -1
 	var entries: Array = CarryItemRules.payload_from(other_player).get("items", [])
 	for i in range(entries.size()):
-		var drink_id: StringName = TestItemDefs.get_barrel_drink_for_input(StringName(entries[i].get("item_id", &"")))
-		if drink_id != &"" and (current_drink_item_id == &"" or current_drink_item_id == drink_id) and TestItemDefs.is_raw_state(StringName(entries[i].get("process_state", &""))):
+		var drink_id: StringName = ItemDefinitions.get_barrel_drink_for_input(StringName(entries[i].get("item_id", &"")))
+		if drink_id != &"" and (current_drink_item_id == &"" or current_drink_item_id == drink_id) and ItemDefinitions.is_raw_state(StringName(entries[i].get("process_state", &""))):
 			return i
 	return -1
 
@@ -272,11 +272,11 @@ func _can_insert_input(other_player: Node) -> bool:
 	if not other_player.has_method("get_held_item_id") or not other_player.has_method("get_held_item_process_state"):
 		return false
 	var input_id: StringName = other_player.get_held_item_id()
-	var target_drink_id := TestItemDefs.get_barrel_drink_for_input(input_id)
+	var target_drink_id := ItemDefinitions.get_barrel_drink_for_input(input_id)
 	return (
 		target_drink_id != &""
 		and (current_drink_item_id == &"" or current_drink_item_id == target_drink_id)
-		and TestItemDefs.is_raw_state(other_player.get_held_item_process_state())
+		and ItemDefinitions.is_raw_state(other_player.get_held_item_process_state())
 		and queued_fill_count < 3
 	)
 

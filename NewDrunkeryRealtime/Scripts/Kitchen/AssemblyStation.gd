@@ -5,7 +5,7 @@ const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 
 const InteractionGeometry = preload("res://Scripts/Core/InteractionGeometry.gd")
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const CarryItemRules = preload("res://Scripts/Kitchen/CarryItemRules.gd")
 const ProcessStateMark = preload("res://Scripts/Kitchen/ProcessStateMark.gd")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
@@ -119,10 +119,10 @@ func can_take_item(other_player: Node) -> bool:
 	if preload("res://Scripts/Facilities/FacilityWorkPause.gd").is_paused(self):
 		return false
 	if stored_items.is_empty():
-		return clean_plates > 0 and not other_player.is_holding_item() and other_player.can_pick_up_item(TestItemDefs.PLATE_ID)
+		return clean_plates > 0 and not other_player.is_holding_item() and other_player.can_pick_up_item(ItemDefinitions.PLATE_ID)
 	var nearest_item: Dictionary = _get_nearest_item_for_player(other_player)
 	var item_id: StringName = StringName(nearest_item.get("item_id", &""))
-	if _is_tutorial_unplated_trash(item_id) and other_player.get_held_item_id() == TestItemDefs.PLATE_ID:
+	if _is_tutorial_unplated_trash(item_id) and other_player.get_held_item_id() == ItemDefinitions.PLATE_ID:
 		return false
 	if CarryItemRules.needs_plate(item_id) and not _is_tutorial_unplated_trash(item_id) and not bool(Dictionary(nearest_item.get("payload", {})).get("uses_plate", false)):
 		if not other_player.is_holding_item() and clean_plates > 0:
@@ -133,9 +133,9 @@ func can_take_item(other_player: Node) -> bool:
 			return false
 	# Empty plates go into the dedicated storage rather than scooping up a
 	# component by accident. Filled transport plates retain their old behavior.
-	if CarryItemRules.is_collecting(other_player) and Array(CarryItemRules.payload_from(other_player).get("items", [])).is_empty() and TestItemDefs.is_assembly_component(item_id):
+	if CarryItemRules.is_collecting(other_player) and Array(CarryItemRules.payload_from(other_player).get("items", [])).is_empty() and ItemDefinitions.is_assembly_component(item_id):
 		return false
-	return other_player.has_method("can_pick_up_item") and other_player.can_pick_up_item(nearest_item.get("item_id", &""), nearest_item.get("process_state", TestItemDefs.PROCESS_STATE_NONE), nearest_item.get("payload", {}))
+	return other_player.has_method("can_pick_up_item") and other_player.can_pick_up_item(nearest_item.get("item_id", &""), nearest_item.get("process_state", ItemDefinitions.PROCESS_STATE_NONE), nearest_item.get("payload", {}))
 
 func is_pickup_drop_focusable(_other_player: Node) -> bool:
 	return true
@@ -149,17 +149,17 @@ func can_receive_item(other_player: Node) -> bool:
 		return false
 
 	var held_item_id: StringName = other_player.get_held_item_id()
-	if held_item_id == TestItemDefs.PLATE_ID:
+	if held_item_id == ItemDefinitions.PLATE_ID:
 		return Array(CarryItemRules.payload_from(other_player).get("items", [])).is_empty()
-	if held_item_id == TestItemDefs.SEASONING_BOX_ID:
+	if held_item_id == ItemDefinitions.SEASONING_BOX_ID:
 		return int(CarryItemRules.payload_from(other_player).get("servings", 0)) > 0 and _can_store_components([CarryItemRules.portion(held_item_id, &"", "", CarryItemRules.payload_from(other_player))])
 	if CarryItemRules.is_plate(held_item_id):
 		return false
-	if not TestItemDefs.is_supported_item(held_item_id):
+	if not ItemDefinitions.is_supported_item(held_item_id):
 		return false
-	if held_item_id == TestItemDefs.TRASH_ID:
+	if held_item_id == ItemDefinitions.TRASH_ID:
 		return false
-	if TestItemDefs.is_dish(held_item_id) and not TestItemDefs.is_assembly_component(held_item_id):
+	if ItemDefinitions.is_dish(held_item_id) and not ItemDefinitions.is_assembly_component(held_item_id):
 		return stored_items.is_empty()
 
 	return _can_store_components([{"item_id": held_item_id}])
@@ -171,9 +171,9 @@ func _can_store_components(incoming: Array) -> bool:
 	var boss_count := 0
 	for entry: Dictionary in stored_items + incoming:
 		var id := StringName(entry.get("item_id", &""))
-		if not TestItemDefs.is_assembly_component(id):
+		if not ItemDefinitions.is_assembly_component(id):
 			return false
-		if TestItemDefs.is_boss_ingredient(id):
+		if ItemDefinitions.is_boss_ingredient(id):
 			boss_count += 1
 		else:
 			ordinary_count += 1
@@ -185,7 +185,7 @@ func take_item_to_player(other_player: Node) -> bool:
 	if not other_player.has_method("pick_up_item"):
 		return false
 	if stored_items.is_empty():
-		if other_player.pick_up_item(TestItemDefs.PLATE_ID, TestItemDefs.get_item_texture(TestItemDefs.PLATE_ID)):
+		if other_player.pick_up_item(ItemDefinitions.PLATE_ID, ItemDefinitions.get_item_texture(ItemDefinitions.PLATE_ID)):
 			clean_plates -= 1
 			_update_item_visual()
 			return true
@@ -202,7 +202,7 @@ func take_item_to_player(other_player: Node) -> bool:
 	var was_picked_up: Variant = other_player.pick_up_item(
 		nearest_item.get("item_id", &""),
 		nearest_item.get("texture", null),
-		nearest_item.get("process_state", TestItemDefs.PROCESS_STATE_NONE),
+		nearest_item.get("process_state", ItemDefinitions.PROCESS_STATE_NONE),
 		String(nearest_item.get("recipe_signature", "")),
 		payload
 	)
@@ -223,19 +223,19 @@ func receive_item_from_player(other_player: Node) -> bool:
 			other_player.show_hint("组合台空间不足或盘内没有食材")
 		return false
 	var payload: Dictionary = CarryItemRules.payload_from(other_player)
-	if other_player.get_held_item_id() == TestItemDefs.PLATE_ID:
+	if other_player.get_held_item_id() == ItemDefinitions.PLATE_ID:
 		other_player.clear_held_item()
 		clean_plates += 1
 		_update_item_visual()
 		var tutorial := get_parent().get_node_or_null("TutorialController")
 		if tutorial != null: tutorial.record_plate_storage()
 		return true
-	if other_player.get_held_item_id() == TestItemDefs.SEASONING_BOX_ID:
-		stored_items.append(CarryItemRules.portion(TestItemDefs.SEASONING_BOX_ID, &"", "", payload))
+	if other_player.get_held_item_id() == ItemDefinitions.SEASONING_BOX_ID:
+		stored_items.append(CarryItemRules.portion(ItemDefinitions.SEASONING_BOX_ID, &"", "", payload))
 		payload["servings"] = int(payload.servings) - 1
 		other_player.clear_held_item()
 		if int(payload.servings) > 0:
-			other_player.pick_up_item(TestItemDefs.SEASONING_BOX_ID, TestItemDefs.get_item_texture(TestItemDefs.SEASONING_BOX_ID), &"", "", payload)
+			other_player.pick_up_item(ItemDefinitions.SEASONING_BOX_ID, ItemDefinitions.get_item_texture(ItemDefinitions.SEASONING_BOX_ID), &"", "", payload)
 		_update_item_visual()
 		return true
 
@@ -244,11 +244,11 @@ func receive_item_from_player(other_player: Node) -> bool:
 	if other_player.has_method("get_held_item_texture"):
 		item_texture = other_player.get_held_item_texture()
 	if item_texture == null:
-		item_texture = TestItemDefs.get_item_texture(held_item_id)
+		item_texture = ItemDefinitions.get_item_texture(held_item_id)
 
-	var item_process_state: StringName = TestItemDefs.PROCESS_STATE_NONE
+	var item_process_state: StringName = ItemDefinitions.PROCESS_STATE_NONE
 	if other_player.has_method("get_held_item_process_state"):
-		item_process_state = TestItemDefs.normalize_process_state(other_player.get_held_item_process_state())
+		item_process_state = ItemDefinitions.normalize_process_state(other_player.get_held_item_process_state())
 
 	stored_items.append({
 		"item_id": held_item_id,
@@ -294,13 +294,13 @@ func interact_with_player(other_player: Node) -> bool:
 	var input_items := stored_items.duplicate(true)
 	var recipe_result: Dictionary = _find_matching_order_recipe()
 	if recipe_result.is_empty():
-		recipe_result = TestItemDefs.find_matching_recipe(stored_items, false)
+		recipe_result = ItemDefinitions.find_matching_recipe(stored_items, false)
 	if recipe_result.is_empty():
-		recipe_result = TestItemDefs.find_matching_recipe_with_alternate_completion(stored_items)
+		recipe_result = ItemDefinitions.find_matching_recipe_with_alternate_completion(stored_items)
 	if recipe_result.is_empty():
 		var refund_item := _get_blessing_assembly_refund(other_player, false, &"", input_items)
 		stored_items.clear()
-		var trash := TestItemDefs.get_trash_item_data()
+		var trash := ItemDefinitions.get_trash_item_data()
 		trash["payload"] = {"trash_ingredients": input_items.duplicate(true)}
 		stored_items.append(trash)
 		AudioCue.at(self, &"failure", -7.0)
@@ -313,7 +313,7 @@ func interact_with_player(other_player: Node) -> bool:
 	stored_items.append({
 		"item_id": recipe_result.get("output_item_id", &""),
 		"texture": recipe_result.get("output_texture", null),
-		"process_state": recipe_result.get("output_process_state", TestItemDefs.PROCESS_STATE_NONE),
+		"process_state": recipe_result.get("output_process_state", ItemDefinitions.PROCESS_STATE_NONE),
 		"recipe_signature": String(recipe_result.get("recipe_signature", ""))
 	})
 	var refund_item := _get_blessing_assembly_refund(other_player, true, StringName(recipe_result.get("output_item_id", &"")), input_items)
@@ -331,7 +331,7 @@ func _tutorial_allows_action(actor: Node, action: StringName) -> bool:
 	return tutorial == null or not tutorial.has_method("allow_assembly_action") or tutorial.allow_assembly_action(actor, action)
 
 func _is_tutorial_unplated_trash(id: StringName) -> bool:
-	if id != TestItemDefs.TRASH_ID: return false
+	if id != ItemDefinitions.TRASH_ID: return false
 	var tutorial := get_parent().get_node_or_null("TutorialController")
 	return tutorial != null and tutorial.has_method("allows_unplated_trash_pickup") and tutorial.allows_unplated_trash_pickup()
 
@@ -341,7 +341,7 @@ func _unload_plate(other_player: Node) -> bool:
 	if contents.is_empty() or not _can_store_components(contents):
 		return false
 	for entry: Dictionary in contents:
-		if not TestItemDefs.is_assembly_component(StringName(entry.get("item_id", &""))):
+		if not ItemDefinitions.is_assembly_component(StringName(entry.get("item_id", &""))):
 			return false
 	for entry: Dictionary in contents:
 		stored_items.append(entry.duplicate(true))
@@ -380,7 +380,7 @@ func destroy_surface_food() -> void:
 	var plates: Array[Dictionary] = []
 	for item: Dictionary in stored_items:
 		if bool(item.get("payload", {}).get("uses_plate", false)):
-			plates.append({"item_id": TestItemDefs.DIRTY_PLATE_ID, "payload": {}, "process_state": &"", "recipe_signature": ""})
+			plates.append({"item_id": ItemDefinitions.DIRTY_PLATE_ID, "payload": {}, "process_state": &"", "recipe_signature": ""})
 	stored_items.assign(plates)
 	_update_item_visual()
 
@@ -472,11 +472,11 @@ func _get_nearest_item_for_player(other_player: Node) -> Dictionary:
 
 func _get_item_local_position(item_index: int, _item_count: int) -> Vector2:
 	if _has_boss_ingredient():
-		if TestItemDefs.is_boss_ingredient(StringName(stored_items[item_index].get("item_id", &""))):
+		if ItemDefinitions.is_boss_ingredient(StringName(stored_items[item_index].get("item_id", &""))):
 			return item_layer.to_local(to_global(visual_local_position(FINISHED_DISH_CENTER)))
 		var side_index := 0
 		for i in range(item_index):
-			if not TestItemDefs.is_boss_ingredient(StringName(stored_items[i].get("item_id", &""))):
+			if not ItemDefinitions.is_boss_ingredient(StringName(stored_items[i].get("item_id", &""))):
 				side_index += 1
 		return item_layer.to_local(to_global(visual_local_position(SLOT_CENTERS[clampi(side_index, 0, SLOT_CENTERS.size() - 1)])))
 	# Drawing and targeted pickup share fixed bays, even with one portion.
@@ -489,17 +489,17 @@ func _has_featured_dish() -> bool:
 	if stored_items.is_empty():
 		return false
 	var id := StringName(stored_items[0].get("item_id", &""))
-	return TestItemDefs.is_dish(id) and not TestItemDefs.is_assembly_component(id)
+	return ItemDefinitions.is_dish(id) and not ItemDefinitions.is_assembly_component(id)
 
 func _has_only_assembly_components() -> bool:
 	for item_data in stored_items:
-		if not TestItemDefs.is_assembly_component(item_data.get("item_id", &"")):
+		if not ItemDefinitions.is_assembly_component(item_data.get("item_id", &"")):
 			return false
 	return true
 
 func _has_boss_ingredient() -> bool:
 	for entry in stored_items:
-		if TestItemDefs.is_boss_ingredient(StringName(entry.get("item_id", &""))):
+		if ItemDefinitions.is_boss_ingredient(StringName(entry.get("item_id", &""))):
 			return true
 	return false
 
@@ -511,16 +511,16 @@ func _find_matching_order_recipe() -> Dictionary:
 		if not (order_data is Dictionary):
 			continue
 		var dish_item_id := StringName(order_data.get("dish_item_id", &""))
-		if TestItemDefs.is_barrel_drink(dish_item_id):
+		if ItemDefinitions.is_barrel_drink(dish_item_id):
 			continue
 		var recipe_items: Array = order_data.get("recipe_items", [])
-		if not TestItemDefs.matches_recipe(stored_items, recipe_items):
+		if not ItemDefinitions.matches_recipe(stored_items, recipe_items):
 			continue
 		return {
 			"output_item_id": dish_item_id,
-			"output_process_state": TestItemDefs.PROCESS_STATE_NONE,
-			"output_texture": TestItemDefs.get_item_texture(dish_item_id),
-			"recipe_signature": TestItemDefs.get_recipe_signature(stored_items)
+			"output_process_state": ItemDefinitions.PROCESS_STATE_NONE,
+			"output_texture": ItemDefinitions.get_item_texture(dish_item_id),
+			"recipe_signature": ItemDefinitions.get_recipe_signature(stored_items)
 		}
 	return {}
 
@@ -538,13 +538,13 @@ func _update_item_visual() -> void:
 		var item_data: Dictionary = stored_items[i]
 		var sprite := Sprite2D.new()
 		sprite.name = "SlotIngredient%d" % (i + 1)
-		sprite.texture = TestItemDefs.get_world_item_texture(StringName(item_data.get("item_id", &"")), item_data.get("payload", {}), item_data.get("texture", null))
+		sprite.texture = ItemDefinitions.get_world_item_texture(StringName(item_data.get("item_id", &"")), item_data.get("payload", {}), item_data.get("texture", null))
 		sprite.position = _get_item_local_position(i, count)
 		sprite.scale = _get_item_local_scale(item_highlight_scale if is_highlighted else item_normal_scale) * FOOD_VISUAL_SCALE
 		if i == 0 and _has_featured_dish():
 			sprite.scale *= 1.25
 		DishView.apply(sprite, StringName(item_data.get("item_id", &"")), ingredient_material)
-		var state_modulate: Color = TestItemDefs.get_item_modulate(item_data.get("process_state", TestItemDefs.PROCESS_STATE_NONE), item_data.get("item_id", &""))
+		var state_modulate: Color = ItemDefinitions.get_item_modulate(item_data.get("process_state", ItemDefinitions.PROCESS_STATE_NONE), item_data.get("item_id", &""))
 		# Focus brightens the station, not the food: maturity colors stay readable.
 		sprite.self_modulate = state_modulate
 		item_sprites.add_child(sprite)
@@ -552,8 +552,8 @@ func _update_item_visual() -> void:
 		process_mark.name = "ProcessStateMark"
 		process_mark.z_index = 1
 		sprite.add_child(process_mark)
-		process_mark.call("set_process_state", item_data.get("process_state", TestItemDefs.PROCESS_STATE_NONE), true)
-		_add_maturity_badge(sprite, StringName(item_data.get("process_state", TestItemDefs.PROCESS_STATE_NONE)))
+		process_mark.call("set_process_state", item_data.get("process_state", ItemDefinitions.PROCESS_STATE_NONE), true)
+		_add_maturity_badge(sprite, StringName(item_data.get("process_state", ItemDefinitions.PROCESS_STATE_NONE)))
 
 func _update_plate_visual() -> void:
 	if plate_display == null:
@@ -566,7 +566,7 @@ func _update_plate_visual() -> void:
 	plate_display.position = item_layer.to_local(to_global(visual_local_position(PLATE_STORAGE_CENTER)))
 	for index in range(mini(clean_plates, 3)):
 		var icon := Sprite2D.new()
-		icon.texture = TestItemDefs.get_item_texture(TestItemDefs.PLATE_ID)
+		icon.texture = ItemDefinitions.get_item_texture(ItemDefinitions.PLATE_ID)
 		icon.scale = _get_item_local_scale(Vector2.ONE * 0.38)
 		icon.position = Vector2(-16, -index * 10)
 		plate_display.add_child(icon)
@@ -581,9 +581,9 @@ func _update_plate_visual() -> void:
 	plate_display.add_child(count)
 
 func _add_maturity_badge(sprite: Sprite2D, state: StringName) -> void:
-	if TestItemDefs.get_process_family(state) not in [&"roast", &"grind"]:
+	if ItemDefinitions.get_process_family(state) not in [&"roast", &"grind"]:
 		return
-	var icon: Texture2D = TestItemDefs.get_process_icon_texture(state)
+	var icon: Texture2D = ItemDefinitions.get_process_icon_texture(state)
 	if icon == null:
 		return
 	# Keep the badge inside the tray and above the ingredient. self_modulate

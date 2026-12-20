@@ -12,7 +12,7 @@ const UPGRADE_ICONS := {
 static func texture_for(item: Dictionary) -> Texture2D:
 	var type := StringName(item.get("type", &""))
 	if type == &"frozen_food":
-		return preload("res://Scripts/Kitchen/TestItemDefs.gd").get_item_texture(StringName(item.get("item_id", &"")))
+		return preload("res://Scripts/Kitchen/ItemDefinitions.gd").get_item_texture(StringName(item.get("item_id", &"")))
 	if type == &"kitchen_upgrade":
 		var facility: StringName = item.get("facility_type", &"")
 		if facility == &"goddess": return UPGRADE_ICONS.get(item.get("upgrade_id"))

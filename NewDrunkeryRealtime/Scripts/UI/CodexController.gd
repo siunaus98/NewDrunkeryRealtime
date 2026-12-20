@@ -3,7 +3,7 @@ extends CanvasLayer
 
 const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const CodexCatalog = preload("res://Scripts/UI/CodexCatalog.gd")
 const BlessingDefs = preload("res://Scripts/Progression/BlessingDefs.gd")
 
@@ -410,7 +410,7 @@ func _refresh_detail() -> void:
 	if current_category == CATEGORY_DISHES:
 		detail_title.text = String(entry.get("name", ""))
 		var dish_id := StringName(entry.get("id", &""))
-		detail_body.text = preload("res://Scripts/Input/GameKeys.gd").text("%s\n基础金币收益 %d\n基础经验收益 %d" % [TestItemDefs.get_item_description(dish_id), TestItemDefs.get_dish_gold_reward(dish_id), TestItemDefs.get_dish_xp_reward(dish_id)])
+		detail_body.text = preload("res://Scripts/Input/GameKeys.gd").text("%s\n基础金币收益 %d\n基础经验收益 %d" % [ItemDefinitions.get_item_description(dish_id), ItemDefinitions.get_dish_gold_reward(dish_id), ItemDefinitions.get_dish_xp_reward(dish_id)])
 		for child in detail_process_row.get_children():
 			child.free()
 		detail_process_row.visible = true
@@ -436,7 +436,7 @@ func _rebuild_detail_process_icons(process_states: Variant) -> void:
 
 	for state_variant in states:
 		var process_state := StringName(state_variant)
-		var icon_texture: Texture2D = TestItemDefs.get_process_icon_texture(process_state)
+		var icon_texture: Texture2D = ItemDefinitions.get_process_icon_texture(process_state)
 		if icon_texture == null:
 			continue
 		var icon := TextureRect.new()
@@ -444,7 +444,7 @@ func _rebuild_detail_process_icons(process_states: Variant) -> void:
 		icon.texture = icon_texture
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.tooltip_text = TestItemDefs.get_process_display_name(process_state)
+		icon.tooltip_text = ItemDefinitions.get_process_display_name(process_state)
 		detail_process_row.add_child(icon)
 
 func _scroll_to_selected() -> void:
@@ -511,13 +511,13 @@ func _get_enemy_entries() -> Array[Dictionary]:
 		_enemy(&"sniper", "莳萝沙甲", "特点：远程攻击更强，射程较远。\n掉落：莳萝。"),
 		_enemy(&"orbiter", "砂冠守卫", "特点：生命较高，会释放高速多段环形弹幕。\n掉落：砂冠花。"),
 		_enemy(&"splitter", "裂根兽", "特点：生命较低但移动和冲锋很快。\n掉落：沙薯。"),
-		_boss(&"sandworm_boss", "沙冠巨虫", TestItemDefs.SANDWORM_CORE_ID, TestItemDefs.DISH_SANDWORM_ROYAL_HEAT_PLATE_ID,
+		_boss(&"sandworm_boss", "沙冠巨虫", ItemDefinitions.SANDWORM_CORE_ID, ItemDefinitions.DISH_SANDWORM_ROYAL_HEAT_PLATE_ID,
 			"特点：生命与体型较大。\n攻击：弹幕、地底尾刺、范围砸地与横向冲刺。\n机制：会强化流沙，尾刺结束后留下延迟出现的小型流沙。"),
-		_boss(&"scorpion_boss", "金甲蝎王", TestItemDefs.SCORPION_CLAW_ID, TestItemDefs.DISH_SCORPION_SUNPLATE_ID,
+		_boss(&"scorpion_boss", "金甲蝎王", ItemDefinitions.SCORPION_CLAW_ID, ItemDefinitions.DISH_SCORPION_SUNPLATE_ID,
 			"特点：会召唤额外的圣甲虫。\n攻击：连续尾刺、近身横扫与跳跃砸地；跳砸命中会击退。\n机制：携带赃物逃走的甲虫会为蝎王恢复生命。"),
-		_boss(&"vulture_boss", "沙暴秃鹫", TestItemDefs.VULTURE_FEATHERHEART_ID, TestItemDefs.DISH_VULTURE_FEATHER_FEAST_ID,
+		_boss(&"vulture_boss", "沙暴秃鹫", ItemDefinitions.VULTURE_FEATHERHEART_ID, ItemDefinitions.DISH_VULTURE_FEATHER_FEAST_ID,
 			"特点：风暴范围大，撞击伤害高。\n攻击：蓄力小风暴、俯冲扑击与缓慢追踪的圆形风暴；圆形风暴会减速并持续伤害。\n机制：两格宽的大风暴会从视野外沿四个方向袭向料理区，风暴会吹飞玩家。"),
-		_boss(&"monitor_boss", "沙宴巨蜥", TestItemDefs.MONITOR_TENDERLOIN_ID, TestItemDefs.DISH_MONITOR_ROYAL_BANQUET_ID,
+		_boss(&"monitor_boss", "沙宴巨蜥", ItemDefinitions.MONITOR_TENDERLOIN_ID, ItemDefinitions.DISH_MONITOR_ROYAL_BANQUET_ID,
 			"特点：体型较大，身后有弱点。\n攻击：近身咬击、扑击与冲刺。\n机制：会在料理区索取食材或菜品；半血后需求增加。吐出的口水会暂时封锁设施，超时会摧毁台面食物。")
 	]
 
@@ -525,7 +525,7 @@ func _enemy(id: StringName, name: String, body: String) -> Dictionary:
 	return {"id": id, "name": name, "body": body, "texture": ENEMY_TEXTURES.get(id, null)}
 
 func _boss(id: StringName, name: String, ingredient_id: StringName, dish_id: StringName, mechanics: String) -> Dictionary:
-	var body := "%s\n\n掉落：%s。" % [mechanics, TestItemDefs.get_item_display_name(ingredient_id)]
+	var body := "%s\n\n掉落：%s。" % [mechanics, ItemDefinitions.get_item_display_name(ingredient_id)]
 	var entry := _enemy(id, "%s · BOSS" % name, body)
 	entry["boss_ingredient_id"] = ingredient_id
 	entry["boss_dish_id"] = dish_id

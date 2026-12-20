@@ -4,7 +4,7 @@ extends SceneTree
 ## customer-arrival stream; --speed=N accelerates wall time, not game balance.
 ## Production code and player resources are never changed to make tests pass.
 const Bot = preload("res://tools/playtest/FormalPlayBot.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Context = preload("res://Scripts/Core/LevelContext.gd")
 var bot: RefCounted
 var main: Node

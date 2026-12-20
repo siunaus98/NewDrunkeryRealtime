@@ -1,10 +1,10 @@
 extends SceneTree
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 
 func _init() -> void:
 	var failures: Array[String] = []
-	var recipes := TestItemDefs.get_recipes()
+	var recipes := ItemDefinitions.get_recipes()
 	var ingredient_keys: Dictionary = {}
 	var boss_recipes := 0
 	var fixed_medium_found := false
@@ -17,7 +17,7 @@ func _init() -> void:
 			failures.append("配方超过组合台容量：%s (%d)" % [recipe.get("output_item_id", &""), total_count])
 		var boss_count := 0
 		for entry: Dictionary in ingredients:
-			if TestItemDefs.is_boss_ingredient(entry.item_id): boss_count += int(entry.count)
+			if ItemDefinitions.is_boss_ingredient(entry.item_id): boss_count += int(entry.count)
 		if boss_count > 0:
 			boss_recipes += 1
 			if total_count != 5 or boss_count != 1:
@@ -40,41 +40,41 @@ func _init() -> void:
 			ingredient_keys[ingredient_key] = recipe.get("output_item_id", &"")
 
 		var exact_items := _expand_recipe_items(ingredients, false)
-		var exact_result: Dictionary = TestItemDefs.find_matching_recipe(exact_items, true)
+		var exact_result: Dictionary = ItemDefinitions.find_matching_recipe(exact_items, true)
 		if exact_result.get("output_item_id", &"") != recipe.get("output_item_id", &""):
 			failures.append("完整配方无法识别：%s" % recipe.get("output_item_id", &""))
 
-	var lamb_recipe: Array = TestItemDefs.get_recipe_for_dish(TestItemDefs.DISH_SPICED_LAMB_ID)
+	var lamb_recipe: Array = ItemDefinitions.get_recipe_for_dish(ItemDefinitions.DISH_SPICED_LAMB_ID)
 	var wrong_state_items := _expand_recipe_items(lamb_recipe, true)
-	if TestItemDefs.matches_recipe(wrong_state_items, lamb_recipe):
+	if ItemDefinitions.matches_recipe(wrong_state_items, lamb_recipe):
 		failures.append("错误熟成度被严格配方接受")
-	var loose_result: Dictionary = TestItemDefs.find_matching_recipe_with_alternate_completion(wrong_state_items)
-	if loose_result.get("output_item_id", &"") != TestItemDefs.DISH_SPICED_LAMB_ID:
+	var loose_result: Dictionary = ItemDefinitions.find_matching_recipe_with_alternate_completion(wrong_state_items)
+	if loose_result.get("output_item_id", &"") != ItemDefinitions.DISH_SPICED_LAMB_ID:
 		failures.append("正确材料搭配错误熟成度时未能产出对应菜品")
-	if String(loose_result.get("recipe_signature", "")) == TestItemDefs.get_recipe_signature(lamb_recipe):
+	if String(loose_result.get("recipe_signature", "")) == ItemDefinitions.get_recipe_signature(lamb_recipe):
 		failures.append("错误熟成度菜品错误地获得了标准客单签名")
 
 	var impossible_items: Array[Dictionary] = [
-		{"item_id": TestItemDefs.MEAT_RED_ID, "process_state": TestItemDefs.PROCESS_STATE_NONE},
-		{"item_id": TestItemDefs.TOFU_ID, "process_state": TestItemDefs.PROCESS_STATE_NONE}
+		{"item_id": ItemDefinitions.MEAT_RED_ID, "process_state": ItemDefinitions.PROCESS_STATE_NONE},
+		{"item_id": ItemDefinitions.TOFU_ID, "process_state": ItemDefinitions.PROCESS_STATE_NONE}
 	]
-	if not TestItemDefs.find_matching_recipe_with_alternate_completion(impossible_items).is_empty():
+	if not ItemDefinitions.find_matching_recipe_with_alternate_completion(impossible_items).is_empty():
 		failures.append("无配方材料错误地匹配到了菜品")
 
 	var raw_sprouts: Array[Dictionary] = [
-		{"item_id": TestItemDefs.VEG_LEAF_ID, "process_state": TestItemDefs.PROCESS_STATE_NONE},
-		{"item_id": TestItemDefs.VEG_LEAF_ID, "process_state": TestItemDefs.PROCESS_STATE_NONE}
+		{"item_id": ItemDefinitions.VEG_LEAF_ID, "process_state": ItemDefinitions.PROCESS_STATE_NONE},
+		{"item_id": ItemDefinitions.VEG_LEAF_ID, "process_state": ItemDefinitions.PROCESS_STATE_NONE}
 	]
-	if not TestItemDefs.find_matching_recipe_with_alternate_completion(raw_sprouts).is_empty():
+	if not ItemDefinitions.find_matching_recipe_with_alternate_completion(raw_sprouts).is_empty():
 		failures.append("两个未切的脆脆芽错误地匹配到了脆芽冷盘")
 	var cut_sprouts: Array[Dictionary] = [
-		{"item_id": TestItemDefs.VEG_LEAF_ID, "process_state": TestItemDefs.PROCESS_STATE_CUT},
-		{"item_id": TestItemDefs.VEG_LEAF_ID, "process_state": TestItemDefs.PROCESS_STATE_CUT}
+		{"item_id": ItemDefinitions.VEG_LEAF_ID, "process_state": ItemDefinitions.PROCESS_STATE_CUT},
+		{"item_id": ItemDefinitions.VEG_LEAF_ID, "process_state": ItemDefinitions.PROCESS_STATE_CUT}
 	]
-	if TestItemDefs.find_matching_recipe_with_alternate_completion(cut_sprouts).get("output_item_id", &"") != TestItemDefs.DISH_CRISP_PLATE_ID:
+	if ItemDefinitions.find_matching_recipe_with_alternate_completion(cut_sprouts).get("output_item_id", &"") != ItemDefinitions.DISH_CRISP_PLATE_ID:
 		failures.append("两个已切的脆脆芽无法匹配脆芽冷盘")
-	var trash_data: Dictionary = TestItemDefs.get_trash_item_data()
-	if trash_data.get("item_id", &"") != TestItemDefs.TRASH_ID or trash_data.get("texture", null) == null:
+	var trash_data: Dictionary = ItemDefinitions.get_trash_item_data()
+	if trash_data.get("item_id", &"") != ItemDefinitions.TRASH_ID or trash_data.get("texture", null) == null:
 		failures.append("垃圾产物数据或素材缺失")
 
 	if boss_recipes != 4:
@@ -105,7 +105,7 @@ func _get_ingredient_and_process_family_key(ingredients: Array) -> String:
 		if not (entry is Dictionary):
 			continue
 		var item_id := String(entry.get("item_id", &""))
-		var family := String(TestItemDefs.get_process_family(StringName(entry.get("process_state", TestItemDefs.PROCESS_STATE_NONE))))
+		var family := String(ItemDefinitions.get_process_family(StringName(entry.get("process_state", ItemDefinitions.PROCESS_STATE_NONE))))
 		var key := "%s:%s" % [item_id, family]
 		counts[key] = int(counts.get(key, 0)) + int(entry.get("count", 1))
 	var parts: Array[String] = []
@@ -120,13 +120,13 @@ func _expand_recipe_items(ingredients: Array, force_wrong_state: bool) -> Array[
 		if not (entry is Dictionary):
 			continue
 		for _index in range(int(entry.get("count", 1))):
-			var process_state := StringName(entry.get("process_state", TestItemDefs.PROCESS_STATE_NONE))
-			if force_wrong_state and process_state in [TestItemDefs.PROCESS_STATE_ROAST_MEDIUM, TestItemDefs.PROCESS_STATE_ROAST_WELL]:
-				process_state = TestItemDefs.PROCESS_STATE_ROAST_RARE
-			elif force_wrong_state and process_state == TestItemDefs.PROCESS_STATE_GRIND_COARSE:
-				process_state = TestItemDefs.PROCESS_STATE_GRIND_FINE
-			elif force_wrong_state and process_state == TestItemDefs.PROCESS_STATE_GRIND_FINE:
-				process_state = TestItemDefs.PROCESS_STATE_GRIND_COARSE
+			var process_state := StringName(entry.get("process_state", ItemDefinitions.PROCESS_STATE_NONE))
+			if force_wrong_state and process_state in [ItemDefinitions.PROCESS_STATE_ROAST_MEDIUM, ItemDefinitions.PROCESS_STATE_ROAST_WELL]:
+				process_state = ItemDefinitions.PROCESS_STATE_ROAST_RARE
+			elif force_wrong_state and process_state == ItemDefinitions.PROCESS_STATE_GRIND_COARSE:
+				process_state = ItemDefinitions.PROCESS_STATE_GRIND_FINE
+			elif force_wrong_state and process_state == ItemDefinitions.PROCESS_STATE_GRIND_FINE:
+				process_state = ItemDefinitions.PROCESS_STATE_GRIND_COARSE
 			result.append({
 				"item_id": entry.get("item_id", &""),
 				"process_state": process_state

@@ -9,7 +9,7 @@ extends SceneTree
 ## It does not call receive/take/serve methods to make an assertion pass. The
 ## only gameplay actions are InputMap events; scene reads are observations.
 const Bot = preload("res://tools/playtest/CampaignPlayBot.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Context = preload("res://Scripts/Core/LevelContext.gd")
 const Geometry = preload("res://Scripts/Facilities/FacilityGeometry.gd")
 

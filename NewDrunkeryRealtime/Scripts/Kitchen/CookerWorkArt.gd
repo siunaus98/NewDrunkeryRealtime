@@ -28,7 +28,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if station == null or not station.has_item:
 		return
-	var family: StringName = preload("res://Scripts/Kitchen/TestItemDefs.gd").get_process_family(station.output_process_state)
+	var family: StringName = preload("res://Scripts/Kitchen/ItemDefinitions.gd").get_process_family(station.output_process_state)
 	var paused: bool = preload("res://Scripts/Facilities/FacilityWorkPause.gd").is_paused(station)
 	if family == &"roast" and ((station._is_auto_processing() and not paused) or station._is_overcooking()):
 		var burnt: bool = station._is_overcooking()

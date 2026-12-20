@@ -6,7 +6,7 @@ const Big = preload("res://Scripts/Player/BigSkillDefs.gd")
 const Energy = preload("res://Scripts/Player/UltimateEnergyRules.gd")
 const Boost = preload("res://Scripts/Player/UltimateFacilityBoost.gd")
 const ControlEffect = preload("res://Scripts/Facilities/FacilityControlEffect.gd")
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Scarab = preload("res://Scripts/Enemies/ScarabEnemy.gd")
 var main: Node
 var player: CharacterBody2D

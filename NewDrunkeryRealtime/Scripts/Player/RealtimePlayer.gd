@@ -6,7 +6,7 @@ var lucky_dice_hud: CanvasLayer
 
 const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 
-const TestItemDefs = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const LevelRefs = preload("res://Scripts/Core/LevelRefs.gd")
 const ZoneInteractionQuery = preload("res://Scripts/Core/ZoneInteractionQuery.gd")
 const SupportFacilityAuraQuery = preload("res://Scripts/Core/SupportFacilityAuraQuery.gd")
@@ -705,10 +705,10 @@ func apply_wind_sand_jump(motion: Vector2) -> bool:
 func is_holding_item() -> bool:
 	return interaction_controller != null and interaction_controller.is_holding_item()
 
-func can_pick_up_item(_item_id: StringName = &"", _process_state: StringName = TestItemDefs.PROCESS_STATE_NONE, payload: Dictionary = {}) -> bool:
+func can_pick_up_item(_item_id: StringName = &"", _process_state: StringName = ItemDefinitions.PROCESS_STATE_NONE, payload: Dictionary = {}) -> bool:
 	return interaction_controller != null and interaction_controller.can_pick_up_item(_item_id, _process_state, payload)
 
-func pick_up_item(item_id: StringName, item_texture: Texture2D, process_state: StringName = TestItemDefs.PROCESS_STATE_NONE, recipe_signature: String = "", payload: Dictionary = {}) -> bool:
+func pick_up_item(item_id: StringName, item_texture: Texture2D, process_state: StringName = ItemDefinitions.PROCESS_STATE_NONE, recipe_signature: String = "", payload: Dictionary = {}) -> bool:
 	return interaction_controller != null and interaction_controller.pick_up_item(item_id, item_texture, process_state, recipe_signature, payload)
 
 func set_held_item_payload(payload: Dictionary) -> void:
@@ -729,7 +729,7 @@ func get_held_item_texture() -> Texture2D:
 	return interaction_controller.get_held_item_texture() if interaction_controller != null else null
 
 func get_held_item_process_state() -> StringName:
-	return interaction_controller.get_held_item_process_state() if interaction_controller != null else TestItemDefs.PROCESS_STATE_NONE
+	return interaction_controller.get_held_item_process_state() if interaction_controller != null else ItemDefinitions.PROCESS_STATE_NONE
 
 func get_held_item_recipe_signature() -> String:
 	return interaction_controller.get_held_item_recipe_signature() if interaction_controller != null else ""

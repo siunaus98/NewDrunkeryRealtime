@@ -10,7 +10,7 @@ const SCHEDULE := {
 	5: [[&"main_dish", 2, 1], [&"small_plate", 3, 1], [&"dessert", 3, 1]],
 	6: [[&"drink", 3, 1], [&"small_plate", 3, 1], [&"main_dish", 3, 1]]
 }
-const Items = preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Sources = preload("res://Scripts/Core/IngredientSourceDefs.gd")
 
 static func select_recipes(completed_day: int, unlocked: Array[StringName], run_seed: int) -> Array[StringName]:

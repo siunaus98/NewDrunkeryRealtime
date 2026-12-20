@@ -1,7 +1,7 @@
 extends Node2D
 
 const LOOSE_ITEM_SCENE := preload("res://Scenes/Restaurant/loose_item.tscn")
-const Items := preload("res://Scripts/Kitchen/TestItemDefs.gd")
+const Items := preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 var pending: Array[StringName] = []
 var drop_origin := Vector2.ZERO
 var drop_bounds := Rect2()
