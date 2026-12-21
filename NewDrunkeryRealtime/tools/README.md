@@ -60,5 +60,9 @@ python tools/run_playtest_regressions.py --godot $godotExe --suites validate_con
 - `run_formal_playtest.ps1`：显式运行正式输入游玩测试。
 - `build_code_inventory.py`：重建`Docs/当前代码清单/`的正式脚本/场景/工具清单和命名引用行号，使用Python标准库；自动识别已迁移的新文件与仍待处理的旧名称。`Docs/阶段A清单/`保留为历史快照。统计范围见[阶段A映射](../Docs/代码命名映射表_阶段A.md)，迁移结果见[阶段B记录](../Docs/阶段B_正式厨房命名迁移.md)。
 - `build_release.ps1`：阶段C本地交付入口，读取维护清单（当前23项），串联Godot Release导出、EXE/PCK独立启动、大小限制、SHA-256和JSON清单。
+- `verify_github_zip.ps1`：原仓库main推送后，公开下载对应提交ZIP并校验版本、来源提交、EXE/PCK哈希及独立启动；不上传内容。
+- `test_release_pipeline.ps1`：用隔离小型Git夹具检验七类交付判定，含脏源码、构建中改动、跳过与重试，不修改正式运行文件。
+
+构建前后源码必须干净；只有首次完整回归通过才返回0并打印`RELEASE READY`。跳过或重试后通过返回2并标为`unverified`/`unstable`。成功构建在根目录生成`build_manifest.json`与`SHA256SUMS.txt`，和EXE/PCK一并提交。命令及交付提交与源码提交的关系见[工程交付收尾](../Docs/工程交付收尾.md)。
 
 一次性截图、画面原型、旧素材覆盖生成器和已被替代的验收脚本已清理。当前SVG是直接维护的源资源；历史工具可从提交`d31fa35`恢复。

@@ -10,6 +10,8 @@
 
 **NewDrunkeryRealtime.pck** 是游戏资源包，必须与EXE放在同一目录。工程源码也包含在同一个下载包的 `NewDrunkeryRealtime/` 文件夹内。
 
+根目录`build_manifest.json`记录程序对应的源码提交与版本，`SHA256SUMS.txt`提供EXE/PCK校验值。开发交付流程见[工程交付收尾](NewDrunkeryRealtime/Docs/工程交付收尾.md)。
+
 目前提供Windows 64位版本，使用Godot原生Release导出，没有自制启动器。EXE与资源包分开存放，使每个文件都符合GitHub普通文件的大小上限。未签名程序可能被Windows显示为未知发布者。
 
 ## 当前内容

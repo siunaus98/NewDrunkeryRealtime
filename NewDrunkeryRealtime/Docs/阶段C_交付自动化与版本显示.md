@@ -27,9 +27,9 @@
 4. 只复制 EXE/PCK 到独立目录，启动原生程序并检查退出码和日志。
 5. 生成 `SHA256SUMS.txt` 与 `release_manifest.json`。
 
-默认允许整套回归失败后重试一次（`-RegressionRetries 1`），用于处理偶发的教学路线时序波动。初次报告和重试报告都会保留；重试仍失败才会阻止导出。需要严格单次判定时传入 `-RegressionRetries 0`。
+交付收尾后默认不重试（`-RegressionRetries 0`）。显式重试通过会标为`unstable`，不算可交付；首次全部通过才可标为`ready`。所有尝试报告保留。
 
-输出位于项目的 `_artifact_work/release/`，默认被 Git 忽略。`-SkipRegressions` 只适用于已经单独运行过同一提交回归的紧急重导出，不应作为普通流程。
+输出位于项目的 `_artifact_work/release/run-*/`，默认被 Git 忽略。`-SkipRegressions`只生成`unverified`结果，返回2，不打印交付成功或发布根目录清单。
 
 如果 Windows PowerShell 禁止本地脚本，使用一次性执行策略：
 
@@ -38,7 +38,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\NewDrunkeryRealtime\to
   -Godot 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe'
 ```
 
-GitHub 推送前仍需人工确认 `git status`、提交源码和 EXE/PCK 来自同一次导出。GitHub `Code → Download ZIP` 的远程内容检查和上传属于发布动作，本脚本不自动执行。
+构建脚本会在构建前后检查源码干净及HEAD不变，成功后生成根目录`build_manifest.json`与`SHA256SUMS.txt`。先提交源码，再构建、提交四个根目录生成物并推送；然后使用`tools/verify_github_zip.ps1`自动核验原仓库ZIP。完整规则见[工程交付收尾](工程交付收尾.md)。上传仍需显式执行，不隐藏在构建脚本内。
 
 本次阶段C验证结果：版本`0.1.0-playtest.2`，提交`b17a2d9`，22/22回归通过，导出、独立启动和大小检查通过。输出清单位于`_artifact_work/release-stage-c-final/`。
 
