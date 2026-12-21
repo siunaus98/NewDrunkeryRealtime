@@ -106,7 +106,7 @@ func process_hold_interaction(player: Node, delta: float) -> bool:
 		repair_progress = 0
 		repair_player = weakref(player)
 	repair_frame = frame
-	if repair_progress <= 0 and player.consume_instant_work(&"repair"):
+	if (repair_progress <= 0 or player.has_divine_instant_work()) and player.consume_instant_work(&"repair", &"", {}, repair_duration() - repair_progress):
 		repair_progress = repair_duration()
 	else:
 		repair_progress += maxf(delta, 0) * player.get_work_progress_multiplier(&"repair", [player.get_facility_work_multiplier(get_parent()), preload("res://Scripts/Core/SupportFacilityAuraQuery.gd").get_cook_multiplier(get_tree(), get_parent().global_position)])

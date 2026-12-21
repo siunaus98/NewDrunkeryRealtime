@@ -553,8 +553,13 @@ func _advance_processing(delta: float, other_player: Node, is_tap: bool = false)
 	var instant_work: bool = false
 	var instant_grind_to_coarse: bool = false
 	var can_consume_instant := process_progress <= 0.001 or (ItemDefinitions.get_process_family(output_process_state) == &"grind" and ItemDefinitions.normalize_process_state(item_process_state) == ItemDefinitions.PROCESS_STATE_GRIND_COARSE)
+	if other_player != null and other_player.has_method("has_divine_instant_work") and other_player.has_divine_instant_work(): can_consume_instant = true
 	if can_consume_instant and cooking_process_mode != PROCESS_MODE_AUTO and other_player != null and other_player.has_method("consume_instant_work"):
-		instant_work = bool(other_player.consume_instant_work(item_process_state, output_process_state, item_payload))
+		var remaining_fraction := 1.0 - process_progress / maxf(required_progress, 0.01)
+		if ItemDefinitions.get_process_family(output_process_state) == &"grind" and ItemDefinitions.normalize_process_state(item_process_state) != ItemDefinitions.PROCESS_STATE_GRIND_COARSE:
+			remaining_fraction = maxf(_get_stage_thresholds()[0] - process_progress / maxf(required_progress, 0.01), 0.0)
+		var base_seconds := maxf(hold_process_duration, 0.01) * remaining_fraction if cooking_process_mode == PROCESS_MODE_HOLD else float(required_interact_presses) * 0.25 * remaining_fraction
+		instant_work = bool(other_player.consume_instant_work(item_process_state, output_process_state, item_payload, base_seconds))
 		instant_grind_to_coarse = instant_work and ItemDefinitions.get_process_family(output_process_state) == &"grind" and ItemDefinitions.normalize_process_state(item_process_state) != ItemDefinitions.PROCESS_STATE_GRIND_COARSE
 	if is_tap:
 		var tap_steps := 1
@@ -593,6 +598,7 @@ func _advance_processing(delta: float, other_player: Node, is_tap: bool = false)
 	# Instant work must preserve the grind station's two-step choice. The first
 	# instant action stops exactly at the coarse threshold even when a facility,
 	# blessing, or another multiplier would otherwise push it into fine grind.
+	if instant_work: process_gain = required_progress - process_progress
 	if instant_grind_to_coarse:
 		var coarse_target := _get_stage_thresholds()[0] * required_progress if not _get_stage_thresholds().is_empty() else required_progress * 0.5
 		process_gain = maxf(coarse_target - process_progress, 0.0)

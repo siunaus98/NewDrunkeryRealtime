@@ -10,6 +10,7 @@ const SmallSkillDefs = preload("res://Scripts/Player/SmallSkillDefs.gd")
 const BigSkillDefs = preload("res://Scripts/Player/BigSkillDefs.gd")
 const Keys = preload("res://Scripts/Input/GameKeys.gd")
 const DiceDefs = preload("res://Scripts/Player/LuckyDiceDefs.gd")
+const VanillaDefs = preload("res://Scripts/Player/VanillaSkillDefs.gd")
 const ABILITY_ICONS := {
 	&"dash": preload("res://ArtResource/UI/dash.svg"),
 	&"skill_small": preload("res://ArtResource/UI/small_skill.svg"),
@@ -24,6 +25,11 @@ const CHINESE_FONT_NAMES := [
 ]
 
 const CHARACTER_OPTIONS := {
+	&"vanilla": {
+		"name": "梵倪拉", "role": "失格女神 / 经营成长与宴会增益",
+		"intro": "通过采集、击杀与上菜收回神权。五种神力轮流显现，为宴席创造机会。当前使用临时立绘。",
+		"story": ["失去神位的美酒与美食女神，正在酒馆中重新积攒信仰。"]
+	},
 	&"chi_baobao": {
 		"name": "池饱饱",
 		"role": "幸运料理人 / 服务与救场",
@@ -72,6 +78,9 @@ var character_name_label: Label
 var character_role_label: Label
 var character_intro_label: Label
 var character_avatar_button: Button
+var vanilla_avatar_button: Button
+var passive_column: VBoxContainer
+var abilities_column: VBoxContainer
 var title_menu_buttons: Array[Button] = []
 var prepare_action_buttons: Array[Button] = []
 var prepare_start_button: Button
@@ -341,7 +350,13 @@ func _build_prepare_screen() -> void:
 	var main_row := HBoxContainer.new()
 	main_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main_row.add_theme_constant_override("separation", 28)
-	page.add_child(main_row)
+	var content_scroll := ScrollContainer.new()
+	content_scroll.name = "CharacterContentScroll"
+	content_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(content_scroll)
+	main_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content_scroll.add_child(main_row)
 	var character_card := _prepare_card("", "CharacterPortrait", 20)
 	character_card.panel.custom_minimum_size.x = 308
 	main_row.add_child(character_card.panel)
@@ -349,7 +364,7 @@ func _build_prepare_screen() -> void:
 	character_column.alignment = BoxContainer.ALIGNMENT_CENTER
 	character_column.add_theme_constant_override("separation", 18)
 	var avatar_panel := _create_avatar_button()
-	avatar_panel.custom_minimum_size = Vector2(250, 300)
+	avatar_panel.custom_minimum_size = Vector2(250, 230)
 	avatar_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	avatar_panel.pressed.connect(_select_character.bind(&"chi_baobao", true))
 	avatar_panel.mouse_entered.connect(_set_prepare_focus.bind(PrepareFocusSection.CHARACTER, 0))
@@ -361,9 +376,13 @@ func _build_prepare_screen() -> void:
 	character_tag.add_theme_font_size_override("font_size", 30)
 	character_tag.modulate = Color(1.0, 0.94, 0.72, 1.0)
 	character_column.add_child(character_tag)
-	var coming_soon_a := _create_locked_character_slot("梵倪拉")
-	coming_soon_a.custom_minimum_size = Vector2(0.0, 70.0)
-	character_column.add_child(coming_soon_a)
+	vanilla_avatar_button = _create_avatar_button()
+	vanilla_avatar_button.custom_minimum_size = Vector2(250, 190)
+	vanilla_avatar_button.icon = preload("res://ArtResource/Player/VanillaPlaceholder.svg")
+	vanilla_avatar_button.text = "梵倪拉\n临时立绘"
+	vanilla_avatar_button.pressed.connect(_select_character.bind(&"vanilla", true))
+	vanilla_avatar_button.mouse_entered.connect(_set_prepare_focus.bind(PrepareFocusSection.CHARACTER, 1))
+	character_column.add_child(vanilla_avatar_button)
 
 	var coming_soon_b := _create_locked_character_slot("纳芙蒂蒂")
 	coming_soon_b.custom_minimum_size = Vector2(0.0, 70.0)
@@ -399,6 +418,7 @@ func _build_prepare_screen() -> void:
 	stats_and_passive.add_theme_constant_override("separation", 14)
 	info_row.add_child(stats_and_passive)
 	stats_and_passive.add_child(stats.panel)
+	passive_column = VBoxContainer.new()
 	for entry: Array in [["生命上限", "max_health"], ["移动速度", "move_speed"], ["攻击伤害", "attack_damage"], ["魔力上限", "magic_max"]]:
 		var row := HBoxContainer.new()
 		row.custom_minimum_size.y = 36
@@ -421,12 +441,14 @@ func _build_prepare_screen() -> void:
 	stat_note.add_theme_font_size_override("font_size", 20)
 	stat_note.modulate = Color("b8c5bd")
 	stats.content.add_child(stat_note)
-	_build_passive_card(stats_and_passive)
+	stats_and_passive.add_child(passive_column)
+	_build_passive_card(passive_column)
 	var abilities := VBoxContainer.new()
 	abilities.name = "StartingAbilities"
 	abilities.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	abilities.add_theme_constant_override("separation", 14)
 	info_row.add_child(abilities)
+	abilities_column = abilities
 	_build_starting_abilities(abilities)
 	selected_summary_label = Label.new()
 	selected_summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -455,6 +477,19 @@ func _build_prepare_screen() -> void:
 	_refresh_selection_state()
 
 func _build_passive_card(parent: VBoxContainer) -> void:
+	if selected_character_id == &"vanilla":
+		var card := _prepare_card("被动 / 神权回收", "DivineReclamation", 16)
+		parent.add_child(card.panel)
+		var text := Label.new()
+		text.custom_minimum_size.x = 300
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.add_theme_font_size_override("font_size", 19)
+		text.text = "采集、击杀与上菜恢复神力。\n队友上菜按50%计入。\n"
+		for i in range(VanillaDefs.THRESHOLDS.size()):
+			text.text += "\n%d：%s" % [VanillaDefs.THRESHOLDS[i], VanillaDefs.STAGES[i]]
+		text.text += "\n\n1500后，每100神力随机成长。\n仅营业与BOSS缓冲期累计。"
+		card.content.add_child(text)
+		return
 	var card := _prepare_card("", "LuckyDicePassive", 16)
 	card.content.add_theme_constant_override("separation", 6)
 	parent.add_child(card.panel)
@@ -515,6 +550,9 @@ func _build_starting_abilities(column: VBoxContainer) -> void:
 		{"action": &"skill_small", "title": "小技能 · %s" % small.name, "detail": "移速 +%d%%，持续 %s 秒。" % [roundi((float(starting_profile.small_skill_speed_multiplier)-1)*100), str(starting_profile.small_skill_speed_duration)], "cost":int(starting_profile.small_skill_magic_cost), "meta":"冷却 %s 秒" % str(starting_profile.small_skill_cooldown)},
 		{"action": &"skill_big", "title": "大招 · %s" % big.name, "detail": "读条型工作速度 +%d%%，持续 %s 秒。" % [roundi((float(big.work_multiplier)-1)*100), str(starting_profile.big_skill_buff_duration)], "cost":-1, "meta":"满能量释放"}
 	]
+	if selected_character_id == &"vanilla":
+		abilities[1] = {"action": &"skill_small", "title": "小技能 · 神力乍现", "detail": "雷击、御定菜单、重新点菜、神赐食材、瞬间工作。每轮五种各一次，成功释放后轮换；界面显示当前效果。雷击按住瞄准、松开释放。", "cost": 2, "meta": "冷却6秒"}
+		abilities[2] = {"action": &"skill_big", "title": "大招 · 宴会时间", "detail": "16秒内全队上菜金币与经验 +25%，每次上菜额外收回神力。持续期间无法积攒下一次能量。", "cost": -1, "meta": "满400能量释放"}
 	for ability: Dictionary in abilities:
 		var card := _prepare_card("", String(ability.action)+"Card", 18)
 		column.add_child(card.panel)
@@ -783,6 +821,11 @@ func _refresh_character_details() -> void:
 		character_intro_label.text = String(character_data.get("intro", ""))
 	if character_role_label != null:
 		character_role_label.text = String(character_data.get("role", ""))
+	if passive_column != null and abilities_column != null:
+		for child: Node in passive_column.get_children(): child.free()
+		for child: Node in abilities_column.get_children(): child.free()
+		_build_passive_card(passive_column)
+		_build_starting_abilities(abilities_column)
 
 func _refresh_selection_state() -> void:
 	if selected_summary_label != null:
@@ -804,8 +847,8 @@ func _start_run() -> void:
 		"character_id": selected_character_id,
 		# Skill variants are earned at the goddess statue after day 2/day 4.
 		# Runs begin with the base skills; variants unlock during progression.
-		"small_skill_variant": &"rush_order",
-		"big_skill_variant": &"steady_pot",
+		"small_skill_variant": VanillaDefs.SMALL if selected_character_id == &"vanilla" else &"rush_order",
+		"big_skill_variant": VanillaDefs.BIG if selected_character_id == &"vanilla" else &"steady_pot",
 		"start_ultimate_full": false,
 	})
 	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
@@ -893,7 +936,7 @@ func _move_prepare_focus_vertical(direction: int) -> void:
 func _activate_prepare_focus() -> void:
 	match prepare_focus_section:
 		PrepareFocusSection.CHARACTER:
-			_select_character(&"chi_baobao", true)
+			_select_character(&"chi_baobao" if prepare_focus_index == 0 else &"vanilla", true)
 			_set_prepare_focus(PrepareFocusSection.ACTION, 1)
 		PrepareFocusSection.ACTION:
 			if prepare_focus_index == 0:
@@ -904,9 +947,10 @@ func _activate_prepare_focus() -> void:
 func _refresh_prepare_focus_highlight() -> void:
 	_apply_avatar_button_style(
 		character_avatar_button,
-		prepare_focus_section == PrepareFocusSection.CHARACTER,
+		prepare_focus_section == PrepareFocusSection.CHARACTER and prepare_focus_index == 0,
 		is_character_confirmed and selected_character_id == &"chi_baobao"
 	)
+	_apply_avatar_button_style(vanilla_avatar_button, prepare_focus_section == PrepareFocusSection.CHARACTER and prepare_focus_index == 1, is_character_confirmed and selected_character_id == &"vanilla")
 	for i in range(prepare_action_buttons.size()):
 		var button := prepare_action_buttons[i]
 		if button != null:
@@ -916,7 +960,7 @@ func _refresh_prepare_focus_highlight() -> void:
 func _get_prepare_focus_item_count(section: PrepareFocusSection) -> int:
 	match section:
 		PrepareFocusSection.CHARACTER:
-			return 1
+			return 2
 		PrepareFocusSection.ACTION:
 			return prepare_action_buttons.size()
 	return 1

@@ -287,6 +287,8 @@ func _process(delta: float) -> void:
 		lucky_dice.tick(delta)
 	if blessing_controller != null:
 		blessing_controller.tick(delta)
+	if skill_controller != null and skill_controller.has_method("tick"):
+		skill_controller.tick(delta)
 	if is_downed():
 		combat_controller.tick_downed(delta)
 		queue_redraw()
@@ -295,8 +297,6 @@ func _process(delta: float) -> void:
 		push_controller.update_ignored_pushable_items(delta)
 	if combat_controller != null:
 		combat_controller.tick_cooldowns(delta, movement_input_direction)
-	if skill_controller != null and skill_controller.has_method("tick"):
-		skill_controller.tick(delta)
 	if has_meta("facility_vehicle"):
 		combat_controller.cancel_input_actions()
 		return
@@ -318,6 +318,9 @@ func _process(delta: float) -> void:
 		return
 	if input_gate.is_just_pressed(&"skill_small") and not preload("res://Scripts/Facilities/FacilityControlEffect.gd").rooted(self):
 		_try_small_skill()
+	if skill_controller.divinity != null and skill_controller.small.aiming:
+		queue_redraw()
+		return
 	if facility_carry_controller != null:
 		facility_carry_controller.tick(is_carrying_facility() and _is_facility_rearrange_allowed())
 	if interaction_controller != null:
@@ -417,6 +420,8 @@ func _physics_process(_delta: float) -> void:
 			push_controller.clamp_to_map_bounds()
 		quicksand_spawn_motion = Vector2.ZERO
 	var input_direction: Vector2 = input_gate.get_movement() if window_input_focused else Vector2.ZERO
+	if skill_controller.divinity != null and skill_controller.small.aiming:
+		input_direction = Vector2.ZERO
 	if _should_lock_movement_for_interaction():
 		input_direction = Vector2.ZERO
 	movement_input_direction = input_direction
@@ -552,8 +557,22 @@ func fill_ultimate_energy() -> void:
 	if skill_controller != null:
 		skill_controller.ultimate_energy = preload("res://Scripts/Player/UltimateEnergyRules.gd").CAPACITY
 
-func consume_instant_work(process_state: StringName = &"", station_state: StringName = &"", payload: Dictionary = {}) -> bool:
-	return skill_controller.consume_instant_work(process_state, station_state, payload) if skill_controller != null and skill_controller.has_method("consume_instant_work") else false
+func consume_instant_work(process_state: StringName = &"", station_state: StringName = &"", payload: Dictionary = {}, base_seconds: float = 0.0) -> bool:
+	return skill_controller.consume_instant_work(process_state, station_state, payload, base_seconds) if skill_controller != null and skill_controller.has_method("consume_instant_work") else false
+
+func has_divine_instant_work() -> bool:
+	return skill_controller != null and skill_controller.divinity != null and skill_controller.small.buff_remaining > 0.0
+
+func settle_instant_work() -> void:
+	if skill_controller != null and skill_controller.divinity != null:
+		skill_controller.small.settle_instant_work()
+
+func select_character(id: StringName) -> void:
+	set_meta("selected_character_id", id)
+	skill_controller.select_character(id)
+	if id == &"vanilla":
+		sprite.texture = load("res://ArtResource/Player/VanillaPlaceholder.svg")
+		if is_instance_valid(lucky_dice_hud): lucky_dice_hud.visible = false
 
 func set_small_skill_variant(id: StringName) -> void:
 	if skill_controller != null:
@@ -564,9 +583,11 @@ func get_small_skill_display_data() -> Dictionary:
 	return skill_controller.small.definition.duplicate(true)
 
 func get_small_skill_display_id() -> StringName:
+	if skill_controller.divinity != null: return StringName("vanilla_card_%d" % skill_controller.small.current_card)
 	return skill_controller.small.variant_id
 
 func get_small_skill_display_cost() -> int:
+	if skill_controller.divinity != null: return skill_controller.small.cost()
 	return int(skill_controller.small.definition.cost)
 
 func _try_rotate_carried_facility() -> void:
@@ -797,6 +818,7 @@ func get_current_move_speed() -> float:
 		get_run_modifier_multiplier(&"move")])
 	var total := AttributeMath.add([
 		combat_controller.total_move_speed_multiplier if combat_controller != null else 1.0,
+		1.0 + skill_controller.divinity.total_move_bonus() if skill_controller != null and skill_controller.divinity != null else 1.0,
 		blessing_controller.get_total_move_multiplier() if blessing_controller != null else 1.0])
 	var base_speed := AttributeMath.value(combat_controller.move_speed_base if combat_controller != null else move_speed, 0.0, ordinary, total)
 	# Action/terrain penalties are independent of additive stat bonuses.
@@ -848,7 +870,9 @@ func get_work_progress_multiplier(event: StringName = &"", facility_multipliers:
 		get_run_modifier_multiplier(&"work"),
 		blessing_controller.get_work_multiplier(event) if blessing_controller != null else 1.0,
 		AttributeMath.add(facility_multipliers)])
-	return AttributeMath.value(1.0, 0.0, ordinary, skill_controller.total_work_multiplier if skill_controller != null else 1.0)
+	var total_work: float = skill_controller.total_work_multiplier if skill_controller != null else 1.0
+	if skill_controller != null and skill_controller.divinity != null: total_work += skill_controller.divinity.total_work_bonus()
+	return AttributeMath.value(1.0, 0.0, ordinary, total_work)
 
 func get_station_cook_progress_multiplier(station_state: StringName, facility_multipliers: Array = []) -> float:
 	return get_work_progress_multiplier(station_state, facility_multipliers)
@@ -885,6 +909,8 @@ func reduce_dash_cooldown_fraction(fraction: float) -> void:
 		combat_controller.reduce_dash_cooldown_fraction(fraction)
 
 func award_ultimate_energy(event: StringName, quality: Dictionary = {}) -> void:
+	if skill_controller != null and skill_controller.divinity != null:
+		skill_controller.divinity.on_energy_event(event, quality)
 	var tutorial := get_parent().get_node_or_null("TutorialController")
 	if tutorial != null:
 		tutorial.record_event(event)

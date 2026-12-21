@@ -195,7 +195,7 @@ func work(player: Node, delta: float, seconds: float) -> bool:
 	work_frame = frame
 	work_duration = seconds
 	AudioCue.work(self)
-	if work_progress <= 0.0 and player.consume_instant_work(&"collect"):
+	if (work_progress <= 0.0 or player.has_divine_instant_work()) and player.consume_instant_work(&"collect", &"", {}, seconds - work_progress):
 		work_progress = seconds
 	else:
 		work_progress += delta * player.get_work_progress_multiplier(&"collect", [efficiency()])

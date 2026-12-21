@@ -62,6 +62,10 @@ var skill_bar_root: Control
 var action_slot_dash: Control
 var skill_slot_small: Control
 var skill_slot_big: Control
+var skill_stack: VBoxContainer
+var small_skill_words: Label
+var big_skill_words: Label
+var divinity_words: Label
 var day_clock: Control
 var popular_strip: PanelContainer
 var boss_panel: Control
@@ -680,6 +684,39 @@ func _build_ui() -> void:
 	skill_slot_big.action_id = &"skill_big"
 	skill_slot_big.set_key_label(preload("res://Scripts/Input/GameKeys.gd").label(&"skill_big"))
 	skill_bar_root.add_child(skill_slot_big)
+	skill_stack = VBoxContainer.new()
+	skill_stack.add_theme_constant_override("separation", 10)
+	skill_bar_root.add_child(skill_stack)
+	for slot: Control in [skill_slot_small, skill_slot_big]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		skill_stack.add_child(row)
+		slot.reparent(row)
+		var panel := PanelContainer.new()
+		panel.custom_minimum_size = Vector2(365, skill_slot_size.y)
+		panel.add_theme_stylebox_override("panel", preload("res://Scripts/UI/AtelierStyle.gd").panel())
+		row.add_child(panel)
+		slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var margin := MarginContainer.new()
+		for edge: String in ["left", "right", "top", "bottom"]: margin.add_theme_constant_override("margin_" + edge, 10)
+		panel.add_child(margin)
+		var words := Label.new()
+		words.custom_minimum_size.x = 345
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.add_theme_font_size_override("font_size", 19)
+		margin.add_child(words)
+		if slot == skill_slot_small: small_skill_words = words
+		else: big_skill_words = words
+		slot.visibility_changed.connect(_sync_skill_row_visibility.bind(slot, row))
+	divinity_words = Label.new()
+	divinity_words.custom_minimum_size = Vector2(190, 130)
+	divinity_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	divinity_words.add_theme_font_size_override("font_size", 20)
+	divinity_words.add_theme_color_override("font_color", Color("e4caff"))
+	divinity_words.add_theme_color_override("font_outline_color", Color("18252c"))
+	divinity_words.add_theme_constant_override("outline_size", 6)
+	skill_bar_root.add_child(divinity_words)
+	skill_stack.minimum_size_changed.connect(_layout_ui.call_deferred)
 
 	day_clock = load("res://Scripts/UI/DayClock.gd").new()
 	day_clock.name = "DayClock"
@@ -702,6 +739,9 @@ func _build_ui() -> void:
 	boss_health_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	boss_health_bar.position = Vector2(0, 32)
 	boss_panel.add_child(boss_health_bar)
+
+func _sync_skill_row_visibility(slot: Control, row: Control) -> void:
+	row.visible = slot.visible
 
 func _add_meter_icon(panel: Control, icon_name: String, texture: Texture2D, tooltip: String) -> void:
 	var icon := TextureRect.new()
@@ -769,7 +809,8 @@ func _layout_ui() -> void:
 	var bottom_y: float = viewport_size.y - bottom_margin - bottom_safe_padding
 	gold_panel.position = Vector2(side_margin, bottom_y - gold_panel_size.y)
 	if popular_strip != null:
-		popular_strip.layout_in(viewport_size, bottom_y - skill_slot_size.y - 18, side_margin)
+		var stack_height := maxf(skill_stack.get_combined_minimum_size().y, 2 * skill_slot_size.y + 10) if skill_stack != null else 266.0
+		popular_strip.layout_in(viewport_size, bottom_y - stack_height - 18, side_margin)
 	var current_xp_panel_size := Vector2(xp_panel_width, xp_panel_size.y)
 	xp_panel.position = Vector2(viewport_size.x - side_margin - current_xp_panel_size.x, bottom_y - current_xp_panel_size.y)
 	xp_panel.size = current_xp_panel_size
@@ -817,8 +858,11 @@ func _layout_ui() -> void:
 		skill_slot_small.size = skill_slot_size
 		skill_slot_big.size = skill_slot_size
 		action_slot_dash.position = Vector2(start_x, skill_y)
-		skill_slot_small.position = Vector2(start_x + (skill_slot_size.x + skill_slot_gap), skill_y)
-		skill_slot_big.position = Vector2(start_x + 2 * (skill_slot_size.x + skill_slot_gap), skill_y)
+		var stack_y := bottom_y - maxf(skill_stack.get_combined_minimum_size().y, 2 * skill_slot_size.y + 10)
+		skill_stack.size = skill_stack.get_combined_minimum_size()
+		skill_stack.position = Vector2(start_x + skill_slot_size.x + skill_slot_gap, stack_y)
+		divinity_words.position = Vector2(side_margin, stack_y)
+		divinity_words.size = Vector2(190, 190)
 
 func set_day_clock(remaining: float, total_duration: float, prepare_duration: float, phase_text: String, is_visible: bool = true, boss_day: bool = false, inactive: bool = false, phase_remaining: float = -1.0) -> void:
 	if day_clock != null and day_clock.has_method("set_schedule"):
@@ -851,6 +895,19 @@ func set_big_skill_state(cooldown_progress: float, remaining_seconds: float, key
 		skill_slot_big.set_energy_state(cooldown_progress, remaining_seconds)
 
 func sync_skill_states(player: Node) -> void:
+	if is_instance_valid(player) and player.get("skill_controller") != null and small_skill_words != null:
+		var skills: RefCounted = player.skill_controller
+		var small_data: Dictionary = player.get_small_skill_display_data()
+		if skills.divinity != null:
+			small_skill_words.text = skills.small.status_text()
+			divinity_words.text = skills.divinity.summary()
+			divinity_words.visible = true
+			if skill_slot_small.skill_icon != null: skill_slot_small.skill_icon.texture = load(preload("res://Scripts/Player/VanillaSkillDefs.gd").icon_path(skills.small.current_card))
+			if skill_slot_big.skill_icon != null: skill_slot_big.skill_icon.texture = load(preload("res://Scripts/Player/VanillaSkillDefs.gd").icon_path(0))
+		else:
+			small_skill_words.text = String(small_data.get("name", "")) + "\n" + preload("res://Scripts/Player/SmallSkillDefs.gd").get_description(StringName(small_data.get("id", &"")))
+			divinity_words.visible = false
+		big_skill_words.text = String(skills.big.definition.get("name", "")) + "\n" + String(skills.big.definition.get("detail", ""))
 	if player == null:
 		return
 	var small_progress: float = 1.0

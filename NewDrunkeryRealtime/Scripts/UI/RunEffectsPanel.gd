@@ -154,6 +154,11 @@ func entries(index: int) -> Array[Dictionary]:
 	if state == null or player == null: return rows
 	var skills: RefCounted = player.skill_controller
 	if index == 0:
+		if skills.divinity != null:
+			var defs = preload("res://Scripts/Player/VanillaSkillDefs.gd")
+			var description: String = skills.divinity.summary()
+			for i in range(defs.THRESHOLDS.size()): description += "\n%s%d：%s" % ["✓ " if skills.divinity.stage() > i else "○ ", defs.THRESHOLDS[i], defs.STAGES[i]]
+			_row(rows, "神权回收", description + "\n1500后每100神力随机成长。每日刷新只用于女神像，最多保留1次。", "角色被动")
 		if player.get("lucky_dice") != null and player.lucky_dice.is_enabled():
 			_row(rows, "幸运骰子", preload("res://Scripts/Player/LuckyDiceDefs.gd").description(), "角色被动")
 		var small: Dictionary = skills.small.definition
@@ -206,7 +211,10 @@ func _append_active_effects(rows: Array[Dictionary], skills: RefCounted) -> void
 	if day <= state.events.temporary_debuff_until_day: _effect(rows, state.events.temporary_debuff, "至第 %d 天结束" % (state.events.temporary_debuff_until_day + 1))
 	if not state.events.wager.is_empty() and not state.events.wager.get("settled", false): _row(rows, "赌徒契约", "客人服务失败会触发赌约惩罚。", "本日")
 	if not state.events.investment.is_empty(): _row(rows, "游商投资", "到期可领取 %d 金币。" % int(state.events.investment.payout), "第 %d 夜到期" % (int(state.events.investment.due_day) + 1))
-	if skills.small.buff_remaining > 0: _row(rows, String(skills.small.definition.name), "移动速度 +%.0f%%" % (skills.small.speed_bonus * 100), "余 %.1f 秒" % skills.small.buff_remaining)
+	if skills.divinity != null:
+		_row(rows, "神力乍现 · 当前状态", skills.small.status_text(), "技能状态")
+	elif skills.small.buff_remaining > 0:
+		_row(rows, String(skills.small.definition.name), "移动速度 +%.0f%%" % (skills.small.speed_bonus * 100), "余 %.1f 秒" % skills.small.buff_remaining)
 	if skills.big.remaining > 0: _row(rows, String(skills.big.definition.name), String(skills.big.definition.detail), "余 %.1f 秒" % skills.big.remaining)
 	var blessing: RefCounted = player.blessing_controller
 	var details := {"next_attack": ["突袭", "下一次攻击伤害 +%.0f%%" % ((blessing.pending_next_attack_multiplier - 1) * 100)], "assembly_work": ["组合巧手", "工作效率 +25%"], "manual_chain": ["加工衔接", "同类／交替加工可获得对应祝福加速"], "kill_move": ["猎神之风", "移动速度 +30%"], "door_move": ["虚空步伐", "移动速度 +50%"], "serve_move": ["满足笑容", "移动速度 +30%"], "hot_move": ["烤炉工", "移动速度 +100%"], "response_move": ["快速服务", "移动速度 +50%"], "tiger": ["白虎", "移动速度 +%d%%" % (100 if blessing.has_title("黄龙") else 50)], "full_magic": ["厚积薄发", "移动、工作效率与攻击力 +30%"], "rhythm": ["致命节奏", "攻击速度 +%d%%" % (blessing.rhythm_stacks * 10)]}

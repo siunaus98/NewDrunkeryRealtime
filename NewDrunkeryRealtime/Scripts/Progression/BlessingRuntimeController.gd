@@ -512,9 +512,11 @@ func on_skill_cast(big: bool, practice: bool) -> void:
 		var damage: int = roundi(player.combat_controller.get_current_attack_damage() * (12.0 if has_title("黄龙") else 6.0))
 		for target in player.get_tree().get_nodes_in_group("damageables"):
 			if target is Node2D and (target.is_in_group("enemies") or target.is_in_group("scarab_enemies")) and player.global_position.distance_to(target.global_position) <= 256 and player._can_damage_target_across_zones(target.global_position):
+				var was_alive := not bool(target.get("is_dead"))
 				_interrupt_lazy_gold()
 				if target.has_method("receive_player_hit"): target.receive_player_hit(damage, (target.global_position - player.global_position).normalized(), player, false)
 				elif target.has_method("receive_hit"): target.receive_hit(damage, Vector2.ZERO)
+				if was_alive: preload("res://Scripts/Player/VanillaServiceRules.gd").indirect_kill(player, target)
 
 func facility_cost(id: StringName, base: int) -> int:
 	return preload("res://Scripts/Progression/FacilityUpgradeDefs.gd").magic_cost(player, id, base)

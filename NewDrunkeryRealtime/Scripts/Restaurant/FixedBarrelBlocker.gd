@@ -36,6 +36,8 @@ var is_highlighted: bool = false
 var extra_servings_per_fill: int = 0
 var queued_fill_count: int = 0
 var queued_yield_multipliers: Array[int] = []
+var queued_divine_payloads: Array[Dictionary] = []
+var serving_divine_payloads: Array[Dictionary] = []
 var current_drink_item_id: StringName = &""
 var is_carried := false
 var drink_sprite: Sprite2D
@@ -116,9 +118,10 @@ func take_item_to_player(other_player: Node) -> bool:
 	var picked_up: Variant = other_player.pick_up_item(
 		current_drink_item_id,
 		ItemDefinitions.get_item_texture(current_drink_item_id),
-		ItemDefinitions.PROCESS_STATE_NONE
+		ItemDefinitions.PROCESS_STATE_NONE, "", serving_divine_payloads.front() if not serving_divine_payloads.is_empty() else {}
 	)
 	if picked_up is bool and picked_up:
+		if not serving_divine_payloads.is_empty(): serving_divine_payloads.pop_front()
 		serving_count = maxi(serving_count - 1, 0)
 		_clear_batch_if_empty()
 		queue_redraw()
@@ -139,6 +142,8 @@ func receive_item_from_player(other_player: Node) -> bool:
 	if current_drink_item_id == &"":
 		current_drink_item_id = target_drink_id
 	var payload := CarryItemRules.payload_from(other_player)
+	var divine_source: Dictionary = Array(payload.get("items", []))[plate_index] if plate_index >= 0 else payload
+	queued_divine_payloads.append({"divine_ingredient_tokens": preload("res://Scripts/Player/VanillaServiceRules.gd").collect_tokens(divine_source)})
 	var owner_id := int(payload.get("serving_player_id", 0))
 	var actor: Node = other_player if other_player.has_method("get_blessing_controller") else (instance_from_id(owner_id) if owner_id > 0 and is_instance_id_valid(owner_id) else null)
 	var runtime: RefCounted = actor.get_blessing_controller() if actor != null else null
@@ -200,6 +205,8 @@ func reset_state() -> void:
 	fill_progress = 0.0
 	serving_count = 0
 	queued_fill_count = 0
+	queued_divine_payloads.clear()
+	serving_divine_payloads.clear()
 	queued_yield_multipliers.clear()
 	current_drink_item_id = &""
 	is_highlighted = false
@@ -241,6 +248,10 @@ func _advance_fill(delta: float) -> void:
 	var factor: int = queued_yield_multipliers.pop_front() if not queued_yield_multipliers.is_empty() else 1
 	# Enhanced yields belong to this batch and must not be truncated by the ordinary capacity.
 	serving_count += total_servings_per_fill * factor
+	var divine_payload: Dictionary = queued_divine_payloads.pop_front() if not queued_divine_payloads.is_empty() else {}
+	divine_payload = preload("res://Scripts/Player/VanillaServiceRules.gd").assembled(divine_payload)
+	for serving_index in range(total_servings_per_fill * factor):
+		serving_divine_payloads.append(divine_payload if serving_index == 0 else {})
 	if drink_sprite != null:
 		drink_sprite.texture = ItemDefinitions.get_item_texture(current_drink_item_id)
 		drink_sprite.visible = true

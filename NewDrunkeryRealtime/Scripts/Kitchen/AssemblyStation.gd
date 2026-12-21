@@ -312,6 +312,7 @@ func interact_with_player(other_player: Node) -> bool:
 	stored_items.clear()
 	stored_items.append({
 		"item_id": recipe_result.get("output_item_id", &""),
+		"payload": preload("res://Scripts/Player/VanillaServiceRules.gd").assembled(input_items),
 		"texture": recipe_result.get("output_texture", null),
 		"process_state": recipe_result.get("output_process_state", ItemDefinitions.PROCESS_STATE_NONE),
 		"recipe_signature": String(recipe_result.get("recipe_signature", ""))

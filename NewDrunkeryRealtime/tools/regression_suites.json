@@ -1,4 +1,5 @@
 [
+  {"suite": "validate_vanilla_character", "category": "characters"},
   {"suite": "audit_resources", "category": "resources"},
   {"suite": "validate_normal_demo_entry", "category": "flow"},
   {"suite": "validate_banquet_and_popular", "category": "orders"},

@@ -15,7 +15,7 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 
 ## 统一回归入口
 
-Windows成员优先使用不依赖Python的PowerShell入口。它默认运行维护中的23个回归套件，逐项设置超时、保存日志、检查错误并写入`_artifact_work/regressions/report.json`：
+Windows成员优先使用不依赖Python的PowerShell入口。它默认运行维护中的24个回归套件，逐项设置超时、保存日志、检查错误并写入`_artifact_work/regressions/report.json`：
 
 ```powershell
 & .\tools\run_regressions.ps1 -Godot 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe'
@@ -29,7 +29,7 @@ Windows成员优先使用不依赖Python的PowerShell入口。它默认运行维
 
 Python调度器`run_playtest_regressions.py`保留给已经配置Python 3的环境；它与PowerShell入口读取同一份`regression_suites.json`。两个入口都不自动发现历史专项脚本，避免把未纳入维护范围的旧测试误算为正式回归。
 
-使用`-List`（Python为`--list`）查看分类清单。类别为`resources`、`flow`、`orders`、`boss`、`kitchen`、`architecture`，专项脚本仍可显式运行。新增默认套件只修改`regression_suites.json`。默认顺序执行，避免教学和按键套件共享输入或配置时互相干扰；Python的`--workers`仅用于已确认可并行的独立套件。
+使用`-List`（Python为`--list`）查看分类清单。类别为`resources`、`flow`、`orders`、`boss`、`kitchen`、`architecture`、`characters`，专项脚本仍可显式运行。新增默认套件只修改`regression_suites.json`。默认顺序执行，避免教学和按键套件共享输入或配置时互相干扰；Python的`--workers`仅用于已确认可并行的独立套件。
 
 如果Windows自带PowerShell提示禁止运行脚本，可对本次进程执行（不修改全局执行策略）：
 
@@ -41,7 +41,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\run_regressions.
 
 ## 默认回归组
 
-`run_playtest_regressions.py` 默认选择已维护的23个资源、开局、订单、宴会、设施、教学、按键、音频与职责边界套件。依赖Python 3，无第三方包：
+`run_playtest_regressions.py` 默认选择已维护的24个资源、开局、订单、宴会、设施、教学、按键、音频、职责边界与梵倪拉角色套件。依赖Python 3，无第三方包：
 
 ```powershell
 python tools/run_playtest_regressions.py --godot $godotExe
@@ -59,7 +59,7 @@ python tools/run_playtest_regressions.py --godot $godotExe --suites validate_con
 - `validate_godot.sh`：基础加载检查，可用`GODOT_BIN`指定引擎路径。
 - `run_formal_playtest.ps1`：显式运行正式输入游玩测试。
 - `build_code_inventory.py`：重建`Docs/当前代码清单/`的正式脚本/场景/工具清单和命名引用行号，使用Python标准库；自动识别已迁移的新文件与仍待处理的旧名称。`Docs/阶段A清单/`保留为历史快照。统计范围见[阶段A映射](../Docs/代码命名映射表_阶段A.md)，迁移结果见[阶段B记录](../Docs/阶段B_正式厨房命名迁移.md)。
-- `build_release.ps1`：阶段C本地交付入口，读取维护清单（当前23项），串联Godot Release导出、EXE/PCK独立启动、大小限制、SHA-256和JSON清单。
+- `build_release.ps1`：阶段C本地交付入口，读取维护清单（当前24项），串联Godot Release导出、EXE/PCK独立启动、大小限制、SHA-256和JSON清单。
 - `verify_github_zip.ps1`：原仓库main推送后，公开下载对应提交ZIP并校验版本、来源提交、EXE/PCK哈希及独立启动；不上传内容。
 - `test_release_pipeline.ps1`：用隔离小型Git夹具检验七类交付判定，含脏源码、构建中改动、跳过与重试，不修改正式运行文件。
 

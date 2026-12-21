@@ -117,7 +117,7 @@ func refresh_selected() -> bool:
 	var current_id: StringName = StringName(progression_state.get_skill_variant(kind))
 	var replacement := SkillUpgradeDefs.draw_replacement(kind, current_id, excluded)
 	if replacement.is_empty():
-		progression_state.add_skill_refreshes(1)
+		progression_state.refund_skill_refresh()
 		return false
 	options[selected_index] = replacement
 	refresh_cards()

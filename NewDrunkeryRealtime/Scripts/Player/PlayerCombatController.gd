@@ -494,7 +494,7 @@ func _apply_attack_hit(attack_shape: Dictionary, can_damage_target_across_zones:
 				preload("res://Scripts/Player/UltimateEnergyRules.gd").award(player, &"heavy_hit" if is_heavy_attack else &"light_hit")
 			if was_killed:
 				if target.is_in_group("scarab_enemies") and blessing_controller != null: blessing_controller.on_unit_killed(target, 0)
-				preload("res://Scripts/Player/UltimateEnergyRules.gd").award(player, &"kill", {"enemy_type": target.get_meta("enemy_type", &"scarab" if target.is_in_group("scarab_enemies") else &"chaser")})
+				preload("res://Scripts/Player/UltimateEnergyRules.gd").award(player, &"kill", {"enemy_type": target.get_meta("enemy_type", &"scarab" if target.is_in_group("scarab_enemies") else &"chaser"), "source_region": target.get_meta("spawn_region", &"near")})
 		successful_hits += 1
 	if blessing_controller != null:
 		blessing_controller.end_player_attack()

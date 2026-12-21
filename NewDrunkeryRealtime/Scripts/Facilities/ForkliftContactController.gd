@@ -62,8 +62,10 @@ func touch(body: Object) -> bool:
 	# Commit both amounts together, even when either participant dies. Each
 	# enemy has one shared cooldown for this pair, never a global vehicle gate.
 	cooldowns[id] = CONTACT_INTERVAL
+	var driver: Node = vehicle.driver
 	vehicle.take_damage(damage, -direction, &"contact")
 	body.receive_hit(RAM_DAMAGE * (3 if preload("res://Scripts/Progression/FacilityUpgradeDefs.gd").has(vehicle, &"forklift_armor") else 1), direction)
+	preload("res://Scripts/Player/VanillaServiceRules.gd").indirect_kill(driver, body)
 	if body.get("is_dead") != true:
 		pushes[id] = {"target": weakref(body), "direction": direction, "elapsed": 0.0}
 	return true

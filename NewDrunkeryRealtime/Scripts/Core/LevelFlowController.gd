@@ -1090,6 +1090,8 @@ func _apply_served_dish_rewards(order_data: Dictionary) -> void:
 			blessing_runtime.on_other_customer_completed()
 	if is_instance_valid(serving_player) and serving_player.get("lucky_dice") != null and bool(order_data.get("customer_completed", false)):
 		rewarded_order = serving_player.lucky_dice.on_customer_completed(rewarded_order)
+	var vanilla_rules = preload("res://Scripts/Player/VanillaServiceRules.gd")
+	rewarded_order = vanilla_rules.reward_order(get_tree(), rewarded_order, serving_player)
 	if progression_state != null:
 		if bool(rewarded_order.get("flame_blessed", false)) or bool(order_data.get("flame_blessed", false)):
 			if overlay_controller != null:
@@ -1098,6 +1100,7 @@ func _apply_served_dish_rewards(order_data: Dictionary) -> void:
 			var reward_field := "%s_reward" % reward_key
 			rewarded_order[reward_field] = roundi(float(rewarded_order.get(reward_field, 0)) * get_run_modifier_multiplier(reward_key))
 		progression_state.apply_order_rewards(rewarded_order)
+		vanilla_rules.after_served(get_tree(), rewarded_order, serving_player)
 		if tutorial_mode:
 			var tutorial := level_refs.get_runtime_root().get_node_or_null("TutorialController")
 			if tutorial != null:

@@ -124,7 +124,7 @@ func process_hold_interaction(other_player: Node, delta: float) -> bool:
 		return false
 
 	var speed: float = float(other_player.get_work_progress_multiplier()) if other_player != null and other_player.has_method("get_work_progress_multiplier") else 1.0
-	if search_progress <= 0.001 and other_player.has_method("get_blessing_controller") and other_player.get_blessing_controller().try_instant_work(&"forage"): search_progress = search_duration
+	if other_player.has_method("consume_instant_work") and (search_progress <= 0.001 or other_player.has_divine_instant_work()) and other_player.consume_instant_work(&"forage", &"", {}, search_duration - search_progress): search_progress = search_duration
 	search_progress = minf(search_progress + maxf(delta, 0.0) * maxf(speed, 0.0), maxf(search_duration, 0.01))
 	if search_progress >= search_duration:
 		_start_selection()
@@ -194,6 +194,7 @@ func cancel_interaction(other_player: Node) -> void:
 		_cancel_search()
 
 func _start_selection() -> void:
+	if is_instance_valid(active_player) and active_player.has_method("settle_instant_work"): active_player.settle_instant_work()
 	AudioCue.at(self, &"ui_tab", -5.0)
 	search_progress = search_duration
 	selection_remaining = selection_duration
@@ -240,7 +241,7 @@ func _select_option(option_data: Dictionary) -> void:
 	if active_player.has_method("add_magic"):
 		active_player.add_magic(1)
 	_show_harvest_feedback(item_id, yield_amount)
-	preload("res://Scripts/Player/UltimateEnergyRules.gd").award(active_player, &"forage", {"item_id": item_id, "yield_amount": yield_amount})
+	preload("res://Scripts/Player/UltimateEnergyRules.gd").award(active_player, &"forage", {"item_id": item_id, "yield_amount": yield_amount, "source_region": get_meta("source_region", &"near")})
 	preload("res://Scripts/Player/PlayerWorkEvents.gd").completed(active_player, &"forage")
 	option_data["yield_amount"] = yield_amount
 	var should_remove := remove_after_attempt

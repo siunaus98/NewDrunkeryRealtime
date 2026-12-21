@@ -116,7 +116,7 @@ func process_hold_interaction(player: Node, delta: float) -> bool:
 	last_wash_frame = frame
 	var facility_multipliers: Array = [preload("res://Scripts/Core/SupportFacilityAuraQuery.gd").get_cook_multiplier(get_tree(), global_position), UltimateBoost.get_multiplier(self), preload("res://Scripts/Progression/NightEventEffects.gd").multiplier(self, &"wash")]
 	var speed: float = float(player.get_work_progress_multiplier(&"wash", facility_multipliers)) if player.has_method("get_work_progress_multiplier") else maxf(preload("res://Scripts/Core/AttributeMath.gd").add(facility_multipliers), 0.01)
-	if wash_progress <= 0.001 and player.has_method("consume_instant_work") and player.consume_instant_work(&"wash"):
+	if player.has_method("consume_instant_work") and (wash_progress <= 0.001 or player.has_divine_instant_work()) and player.consume_instant_work(&"wash", &"", {}, WASH_DURATION - wash_progress):
 		wash_progress = WASH_DURATION
 	else:
 		wash_progress = minf(wash_progress + maxf(delta, 0.0) * speed, WASH_DURATION)

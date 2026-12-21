@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="NewDrunkeryRealtime"
-config/version="0.1.0-playtest.3"
+config/version="0.1.0-playtest.4"
 run/main_scene="res://Scenes/Main/game_start.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 

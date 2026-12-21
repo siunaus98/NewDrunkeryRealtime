@@ -45,6 +45,8 @@ static func get_description(option: Dictionary, detailed: bool = false) -> Strin
 
 static func get_pool(kind: StringName, current_id: StringName) -> Array[Dictionary]:
 	var source: Array[Dictionary] = SmallSkillDefs.get_options() if kind == SMALL_KIND else BigSkillDefs.get_options()
+	if preload("res://Scripts/Player/VanillaSkillDefs.gd").is_vanilla(current_id):
+		source = preload("res://Scripts/Player/VanillaSkillDefs.gd").options(kind)
 	var result: Array[Dictionary] = []
 	for option: Dictionary in source:
 		var option_id := StringName(option.get("id", &""))

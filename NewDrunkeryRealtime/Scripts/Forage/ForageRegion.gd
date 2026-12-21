@@ -109,6 +109,7 @@ func _try_spawn_point() -> void:
 	var point: Node2D = FORAGE_POINT_SCENE.instantiate()
 	add_child(point)
 	point.global_position = spawn_position
+	point.set_meta("source_region", region_id)
 	point.set("display_name", display_name)
 	point.set("forage_item_ids", forage_item_ids.duplicate())
 	point.set("search_duration", search_duration)

@@ -95,13 +95,15 @@ func _process(delta: float) -> void:
 	if is_inside_tree() and get_tree().paused:
 		return
 	var elapsed := maxf(delta, 0.0)
+	var frozen := is_inside_tree() and preload("res://Scripts/Player/VanillaServiceRules.gd").patience_frozen(get_tree())
 	var regular_elapsed := elapsed
 	if closing_active:
 		# Integrate the rising rate over the frame: one extra normal-speed
 		# multiplier per twenty seconds, without a forced closing deadline.
 		regular_elapsed *= minf(1.0 + (closing_elapsed + elapsed * 0.5) / CLOSING_ACCELERATION_SECONDS, 1.5)
 		closing_elapsed += elapsed
-	_process_special_guest(delta)
+	if frozen: regular_elapsed = 0.0
+	if not frozen: _process_special_guest(delta)
 	_seat_waiting_banquet_guests()
 	var expired_customers: Array[String] = []
 	var flow: Node = null
@@ -122,7 +124,7 @@ func _process(delta: float) -> void:
 			if flow != null and flow.has_method("get_patience_speed_playtest_multiplier"):
 				decay_multiplier *= float(flow.get_patience_speed_playtest_multiplier())
 			customer[remaining_key] = maxf(float(customer[remaining_key]) - regular_elapsed * decay_multiplier, 0.0)
-			if float(customer[remaining_key]) <= 0.0:
+			if not frozen and float(customer[remaining_key]) <= 0.0:
 				expired_customers.append(customer_id)
 		var action_frame := int(customer.get("order_take_action_frame", -2))
 		if Engine.get_process_frames() - action_frame > 1:
@@ -393,7 +395,7 @@ func process_take_order_at_slot(slot_number: int, delta: float, player: Node = n
 			runtime.notify_effect("热情好客", "接单瞬间完成！")
 			customer["order_take_action_progress"] = required
 			return take_order_at_slot(slot_number, player)
-	if float(customer.get("order_take_action_progress", 0.0)) <= 0.001 and player != null and player.has_method("consume_instant_work") and player.consume_instant_work(&"order"):
+	if player != null and player.has_method("consume_instant_work") and (float(customer.get("order_take_action_progress", 0.0)) <= 0.001 or player.has_divine_instant_work()) and player.consume_instant_work(&"order", &"", {}, required - float(customer.get("order_take_action_progress", 0.0))):
 		customer["order_take_action_progress"] = required
 		customer["order_take_action_frame"] = Engine.get_process_frames()
 		return take_order_at_slot(slot_number, player)
@@ -412,6 +414,43 @@ func get_take_order_action_progress(slot_number: int) -> Dictionary:
 
 func _get_take_action_duration(customer: Dictionary) -> float:
 	return maxf(default_order_take_action_duration * float(customer.get("order_take_action_multiplier", 1.0)), 0.05)
+
+func _divine_candidates(slot: int, menu: Array[StringName]) -> Array[StringName]:
+	var result: Array[StringName] = []
+	var customer: Dictionary = customers.get("slot:%d" % slot, {})
+	if customer.is_empty() or not bool(customer.get("accepted", false)) or _is_sequential_customer(customer): return result
+	var current := get_active_order_for_slot(slot)
+	if current.is_empty(): return result
+	for dish: StringName in menu:
+		if dish != StringName(current.get("dish_item_id", &"")) and not ItemDefinitions.is_dessert(dish) and not ItemDefinitions.is_boss_dish(dish): result.append(dish)
+	return result
+
+func can_divine_reroll(slot: int, menu: Array[StringName]) -> bool:
+	return not _divine_candidates(slot, menu).is_empty()
+
+func divine_reroll(slot: int, menu: Array[StringName], recovery_fraction: float, random: RandomNumberGenerator) -> Dictionary:
+	var candidates := _divine_candidates(slot, menu)
+	if candidates.is_empty(): return {}
+	var id := "slot:%d" % slot
+	var customer: Dictionary = customers[id]
+	var ratio := float(customer.time_remaining) / maxf(float(customer.patience_duration), 0.001)
+	var dish := candidates[random.randi_range(0, candidates.size() - 1)]
+	var duration := ItemDefinitions.get_dish_patience_duration(dish) * _run_patience_multiplier()
+	customer.patience_duration = duration
+	customer.time_remaining = minf(ratio + recovery_fraction, 1.0) * duration
+	for order: Dictionary in active_orders:
+		if String(order.get("customer_id", "")) != id: continue
+		order.dish_item_id = dish
+		order["dish_name"] = ItemDefinitions.get_item_display_name(dish)
+		order.recipe_items = ItemDefinitions.instantiate_order_recipe_for_dish(dish)
+		order.patience_duration = duration
+		order.gold_reward = ItemDefinitions.get_dish_gold_reward(dish)
+		order.xp_reward = ItemDefinitions.get_dish_xp_reward(dish)
+		# Keep visit identity, delivery ownership and all customer modifiers.
+		for key: String in ["quality_mismatch", "quality_multiplier"]: order.erase(key)
+	_emit_orders_changed()
+	_publish_customer_progress(id)
+	return {"customer_id": id, "day_customer_index": customer.day_customer_index}
 
 func complete_current_order(slot_number: int = -1, exact_recipe: bool = true, order_id: String = "", dish_payload: Dictionary = {}) -> void:
 	if not exact_recipe:
@@ -643,6 +682,8 @@ func _restore_customer_patience(customer: Dictionary, fraction: float) -> void:
 			special_guest_penalty_cooldown = special_guest_penalty_interval
 
 func _apply_served_dish_facility_rewards(dish_data: Dictionary, dish_payload: Dictionary) -> void:
+	var tokens := preload("res://Scripts/Player/VanillaServiceRules.gd").collect_tokens(dish_payload)
+	if not tokens.is_empty(): dish_data["divine_ingredient_tokens"] = tokens
 	if bool(dish_payload.get("flame_blessed", false)):
 		var upgrades = preload("res://Scripts/Progression/FacilityUpgradeDefs.gd")
 		var step := 0.10 if upgrades.has(self, &"furnace_stack") else 0.05

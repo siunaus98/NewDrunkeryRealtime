@@ -11,6 +11,7 @@ const BIG_SKILL_KEY_LABEL := "I"
 var player: CharacterBody2D
 var small: RefCounted
 var big: RefCounted
+var divinity: RefCounted
 var ultimate_energy: float = 0.0
 var work_efficiency_multiplier: float = 1.0
 var total_work_multiplier: float = 1.0
@@ -26,7 +27,12 @@ func setup(new_player: CharacterBody2D, config: Dictionary = {}) -> void:
 	big.setup(player, config)
 
 func tick(delta: float) -> void:
+	if divinity != null and not player.get_tree().paused:
+		divinity.tick(delta)
 	if player.get_tree().paused or not player.is_skill_gameplay_active():
+		if divinity != null and not player.get_tree().paused:
+			small.tick(delta, 1.0)
+			big.tick(delta)
 		return
 	if night_practice_used and not player.is_night_skill_practice(): finish_night_practice()
 	if player.is_night_skill_practice():
@@ -42,6 +48,9 @@ func tick(delta: float) -> void:
 	if not player.is_night_skill_practice(): add_energy(Energy.PASSIVE_PER_SECOND * maxf(delta, 0.0))
 
 func add_energy(amount: float) -> void:
+	if divinity != null:
+		if big.remaining > 0.0: return
+		if divinity.stage() >= 7: amount *= 1.5
 	if is_instance_valid(player) and player.is_inside_tree() and player.is_night_skill_practice(): return
 	if is_instance_valid(player) and player.is_inside_tree() and player.get_tree().paused:
 		return
@@ -52,9 +61,21 @@ func try_activate_small() -> bool:
 		return false
 	var activated: bool = small.try_activate(1.0)
 	if activated:
-		player.blessing_controller.on_skill_cast(false, player.is_night_skill_practice())
-		if player.is_night_skill_practice(): night_practice_used = true
+		notify_small_activated()
 	return activated
+
+func notify_small_activated() -> void:
+	player.blessing_controller.on_skill_cast(false, player.is_night_skill_practice())
+	if player.is_night_skill_practice(): night_practice_used = true
+
+func select_character(id: StringName) -> void:
+	if id != &"vanilla" or divinity != null: return
+	divinity = preload("res://Scripts/Player/VanillaDivinity.gd").new()
+	divinity.setup(player)
+	small = preload("res://Scripts/Player/VanillaSmallSkillController.gd").new()
+	small.setup(player)
+	big = preload("res://Scripts/Player/VanillaBigSkillController.gd").new()
+	big.setup(player)
 
 func set_small_variant(id: StringName) -> void:
 	small.set_variant(id)
@@ -106,13 +127,13 @@ func get_ordinary_work_multiplier() -> float:
 func get_facility_work_multiplier(target: Node2D) -> float:
 	return big.get_facility_work_multiplier(target) if big != null and big.has_method("get_facility_work_multiplier") else 1.0
 
-func consume_instant_work(process_state: StringName = &"", station_state: StringName = &"", payload: Dictionary = {}) -> bool:
+func consume_instant_work(process_state: StringName = &"", station_state: StringName = &"", payload: Dictionary = {}, base_seconds: float = 0.0) -> bool:
 	var event: StringName = &"cut"
 	if ItemDefinitions.get_process_family(station_state) == &"grind":
 		event = &"grind_fine" if ItemDefinitions.normalize_process_state(process_state) == ItemDefinitions.PROCESS_STATE_GRIND_COARSE else &"grind_coarse"
-	elif process_state in [&"order", &"wash", &"cut", &"collect", &"repair"]:
+	elif process_state in [&"order", &"wash", &"cut", &"collect", &"repair", &"forage"]:
 		event = process_state
-	return player.blessing_controller.try_instant_work(event) or big.try_instant_work(event, payload)
+	return player.blessing_controller.try_instant_work(event) or big.try_instant_work(event, payload) or (divinity != null and small.try_instant_work(base_seconds))
 
 func on_work_completed(event: StringName) -> void:
 	small.on_work_completed(event)

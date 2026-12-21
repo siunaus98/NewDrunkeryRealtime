@@ -51,6 +51,7 @@ func tick(
 	if not is_instance_valid(manager) or progression == null:
 		return []
 	var wait_duration: float = manager.default_order_take_patience_duration * patience_multiplier
+	if manager.is_inside_tree() and preload("res://Scripts/Player/VanillaServiceRules.gd").patience_frozen(manager.get_tree()): decay_multiplier = 0.0
 	# Bind only for this synchronous tick; retain no host, manager or run refs.
 	return traffic.tick(delta, schedule,
 		_can_seat.bind(manager, context, unlocked_count),

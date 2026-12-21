@@ -31,7 +31,7 @@
 
 专项及批量运行说明见 [测试目录](tools/README.md)。每次同时核对退出码与日志中的断言、SCRIPT ERROR和ERROR；引擎返回0不等于验证通过。仅停止本次创建的验证进程。
 
-交付使用`tools/build_release.ps1`，读取共享清单（阶段D起23项）、导出根目录EXE/PCK、启动独立目录副本并生成哈希清单。修改游戏后不要沿用旧运行文件。
+交付使用`tools/build_release.ps1`，读取共享清单（梵倪拉起24项）、导出根目录EXE/PCK、启动独立目录副本并生成哈希清单。修改游戏后不要沿用旧运行文件。
 
 交付源码必须先提交，构建前后检查脏源码和HEAD；只有首次完整通过才生成ready的根目录`build_manifest.json`和`SHA256SUMS.txt`。生成物与源码分为两个提交。推送后运行`tools/verify_github_zip.ps1`验收原仓库Download ZIP，完整步骤见`Docs/工程交付收尾.md`。
 

@@ -47,6 +47,9 @@ var personal_blessing_refreshes: Dictionary = {}
 var ultimate_blessing_claimed := false
 var blessing_runtime_snapshot: Dictionary = {}
 var skill_refreshes: int = 3
+var character_states: Dictionary = {}
+var divine_ingredient_tokens: Dictionary = {}
+var last_divine_refresh_key: String = ""
 var menu_refreshes: int = 3
 var menu_offer_generation: int = 0
 var event_menu_target: StringName = &""
@@ -93,6 +96,9 @@ func reset(starting_gold: int, starting_day_index: int = 0, map_mechanism_seed: 
 	ultimate_blessing_claimed = false
 	blessing_runtime_snapshot.clear()
 	skill_refreshes = 3
+	character_states.clear()
+	divine_ingredient_tokens.clear()
+	last_divine_refresh_key = ""
 	menu_refreshes = 3
 	menu_offer_generation = 0
 	daily_recipe_rewards.clear()
@@ -132,6 +138,8 @@ func reset(starting_gold: int, starting_day_index: int = 0, map_mechanism_seed: 
 func apply_snapshot(snapshot: Dictionary) -> void:
 	if snapshot.is_empty():
 		return
+	character_states = Dictionary(snapshot.get("character_states", character_states)).duplicate(true)
+	divine_ingredient_tokens = Dictionary(snapshot.get("divine_ingredient_tokens", divine_ingredient_tokens)).duplicate(true)
 	if snapshot.has("run_modifiers"):
 		modifiers.restore(snapshot["run_modifiers"])
 	if snapshot.has("night_events"):
@@ -215,6 +223,8 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 
 func get_snapshot() -> Dictionary:
 	return {
+		"character_states": character_states.duplicate(true),
+		"divine_ingredient_tokens": divine_ingredient_tokens.duplicate(true),
 		"run_modifiers": modifiers.snapshot(),
 		"night_events": events.snapshot(),
 		"menu_refreshes": menu_refreshes,
@@ -272,6 +282,11 @@ func apply_order_rewards(order_data: Dictionary) -> void:
 	add_xp(int(order_data.get("xp_reward", 0)))
 
 func add_xp(amount: int) -> void:
+	if amount > 0:
+		for data: Dictionary in character_states.values():
+			if int(data.get("stage", 0)) >= 1:
+				amount = roundi(amount * 1.25)
+				break
 	xp = max(xp + amount, 0)
 	_resolve_level_ups()
 
@@ -298,10 +313,13 @@ func add_personal_blessing_refreshes(actor_key: String, amount: int) -> void:
 	personal_blessing_refreshes[actor_key] = maxi(int(personal_blessing_refreshes.get(actor_key, 0)) + amount, 0)
 
 func spend_personal_or_shared_refresh(actor_key: String) -> bool:
+	if _spend_divine_refresh(actor_key): return true
 	if int(personal_blessing_refreshes.get(actor_key, 0)) > 0:
 		personal_blessing_refreshes[actor_key] -= 1
 		return true
-	return spend_blessing_refresh()
+	if blessing_refreshes <= 0: return false
+	blessing_refreshes -= 1
+	return true
 
 func remove_blessing(blessing_id: StringName) -> bool:
 	if not owned_shop_blessings.has(blessing_id):
@@ -329,7 +347,7 @@ func spend_blessing_point() -> bool:
 	return true
 
 func get_blessing_refreshes() -> int:
-	return blessing_refreshes
+	return blessing_refreshes + get_divine_refreshes()
 
 func add_blessing_refreshes(amount: int = 1) -> void:
 	blessing_refreshes = maxi(blessing_refreshes + amount, 0)
@@ -342,22 +360,54 @@ func grant_completed_day_blessing_refresh(completed_day_index: int) -> bool:
 	return true
 
 func spend_blessing_refresh() -> bool:
+	if _spend_divine_refresh(): return true
 	if blessing_refreshes <= 0:
 		return false
 	blessing_refreshes -= 1
 	return true
 
 func get_skill_refreshes() -> int:
-	return skill_refreshes
+	return skill_refreshes + get_divine_refreshes()
 
 func add_skill_refreshes(amount: int = 1) -> void:
 	skill_refreshes = maxi(skill_refreshes + amount, 0)
 
 func spend_skill_refresh() -> bool:
+	if _spend_divine_refresh(): return true
 	if skill_refreshes <= 0:
 		return false
 	skill_refreshes -= 1
 	return true
+
+func _refill_divine_refreshes() -> void:
+	for data: Dictionary in character_states.values():
+		if int(data.get("stage", 0)) >= 1 and int(data.get("refresh_day", -1)) != day_index:
+			data.refresh_day = day_index
+			data.refresh = 1
+
+func get_divine_refreshes() -> int:
+	_refill_divine_refreshes()
+	var result := 0
+	for data: Dictionary in character_states.values(): result += int(data.get("refresh", 0))
+	return result
+
+func _spend_divine_refresh(actor_key: String = "") -> bool:
+	_refill_divine_refreshes()
+	last_divine_refresh_key = ""
+	for key: String in character_states:
+		if not actor_key.is_empty() and key != actor_key and String(character_states[key].get("actor_key", "")) != actor_key: continue
+		if int(character_states[key].get("refresh", 0)) > 0:
+			character_states[key].refresh -= 1
+			last_divine_refresh_key = key
+			return true
+	return false
+
+func refund_skill_refresh() -> void:
+	if not last_divine_refresh_key.is_empty() and character_states.has(last_divine_refresh_key):
+		character_states[last_divine_refresh_key].refresh = 1
+	else:
+		skill_refreshes += 1
+	last_divine_refresh_key = ""
 
 func get_skill_variant(kind: StringName) -> StringName:
 	return small_skill_variant if kind == &"small" else big_skill_variant
