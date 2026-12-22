@@ -330,12 +330,12 @@ func _build_prepare_screen() -> void:
 	var root_margin := MarginContainer.new()
 	root_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "right"]: root_margin.add_theme_constant_override("margin_"+side, 64)
-	for side: String in ["top", "bottom"]: root_margin.add_theme_constant_override("margin_"+side, 40)
+	for side: String in ["top", "bottom"]: root_margin.add_theme_constant_override("margin_"+side, 24)
 	prepare_root.add_child(root_margin)
-	var frame := _prepare_card("", "SelectionFrame", 28)
+	var frame := _prepare_card("", "SelectionFrame", 22)
 	root_margin.add_child(frame.panel)
 	var page := VBoxContainer.new()
-	page.add_theme_constant_override("separation", 18)
+	page.add_theme_constant_override("separation", 12)
 	frame.content.add_child(page)
 	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var page_header := HBoxContainer.new()
@@ -402,7 +402,7 @@ func _build_prepare_screen() -> void:
 	detail_column.add_child(character_intro_label)
 	var info_row := HBoxContainer.new()
 	info_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	info_row.add_theme_constant_override("separation", 22)
+	info_row.add_theme_constant_override("separation", 14)
 	detail_column.add_child(info_row)
 	passive_column = VBoxContainer.new()
 	passive_column.name = "CharacterPassive"
@@ -513,66 +513,130 @@ func _prepare_card(title_text: String, node_name: String, padding: int) -> Dicti
 func _build_starting_abilities(column: VBoxContainer) -> void:
 	var small := SmallSkillDefs.get_definition(SmallSkillDefs.BASE)
 	var big := BigSkillDefs.get_definition(BigSkillDefs.BASE)
+	if selected_character_id == &"vanilla":
+		_build_vanilla_small_skill_briefings(column)
+		big = VanillaDefs.big_definition()
+		_build_starting_ability_card(column, {
+			"action": &"skill_big", "title": "大招 · 宴会时间",
+			"detail": "16秒内全队上菜金币与经验 +25%；本人每次上菜额外获得8神力，队友上菜获得4神力。持续期间不能积攒下一次能量。",
+			"cost": -1, "meta": "满400能量释放"
+		})
+		_build_skill_upgrade_note(column)
+		return
 	var abilities: Array[Dictionary] = [
 		{"action": &"skill_small", "title": "小技能 · %s" % small.name, "detail": "移速 +%d%%，持续 %s 秒。" % [roundi((float(starting_profile.small_skill_speed_multiplier)-1)*100), str(starting_profile.small_skill_speed_duration)], "cost":int(starting_profile.small_skill_magic_cost), "meta":"冷却 %s 秒" % str(starting_profile.small_skill_cooldown)},
 		{"action": &"skill_big", "title": "大招 · %s" % big.name, "detail": "读条型工作速度 +%d%%，持续 %s 秒。" % [roundi((float(big.work_multiplier)-1)*100), str(starting_profile.big_skill_buff_duration)], "cost":-1, "meta":"满能量释放"}
 	]
-	if selected_character_id == &"vanilla":
-		abilities[0] = {"action": &"skill_small", "title": "小技能 · 神力乍现", "detail": "雷击、御定菜单、重新点菜、神赐食材、瞬间工作。每轮五种各一次，成功释放后轮换；界面显示当前效果。雷击按住瞄准、松开释放。", "cost": 2, "meta": "冷却6秒"}
-		abilities[1] = {"action": &"skill_big", "title": "大招 · 宴会时间", "detail": "16秒内全队上菜金币与经验 +25%，每次上菜额外收回神力。持续期间无法积攒下一次能量。", "cost": -1, "meta": "满400能量释放"}
 	for ability: Dictionary in abilities:
-		var card := _prepare_card("", String(ability.action)+"Card", 18)
-		column.add_child(card.panel)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 16)
-		card.content.add_child(row)
-		var icon := TextureRect.new()
-		icon.texture = ABILITY_ICONS[ability.action]
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.custom_minimum_size = Vector2(62,62)
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(icon)
+		_build_starting_ability_card(column, ability)
+	_build_skill_upgrade_note(column)
+
+func _build_vanilla_small_skill_briefings(column: VBoxContainer) -> void:
+	var card := _prepare_card("小技能 · 神力乍现", "skill_smallCard", 14)
+	column.add_child(card.panel)
+	var intro := Label.new()
+	intro.text = "基础消耗2魔力，档位6后降为1 · 冷却6秒。五种效果每轮各出现一次；成功释放后轮换，失败不消耗、不换招。"
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro.add_theme_font_size_override("font_size", 18)
+	card.content.add_child(intro)
+	var grid := GridContainer.new()
+	grid.name = "VanillaSmallSkillBriefings"
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	card.content.add_child(grid)
+	var briefings: Array[String] = [
+		"按住瞄准，WASD移动落点，松开发射；400%攻击、半径1.5格。",
+		"随机指定一种菜单类别；本人下次匹配上菜时金币与经验+20%。",
+		"面向已接单的普通客人，换一道菜单菜品并恢复30%最大耐心。",
+		"获得一份当前菜单食材；制作并上菜后金币与经验+20%。",
+		"10秒内下一次读条立即完成；基础费用10金币，每节省1秒加5金币。"
+	]
+	for index in range(VanillaDefs.CARDS.size()):
+		var item := PanelContainer.new()
+		item.name = "VanillaSkillBriefing%d" % (index + 1)
+		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		item.add_theme_stylebox_override("panel", _create_panel_style(Color(0.12, 0.16, 0.17, 0.6), Color("8c7554"), 1, 8))
+		grid.add_child(item)
+		var padding := MarginContainer.new()
+		for side: String in ["left", "right"]: padding.add_theme_constant_override("margin_" + side, 8)
+		for side: String in ["top", "bottom"]: padding.add_theme_constant_override("margin_" + side, 6)
+		item.add_child(padding)
 		var words := VBoxContainer.new()
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		words.add_theme_constant_override("separation", 6)
-		row.add_child(words)
-		var title := Label.new()
-		title.text = ability.title
-		title.add_theme_font_size_override("font_size", 27)
-		title.modulate = Color("f4d796")
-		words.add_child(title)
+		words.add_theme_constant_override("separation", 3)
+		padding.add_child(words)
+		var name_label := Label.new()
+		name_label.text = "%d · %s" % [index + 1, VanillaDefs.CARDS[index]]
+		name_label.add_theme_font_size_override("font_size", 18)
+		name_label.modulate = Color("f4d796")
+		words.add_child(name_label)
 		var detail := Label.new()
-		detail.name = "AbilityDescription"
-		detail.text = ability.detail
+		detail.text = briefings[index]
 		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		detail.add_theme_font_size_override("font_size", 23)
+		detail.add_theme_font_size_override("font_size", 16)
 		words.add_child(detail)
-		var metrics := HBoxContainer.new()
-		metrics.add_theme_constant_override("separation", 8)
-		words.add_child(metrics)
-		var key := Label.new()
-		key.text = Keys.label(ability.action)
-		key.add_theme_font_size_override("font_size", 22)
-		key.modulate = Color("9bd5ed")
-		metrics.add_child(key)
-		ability_key_labels[ability.action] = key
-		if int(ability.cost) >= 0:
-			var mana := TextureRect.new()
-			mana.texture = preload("res://ArtResource/UI/mana_cost.svg")
-			mana.custom_minimum_size = Vector2(24,24)
-			mana.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			mana.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			metrics.add_child(mana)
-			var amount := Label.new()
-			amount.text = str(ability.cost)
-			amount.add_theme_font_size_override("font_size", 22)
-			metrics.add_child(amount)
-		var meta := Label.new()
-		meta.text = " · " + String(ability.meta)
-		meta.add_theme_font_size_override("font_size", 21)
-		meta.modulate = Color("b8c5bd")
-		metrics.add_child(meta)
+	var aim_note := Label.new()
+	aim_note.text = "雷击按住U瞄准，松开U释放；WASD移动落点。强化于女神像选择。"
+	aim_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	aim_note.add_theme_font_size_override("font_size", 17)
+	aim_note.modulate = Color("b8c5bd")
+	card.content.add_child(aim_note)
+
+func _build_starting_ability_card(column: VBoxContainer, ability: Dictionary) -> void:
+	var card := _prepare_card("", String(ability.action) + "Card", 16)
+	column.add_child(card.panel)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	card.content.add_child(row)
+	var icon := TextureRect.new()
+	icon.texture = ABILITY_ICONS[ability.action]
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(56, 56)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(icon)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 4)
+	row.add_child(words)
+	var title := Label.new()
+	title.text = String(ability.title)
+	title.add_theme_font_size_override("font_size", 24)
+	title.modulate = Color("f4d796")
+	words.add_child(title)
+	var detail := Label.new()
+	detail.name = "AbilityDescription"
+	detail.text = String(ability.detail)
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.add_theme_font_size_override("font_size", 20)
+	words.add_child(detail)
+	var metrics := HBoxContainer.new()
+	metrics.add_theme_constant_override("separation", 7)
+	words.add_child(metrics)
+	var key := Label.new()
+	key.text = Keys.label(StringName(ability.action))
+	key.add_theme_font_size_override("font_size", 20)
+	key.modulate = Color("9bd5ed")
+	metrics.add_child(key)
+	ability_key_labels[StringName(ability.action)] = key
+	if int(ability.cost) >= 0:
+		var mana := TextureRect.new()
+		mana.texture = preload("res://ArtResource/UI/mana_cost.svg")
+		mana.custom_minimum_size = Vector2(22, 22)
+		mana.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mana.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		metrics.add_child(mana)
+		var amount := Label.new()
+		amount.text = str(ability.cost)
+		amount.add_theme_font_size_override("font_size", 20)
+		metrics.add_child(amount)
+	var meta := Label.new()
+	meta.text = " · " + String(ability.meta)
+	meta.add_theme_font_size_override("font_size", 19)
+	meta.modulate = Color("b8c5bd")
+	metrics.add_child(meta)
+
+func _build_skill_upgrade_note(column: VBoxContainer) -> void:
 	var upgrade_note := Label.new()
 	upgrade_note.text = "第 2 天后升级小技能，第 4 天后升级大招；前往女神像选择。"
 	upgrade_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

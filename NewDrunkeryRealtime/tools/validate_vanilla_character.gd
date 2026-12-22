@@ -367,6 +367,9 @@ func run() -> void:
 	start._show_prepare()
 	for i in range(4): await process_frame
 	check(start.prepare_start_button.get_global_rect().end.y <= root.get_visible_rect().end.y, "Character descriptions never push the start button outside the viewport")
+	var skill_briefings: Node = start.prepare_root.find_child("VanillaSmallSkillBriefings", true, false)
+	check(skill_briefings is GridContainer and skill_briefings.get_child_count() == 5, "Vanilla character page shows all five small-skill descriptions together")
+	check(start.prepare_root.find_child("CharacterContentScroll", true, false) == null, "Character information requires no scrolling page")
 	start.queue_free()
 	await process_frame
 	print("VANILLA CHARACTER: %d checks, %d failures" % [checks, failures.size()])
