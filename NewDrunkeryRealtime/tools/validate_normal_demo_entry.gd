@@ -29,14 +29,13 @@ func run() -> void:
 	check(version_label != null and version_label.text == "版本 " + String(ProjectSettings.get_setting("application/config/version", "dev")), "Title displays the project version")
 	title._show_prepare()
 	var profile: Dictionary = title.starting_profile
-	check(profile.max_health == 100 and profile.move_speed == 336 and profile.attack_damage == 100 and profile.dash_cooldown == 0.5 and profile.magic_max == 10, "Character select HUD uses current player attributes")
-	for field: String in ["max_health", "move_speed", "attack_damage", "magic_max"]:
-		check(title.stat_value_labels[field].text == str(int(profile[field])), "Character stat label displays " + field)
+	check(title.prepare_root.find_child("BaseStats", true, false) == null, "Character select omits shared base attributes")
 	check(title.prepare_root.find_child("LuckyDicePassive", true, false) != null, "Character select advertises the implemented lucky dice passive")
 	var abilities: Node = title.prepare_root.find_child("StartingAbilities", true, false)
 	check(abilities != null, "Character select has starting abilities")
 	if abilities != null:
-		for action: String in ["dash", "skill_small", "skill_big"]:
+		check(not abilities.has_node("dashCard"), "Character select omits the shared dash ability")
+		for action: String in ["skill_small", "skill_big"]:
 			check(abilities.has_node(action + "Card"), "Character select includes ability: " + action)
 	title._start_run()
 	for frame in range(5):

@@ -95,7 +95,6 @@ var detail_focus_kind: StringName = &"small_skill"
 var detail_focus_id: StringName = &"rush_order"
 var chinese_ui_font: Font
 var starting_profile: Dictionary = {}
-var stat_value_labels: Dictionary = {}
 var ability_key_labels: Dictionary = {}
 
 func _ready() -> void:
@@ -350,13 +349,8 @@ func _build_prepare_screen() -> void:
 	var main_row := HBoxContainer.new()
 	main_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main_row.add_theme_constant_override("separation", 28)
-	var content_scroll := ScrollContainer.new()
-	content_scroll.name = "CharacterContentScroll"
-	content_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	page.add_child(content_scroll)
 	main_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content_scroll.add_child(main_row)
+	page.add_child(main_row)
 	var character_card := _prepare_card("", "CharacterPortrait", 20)
 	character_card.panel.custom_minimum_size.x = 308
 	main_row.add_child(character_card.panel)
@@ -410,38 +404,10 @@ func _build_prepare_screen() -> void:
 	info_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	info_row.add_theme_constant_override("separation", 22)
 	detail_column.add_child(info_row)
-	var stats := _prepare_card("基础属性", "BaseStats", 18)
-	stats.content.add_theme_constant_override("separation", 7)
-	stats.panel.custom_minimum_size.x = 328
-	stats.panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var stats_and_passive := VBoxContainer.new()
-	stats_and_passive.add_theme_constant_override("separation", 14)
-	info_row.add_child(stats_and_passive)
-	stats_and_passive.add_child(stats.panel)
 	passive_column = VBoxContainer.new()
-	for entry: Array in [["生命上限", "max_health"], ["移动速度", "move_speed"], ["攻击伤害", "attack_damage"], ["魔力上限", "magic_max"]]:
-		var row := HBoxContainer.new()
-		row.custom_minimum_size.y = 36
-		stats.content.add_child(row)
-		var label := Label.new()
-		label.text = entry[0]
-		label.add_theme_font_size_override("font_size", 24)
-		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(label)
-		var value := Label.new()
-		var raw_value: Variant = starting_profile[entry[1]]
-		value.text = str(int(raw_value)) if raw_value is float and is_equal_approx(float(raw_value), roundf(float(raw_value))) else str(raw_value)
-		value.add_theme_font_size_override("font_size", 32)
-		value.modulate = Color("f4d796")
-		row.add_child(value)
-		stat_value_labels[entry[1]] = value
-	var stat_note := Label.new()
-	stat_note.text = "每日开局魔力为上限的一半。"
-	stat_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	stat_note.add_theme_font_size_override("font_size", 20)
-	stat_note.modulate = Color("b8c5bd")
-	stats.content.add_child(stat_note)
-	stats_and_passive.add_child(passive_column)
+	passive_column.name = "CharacterPassive"
+	passive_column.custom_minimum_size.x = 470
+	info_row.add_child(passive_column)
 	_build_passive_card(passive_column)
 	var abilities := VBoxContainer.new()
 	abilities.name = "StartingAbilities"
@@ -481,9 +447,9 @@ func _build_passive_card(parent: VBoxContainer) -> void:
 		var card := _prepare_card("被动 / 神权回收", "DivineReclamation", 16)
 		parent.add_child(card.panel)
 		var text := Label.new()
-		text.custom_minimum_size.x = 300
+		text.custom_minimum_size.x = 430
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		text.add_theme_font_size_override("font_size", 19)
+		text.add_theme_font_size_override("font_size", 22)
 		text.text = "采集、击杀与上菜恢复神力。\n队友上菜按50%计入。\n"
 		for i in range(VanillaDefs.THRESHOLDS.size()):
 			text.text += "\n%d：%s" % [VanillaDefs.THRESHOLDS[i], VanillaDefs.STAGES[i]]
@@ -520,6 +486,8 @@ func _build_passive_card(parent: VBoxContainer) -> void:
 		var text := Label.new()
 		text.name = "DiceEffect%d" % face
 		text.text = DiceDefs.DESCRIPTIONS[face - 1]
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		text.add_theme_font_size_override("font_size", 20)
 		if face == 6: text.modulate = Color("f4d796")
 		row.add_child(text)
@@ -546,13 +514,12 @@ func _build_starting_abilities(column: VBoxContainer) -> void:
 	var small := SmallSkillDefs.get_definition(SmallSkillDefs.BASE)
 	var big := BigSkillDefs.get_definition(BigSkillDefs.BASE)
 	var abilities: Array[Dictionary] = [
-		{"action": &"dash", "title": "冲刺", "detail": "短距离快速移动。", "cost": int(starting_profile.dash_magic_cost), "meta": "冷却 %s 秒" % str(starting_profile.dash_cooldown)},
 		{"action": &"skill_small", "title": "小技能 · %s" % small.name, "detail": "移速 +%d%%，持续 %s 秒。" % [roundi((float(starting_profile.small_skill_speed_multiplier)-1)*100), str(starting_profile.small_skill_speed_duration)], "cost":int(starting_profile.small_skill_magic_cost), "meta":"冷却 %s 秒" % str(starting_profile.small_skill_cooldown)},
 		{"action": &"skill_big", "title": "大招 · %s" % big.name, "detail": "读条型工作速度 +%d%%，持续 %s 秒。" % [roundi((float(big.work_multiplier)-1)*100), str(starting_profile.big_skill_buff_duration)], "cost":-1, "meta":"满能量释放"}
 	]
 	if selected_character_id == &"vanilla":
-		abilities[1] = {"action": &"skill_small", "title": "小技能 · 神力乍现", "detail": "雷击、御定菜单、重新点菜、神赐食材、瞬间工作。每轮五种各一次，成功释放后轮换；界面显示当前效果。雷击按住瞄准、松开释放。", "cost": 2, "meta": "冷却6秒"}
-		abilities[2] = {"action": &"skill_big", "title": "大招 · 宴会时间", "detail": "16秒内全队上菜金币与经验 +25%，每次上菜额外收回神力。持续期间无法积攒下一次能量。", "cost": -1, "meta": "满400能量释放"}
+		abilities[0] = {"action": &"skill_small", "title": "小技能 · 神力乍现", "detail": "雷击、御定菜单、重新点菜、神赐食材、瞬间工作。每轮五种各一次，成功释放后轮换；界面显示当前效果。雷击按住瞄准、松开释放。", "cost": 2, "meta": "冷却6秒"}
+		abilities[1] = {"action": &"skill_big", "title": "大招 · 宴会时间", "detail": "16秒内全队上菜金币与经验 +25%，每次上菜额外收回神力。持续期间无法积攒下一次能量。", "cost": -1, "meta": "满400能量释放"}
 	for ability: Dictionary in abilities:
 		var card := _prepare_card("", String(ability.action)+"Card", 18)
 		column.add_child(card.panel)
