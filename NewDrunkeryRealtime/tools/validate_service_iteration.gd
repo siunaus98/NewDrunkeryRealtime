@@ -105,6 +105,9 @@ func run() -> void:
 	flow.run_context.initialize(group)
 	flow._enter_prepare_phase()
 	flow._process(60)
+	# Pin the random stream for this arrival-count fixture. A valid unseeded
+	# sequence can exceed the narrow 6–9 expectation without a gameplay bug.
+	flow.customer_arrivals.rng.seed = 1042
 	var previous_visit: int = flow.customer_visit
 	for tick in range(721):
 		manager.clear_orders()
