@@ -29,8 +29,26 @@ func stop(node: Node) -> void:
 
 func run() -> void:
 	for tier in range(1, 4):
+		check(is_equal_approx(Modifiers.effect(&"xp", tier, true).multiplier, 1.0 + [0.10, 0.20, 0.30][tier - 1]), "Permanent global XP reward tier updated")
+	var xp_offers := 0
+	for seed_value in range(100):
+		var xp_rng := RandomNumberGenerator.new()
+		xp_rng.seed = seed_value
+		for offer: Dictionary in Modifiers.difficulty_offers(2, xp_rng):
+			if offer.get("reward", &"") == &"xp":
+				xp_offers += 1
+				check(is_equal_approx(offer.reward_multiplier, 1.0 + [0.15, 0.30, 0.45][int(offer.tier) - 1]), "Daily difficulty XP reward tier updated")
+	check(xp_offers > 0, "Sampled daily difficulty XP reward")
+	var xp_progression := preload("res://Scripts/Core/RunProgressionState.gd").new()
+	var xp_curve: Array[int] = []
+	for current_level in range(1, 11): xp_curve.append(xp_progression._get_xp_requirement_for_level(current_level))
+	check(xp_curve == [20, 30, 40, 50, 65, 80, 95, 110, 130, 150], "XP gates follow the approved early, middle and late curve")
+	var previous_level_threshold: int = xp_progression._get_xp_requirement_for_level(2)
+	xp_progression.xp = previous_level_threshold - 1
+	xp_progression.add_xp(1)
+	check(xp_progression.level == 2 and xp_progression.xp_for_next_level == 30, "Level-up adopts the next XP gate and awards the existing progression normally")
+	for tier in range(1, 4):
 		check(is_equal_approx(Modifiers.effect(&"gold", tier, true).multiplier, 1.0 + [0.05, 0.10, 0.15][tier - 1]), "Permanent gold tiers reduced")
-		check(is_equal_approx(Modifiers.effect(&"xp", tier, true).multiplier, 1.0 + [0.15, 0.30, 0.45][tier - 1]), "XP contract tiers retained")
 	var gold_offers := 0
 	var event_gold_offers := 0
 	for seed_value in range(100):
@@ -40,8 +58,6 @@ func run() -> void:
 			if offer.get("reward", &"") == &"gold":
 				gold_offers += 1
 				check(is_equal_approx(offer.reward_multiplier, 1.0 + [0.10, 0.20, 0.30][int(offer.tier) - 1]), "Daily gold tiers reduced")
-			elif offer.get("reward", &"") == &"xp":
-				check(is_equal_approx(offer.reward_multiplier, 1.0 + [0.25, 0.50, 0.75][int(offer.tier) - 1]), "Daily XP reward retained")
 		for offer: Dictionary in Events.chaos_choices(seed_value):
 			if offer.buff.key == &"gold":
 				event_gold_offers += 1

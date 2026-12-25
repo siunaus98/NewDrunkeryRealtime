@@ -124,6 +124,7 @@ func process_hold_interaction(other_player: Node, delta: float) -> bool:
 		return false
 
 	var speed: float = float(other_player.get_work_progress_multiplier()) if other_player != null and other_player.has_method("get_work_progress_multiplier") else 1.0
+	if other_player.has_method("get_run_modifier_multiplier"): speed *= other_player.get_run_modifier_multiplier(&"forage")
 	if other_player.has_method("consume_instant_work") and (search_progress <= 0.001 or other_player.has_divine_instant_work()) and other_player.consume_instant_work(&"forage", &"", {}, search_duration - search_progress): search_progress = search_duration
 	search_progress = minf(search_progress + maxf(delta, 0.0) * maxf(speed, 0.0), maxf(search_duration, 0.01))
 	if search_progress >= search_duration:

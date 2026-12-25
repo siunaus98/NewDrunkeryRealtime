@@ -25,13 +25,13 @@ func _ready() -> void:
 		margin.add_theme_constant_override("margin_" + edge, 12)
 	add_child(margin)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 10)
+	column.add_theme_constant_override("separation", 4)
 	margin.add_child(column)
 	var title := Label.new()
 	title_label = title
 	title.text = "今日热门 · 提前备菜"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_font_size_override("font_size", 23)
 	title.add_theme_color_override("font_color", Color("f4d796"))
 	column.add_child(title)
 	row = HBoxContainer.new()

@@ -32,8 +32,9 @@ func stop_ticks(node: Node) -> void:
 func available() -> bool:
 	return seat_open
 
-func seat(guest: Dictionary) -> void:
+func seat(guest: Dictionary) -> int:
 	seats.append(int(guest.visit))
+	return 1
 
 func run() -> void:
 	var traffic := Traffic.new()
@@ -148,7 +149,7 @@ func run() -> void:
 	flow._tick_customer_arrivals(75)
 	flow._tick_customer_arrivals(1)
 	check(flow.run_context.reputation == reputation - Traffic.LOST_REPUTATION and flow.customer_traffic.waiting_guests.is_empty(), "Real timeout charges once")
-	check(flow.customer_queue_hud.loss_label.text == "−8", "Loss notice uses a small numeric badge")
+	check(flow.customer_queue_hud.loss_label.text == "−30", "Loss notice uses a small numeric badge")
 	flow.customer_queue_hud._process(3)
 	flow._update_customer_queue_hud()
 	check(not flow.customer_queue_hud.visible, "Loss badge clears")
@@ -163,12 +164,14 @@ func run() -> void:
 	flow.progression_state.events.apply_multiplier(&"reputation", 1.5)
 	reputation = flow.run_context.reputation
 	flow._on_customer_queue_lost(1004)
-	check(flow.run_context.reputation == reputation - 12 and bool(flow.progression_state.events.wager.failed), "Modifiers and wager include queued guest failures")
+	check(flow.run_context.reputation == reputation - 45 and bool(flow.progression_state.events.wager.failed), "Modifiers and wager include queued guest failures")
 	flow.progression_state.events.event_multipliers.erase(&"reputation")
 	flow.progression_state.events.wager.clear()
 	flow.customer_arrivals.remaining = 0
 	flow._tick_customer_arrivals(0)
 	reputation = flow.run_context.reputation
+	for slot: int in range(1, flow._get_unlocked_serving_counter_count() + 1):
+		manager.take_order_at_slot(slot)
 	flow.day_time_remaining = 0.1
 	flow._process(0.2)
 	check(flow.run_context.state == Context.LevelState.WAVE_ACTIVE and flow.run_context.service_closing and flow.customer_traffic.waiting_guests.is_empty() and flow.run_context.reputation == reputation, "Closing releases unseated guests without penalty and keeps seated guests")
@@ -198,7 +201,7 @@ func run() -> void:
 	flow.day_time_remaining = 0.1
 	flow._process(0.2)
 	check(flow.run_context.special_guest_arrived and flow.run_context.state == Context.LevelState.WAVE_ACTIVE, "Boss day retains special-customer finale")
-	check(flow.customer_traffic.waiting_guests.is_empty() and not flow.customer_queue_hud.visible, "Boss closing clears regular queue without penalty")
+	check(not flow.customer_traffic.waiting_guests.is_empty(), "Legacy individual BOSS service preserves the regular waiting queue")
 	check(main.get_node("BattleManager").wave_active, "Boss finale keeps enemy spawning active")
 	var actor: Node = main.get_node("Player")
 	actor.clear_held_item()
@@ -221,8 +224,10 @@ func run() -> void:
 	drop._collect_into_storage()
 	check(stock.get_fresh_stock(Items.MEAT_WHITE_ID) == meat_before + 1, "Boss finale drops still replenish stock")
 	var before_visits: int = flow.customer_visit
-	flow._tick_customer_arrivals(90)
-	check(flow.customer_visit == before_visits and not flow.can_summon_flyer_customer(), "Boss finale has no regular arrival or flyer loophole")
+	flow._tick_customer_arrivals(0)
+	check(flow.customer_visit == before_visits and flow.can_summon_flyer_customer(), "Legacy individual BOSS service keeps arrivals available until closing")
+	for slot: int in range(2, flow._get_unlocked_serving_counter_count() + 1):
+		manager.take_order_at_slot(slot)
 	manager.take_order_at_slot(1)
 	for course: int in range(3):
 		manager.complete_current_order(1)
@@ -252,8 +257,10 @@ func run() -> void:
 		var last: Dictionary = boss_rewards.back()
 		var base_gold: int = int(boss_group.boss_special_orders.back().gold_reward)
 		var base_xp: int = int(boss_group.boss_special_orders.back().xp_reward)
-		check(last.gold_reward == base_gold + roundi(base_gold * ratio) and last.xp_reward == base_xp + roundi(base_xp * ratio), "Boss final course rewards scale with remaining patience: %s" % ratio)
-		check(last.patience_bonus_gold_reward == roundi(base_gold * ratio) and last.patience_bonus_xp_reward == roundi(base_xp * ratio), "Completion bonus fields reflect final patience")
+		var bonus_ratio: float = minf(ratio / Groups.BOSS_PATIENCE_BONUS_CAP_RATIO, 1.0) * Groups.BOSS_PATIENCE_BONUS_MAX
+		base_xp = int(boss_group.boss_special_orders.back().get("boss_fixed_xp_reward", base_xp))
+		check(last.gold_reward == base_gold + roundi(base_gold * bonus_ratio) and last.xp_reward == base_xp + roundi(base_xp * bonus_ratio), "Boss final course rewards scale with remaining patience: %s" % ratio)
+		check(last.patience_bonus_gold == roundi(base_gold * bonus_ratio) and last.patience_bonus_xp == roundi(base_xp * bonus_ratio), "Completion bonus fields reflect final patience")
 	reward_manager.queue_free()
 	paused = false
 	flow.run_context.state = Context.LevelState.WAVE_ACTIVE

@@ -12,6 +12,7 @@ var player: CharacterBody2D
 var small: RefCounted
 var big: RefCounted
 var divinity: RefCounted
+var nfertiti: RefCounted
 var ultimate_energy: float = 0.0
 var work_efficiency_multiplier: float = 1.0
 var total_work_multiplier: float = 1.0
@@ -29,8 +30,10 @@ func setup(new_player: CharacterBody2D, config: Dictionary = {}) -> void:
 func tick(delta: float) -> void:
 	if divinity != null and not player.get_tree().paused:
 		divinity.tick(delta)
+	if nfertiti != null and not player.get_tree().paused:
+		nfertiti.tick(delta)
 	if player.get_tree().paused or not player.is_skill_gameplay_active():
-		if divinity != null and not player.get_tree().paused:
+		if (divinity != null or nfertiti != null) and not player.get_tree().paused:
 			small.tick(delta, 1.0)
 			big.tick(delta)
 		return
@@ -62,6 +65,7 @@ func try_activate_small() -> bool:
 	var activated: bool = small.try_activate(1.0)
 	if activated:
 		notify_small_activated()
+		if nfertiti != null: nfertiti.on_small_cast()
 	return activated
 
 func notify_small_activated() -> void:
@@ -69,16 +73,24 @@ func notify_small_activated() -> void:
 	if player.is_night_skill_practice(): night_practice_used = true
 
 func select_character(id: StringName) -> void:
-	if id != &"vanilla" or divinity != null: return
-	divinity = preload("res://Scripts/Player/VanillaDivinity.gd").new()
-	divinity.setup(player)
-	small = preload("res://Scripts/Player/VanillaSmallSkillController.gd").new()
-	small.setup(player)
-	big = preload("res://Scripts/Player/VanillaBigSkillController.gd").new()
-	big.setup(player)
+	if id == &"vanilla" and divinity == null:
+		divinity = preload("res://Scripts/Player/VanillaDivinity.gd").new()
+		divinity.setup(player)
+		small = preload("res://Scripts/Player/VanillaSmallSkillController.gd").new()
+		small.setup(player)
+		big = preload("res://Scripts/Player/VanillaBigSkillController.gd").new()
+		big.setup(player)
+	elif id == &"nefertiti" and nfertiti == null:
+		nfertiti = preload("res://Scripts/Player/NefertitiPassiveController.gd").new()
+		nfertiti.setup(player)
+		small = preload("res://Scripts/Player/NefertitiSmallSkillController.gd").new()
+		small.setup(player)
+		big = preload("res://Scripts/Player/NefertitiBigSkillController.gd").new()
+		big.setup(player)
 
 func set_small_variant(id: StringName) -> void:
 	small.set_variant(id)
+	if nfertiti != null: nfertiti.on_small_variant_changed()
 
 func set_big_variant(id: StringName) -> void:
 	big.set_variant(id)
@@ -88,22 +100,26 @@ func get_big_variant_id() -> StringName:
 
 func try_activate_big() -> bool:
 	var practice: bool = player.is_night_skill_practice()
-	if not player.is_skill_gameplay_active() or (not practice and ultimate_energy < Energy.CAPACITY):
+	var recast: bool = nfertiti != null and big.recast_ready()
+	if not player.is_skill_gameplay_active() or (not practice and not recast and ultimate_energy < Energy.CAPACITY):
 		return false
 	if not big.try_activate():
 		return false
+	if recast: return true
 	player.blessing_controller.on_skill_cast(true, practice)
 	if practice:
 		night_practice_used = true
 		night_ultimate_energy = 0.0
 		night_energy_supply_remaining = 0.25
 	else: ultimate_energy = 0.0
+	if nfertiti != null: nfertiti.on_big_cast()
 	return true
 
 func finish_night_practice() -> void:
 	if not night_practice_used: return
 	small.reset_temporary_state()
 	big.reset_temporary_state()
+	if nfertiti != null: nfertiti.reset_day_state()
 	for field: Node in player.get_tree().get_nodes_in_group("small_skill_fields"):
 		if field.owner_player == player:
 			field.remaining = 0.0
@@ -149,6 +165,7 @@ func apply_forged_attribute(option: Dictionary) -> void:
 			total_work_multiplier += float(option.get("total_work", 0.0))
 
 func reset_temporary_state() -> void:
+	if nfertiti != null: nfertiti.reset_day_state()
 	# Energy belongs to the run and survives day/night station resets.
 	finish_night_practice()
 	small.reset_temporary_state()
@@ -156,10 +173,12 @@ func reset_temporary_state() -> void:
 	night_practice_used = false
 
 func get_small_skill_progress() -> float:
+	if nfertiti != null and small.second_ready(): return 1.0
 	if player.is_night_skill_practice(): return 1.0
 	return clampf(1.0 - small.cooldown_remaining / maxf(small.cooldown_duration, 0.01), 0.0, 1.0)
 
 func get_small_skill_remaining() -> float:
+	if nfertiti != null and small.second_ready(): return 0.0
 	return 0.0 if player.is_night_skill_practice() else small.cooldown_remaining
 
 func get_small_move_buff_progress() -> float:

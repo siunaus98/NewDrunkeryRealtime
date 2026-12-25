@@ -35,6 +35,7 @@ var order_scroll_end: int = -1
 var order_max_scroll_start: int = 0
 var order_left_arrow: Label
 var order_right_arrow: Label
+var order_effect_skill: RefCounted
 
 func _ready() -> void:
 	layer = 30
@@ -52,6 +53,70 @@ func _ready() -> void:
 		if order_manager.has_signal("customer_progress_changed") and not order_manager.customer_progress_changed.is_connected(_on_customer_progress_changed):
 			order_manager.customer_progress_changed.connect(_on_customer_progress_changed)
 		_sync_orders(order_manager.get_active_orders())
+	call_deferred("_bind_order_effects")
+
+func _bind_order_effects() -> void:
+	var refs := LevelRefs.find_from(self)
+	var player: Node = refs.get_player() if refs != null else null
+	var skills: RefCounted = player.get("skill_controller") if is_instance_valid(player) else null
+	if skills == null or skills.divinity == null: return
+	order_effect_skill = skills.small
+	order_effect_skill.order_effects_changed.connect(_refresh_order_effect_tags)
+	_refresh_order_effect_tags()
+
+func _order_effect_tags(orders: Array) -> Array[String]:
+	var tags: Array[String] = []
+	if order_effect_skill == null: return tags
+	for order: Dictionary in orders:
+		if bool(order.get("awaiting_acceptance", false)) or bool(order.get("rewards_disabled", false)): continue
+		if order_effect_skill.category != &"" and ItemDefinitions.get_item_category(StringName(order.get("dish_item_id", &""))) == order_effect_skill.category:
+			if not tags.has("御定加成"): tags.append("御定加成")
+		var target: Dictionary = order_effect_skill.reroll_target
+		var seconds: int = order_effect_skill.reroll_reward_seconds()
+		if seconds > 0 and String(order.get("customer_id", "")) == String(target.get("customer", "")) and int(order.get("day_customer_index", -2)) == int(target.get("visit", -1)):
+			var text := "换菜奖励 · %d秒" % seconds
+			if not tags.has(text): tags.append(text)
+	return tags
+
+func _set_card_effect_tags(card: Panel) -> bool:
+	var tags := _order_effect_tags(card.get_meta("orders"))
+	var previous: Array = card.get_meta("effect_tags", [])
+	if previous == tags: return false
+	card.set_meta("effect_tags", tags)
+	var column: VBoxContainer = card.get_node("OrderEffectTags")
+	for child: Node in column.get_children():
+		column.remove_child(child)
+		child.queue_free()
+	for text: String in tags:
+		var tag := Label.new()
+		tag.text = text
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.custom_minimum_size.y = 24
+		tag.add_theme_font_size_override("font_size", 15)
+		tag.add_theme_color_override("font_color", Color("f5d88a"))
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("30273b")
+		style.set_corner_radius_all(4)
+		tag.add_theme_stylebox_override("normal", style)
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.add_child(tag)
+	column.visible = not tags.is_empty()
+	# A ticking label does not change card height or interrupt scrolling.
+	return previous.size() != tags.size()
+
+func _refresh_order_effect_tags() -> void:
+	var changed := false
+	for card: Panel in order_cards.values():
+		if _set_card_effect_tags(card): changed = true
+	if changed: _relayout_cards(true)
+
+func _layout_effect_tags(card: Panel, width: float, base_height: float) -> float:
+	var column: VBoxContainer = card.get_node("OrderEffectTags")
+	if not column.visible: return base_height
+	var height := column.get_combined_minimum_size().y
+	column.position = Vector2(10, base_height - 18)
+	column.size = Vector2(width - 20, height)
+	return base_height + height + 4
 
 func _setup_scroll_controls() -> void:
 	# The arrows sit in the two reserved corners of the single order strip.
@@ -114,6 +179,8 @@ func register_exclusion_provider(provider: Node) -> void:
 	_queue_layout_check()
 
 func _exit_tree() -> void:
+	if order_effect_skill != null and order_effect_skill.order_effects_changed.is_connected(_refresh_order_effect_tags):
+		order_effect_skill.order_effects_changed.disconnect(_refresh_order_effect_tags)
 	if get_viewport().size_changed.is_connected(_queue_layout_check):
 		get_viewport().size_changed.disconnect(_queue_layout_check)
 	for provider_id: int in exclusion_providers.keys():
@@ -391,6 +458,13 @@ func _create_customer_card(orders: Array) -> Panel:
 	var remaining: float = float(first.get("order_take_time_remaining" if waiting else "time_remaining", 1.0))
 	var duration: float = float(first.get("order_take_patience_duration" if waiting else "patience_duration", 1.0))
 	card.set_meta("patience_ratio", clampf(remaining / maxf(duration, 0.001), 0.0, 1.0))
+	var effect_tags := VBoxContainer.new()
+	effect_tags.name = "OrderEffectTags"
+	effect_tags.add_theme_constant_override("separation", 3)
+	effect_tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	effect_tags.hide()
+	card.add_child(effect_tags)
+	_set_card_effect_tags(card)
 	return card
 
 func _rebuild_recipe_icons(row: Control, recipe_items: Array) -> void:
@@ -604,7 +678,7 @@ func _layout_card_contents(card: Panel, width: float) -> float:
 	var dishes: Control = card.get_node("Dishes")
 	dishes.visible = is_expanded
 	compact.visible = not is_expanded
-	if not is_expanded: return 116.0
+	if not is_expanded: return _layout_effect_tags(card, width, 116.0)
 	var cursor := 56.0
 	for row: Control in dishes.get_children():
 		row.position = Vector2(10, cursor)
@@ -635,7 +709,7 @@ func _layout_card_contents(card: Panel, width: float) -> float:
 		recipes.size.y = recipe_height
 		row.size.y = 56 + recipe_height
 		cursor += row.size.y + 8
-	return maxf(cursor + 16, 100.0)
+	return _layout_effect_tags(card, width, maxf(cursor + 16, 100.0))
 
 func _relayout_cards(immediate: bool = true) -> void:
 	_stop_relayout_tween()

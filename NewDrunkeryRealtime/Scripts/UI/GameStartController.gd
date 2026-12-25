@@ -11,6 +11,7 @@ const BigSkillDefs = preload("res://Scripts/Player/BigSkillDefs.gd")
 const Keys = preload("res://Scripts/Input/GameKeys.gd")
 const DiceDefs = preload("res://Scripts/Player/LuckyDiceDefs.gd")
 const VanillaDefs = preload("res://Scripts/Player/VanillaSkillDefs.gd")
+const NefertitiDefs = preload("res://Scripts/Player/NefertitiSkillDefs.gd")
 const ABILITY_ICONS := {
 	&"dash": preload("res://ArtResource/UI/dash.svg"),
 	&"skill_small": preload("res://ArtResource/UI/small_skill.svg"),
@@ -25,6 +26,11 @@ const CHINESE_FONT_NAMES := [
 ]
 
 const CHARACTER_OPTIONS := {
+	&"nefertiti": {
+		"name": "纳芙蒂蒂", "role": "流浪神侍 / 狩猎与护卫",
+		"intro": "以生命发动狩猎，在生命与魔力间维持平衡；关键时刻挥斩护住同伴。当前使用临时立绘。",
+		"story": ["离开太阳神庙的猫娘神侍，平时散漫慵懒，关键时刻总会护住同伴。"]
+	},
 	&"vanilla": {
 		"name": "梵倪拉", "role": "失格女神 / 经营成长与宴会增益",
 		"intro": "通过采集、击杀与上菜收回神权。五种神力轮流显现，为宴席创造机会。当前使用临时立绘。",
@@ -79,6 +85,7 @@ var character_role_label: Label
 var character_intro_label: Label
 var character_avatar_button: Button
 var vanilla_avatar_button: Button
+var nefertiti_avatar_button: Button
 var passive_column: VBoxContainer
 var abilities_column: VBoxContainer
 var title_menu_buttons: Array[Button] = []
@@ -378,9 +385,13 @@ func _build_prepare_screen() -> void:
 	vanilla_avatar_button.mouse_entered.connect(_set_prepare_focus.bind(PrepareFocusSection.CHARACTER, 1))
 	character_column.add_child(vanilla_avatar_button)
 
-	var coming_soon_b := _create_locked_character_slot("纳芙蒂蒂")
-	coming_soon_b.custom_minimum_size = Vector2(0.0, 70.0)
-	character_column.add_child(coming_soon_b)
+	nefertiti_avatar_button = _create_avatar_button()
+	nefertiti_avatar_button.custom_minimum_size = Vector2(250, 190)
+	nefertiti_avatar_button.icon = preload("res://ArtResource/Player/NefertitiPlaceholder.svg")
+	nefertiti_avatar_button.text = "纳芙蒂蒂\n临时立绘"
+	nefertiti_avatar_button.pressed.connect(_select_character.bind(&"nefertiti", true))
+	nefertiti_avatar_button.mouse_entered.connect(_set_prepare_focus.bind(PrepareFocusSection.CHARACTER, 2))
+	character_column.add_child(nefertiti_avatar_button)
 	var detail_column := VBoxContainer.new()
 	detail_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -443,6 +454,16 @@ func _build_prepare_screen() -> void:
 	_refresh_selection_state()
 
 func _build_passive_card(parent: VBoxContainer) -> void:
+	if selected_character_id == &"nefertiti":
+		var card := _prepare_card("被动 / 平衡", "NefertitiBalance", 16)
+		parent.add_child(card.panel)
+		var text := Label.new()
+		text.custom_minimum_size.x = 430
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.add_theme_font_size_override("font_size", 22)
+		text.text = "生命＞50%\n每损失10%最大生命，额外恢复0.05魔力/秒。\n\n生命≤50%\n每损失10%最大魔力，额外恢复0.3%最大生命/秒。\n\n按比例连续计算，切换时保留小数进度。\n\n狩猎消耗最大生命，生命不足时无法释放，不会使自己倒地。"
+		card.content.add_child(text)
+		return
 	if selected_character_id == &"vanilla":
 		var card := _prepare_card("被动 / 神权回收", "DivineReclamation", 16)
 		parent.add_child(card.panel)
@@ -513,6 +534,11 @@ func _prepare_card(title_text: String, node_name: String, padding: int) -> Dicti
 func _build_starting_abilities(column: VBoxContainer) -> void:
 	var small := SmallSkillDefs.get_definition(SmallSkillDefs.BASE)
 	var big := BigSkillDefs.get_definition(BigSkillDefs.BASE)
+	if selected_character_id == &"nefertiti":
+		_build_starting_ability_card(column, {"action": &"skill_small", "title": "小技能 · 狩猎", "detail": "消耗8%最大生命，冲刺3格，对沿途敌人造成300%攻击伤害。冲刺时短暂免疫伤害与控制，墙壁和设施会阻挡。", "cost": -1, "meta": "冷却6秒 · 生命不足时不可释放"})
+		_build_starting_ability_card(column, {"action": &"skill_big", "title": "大招 · 斩", "detail": "0.45秒后对自身周围2.5格的敌人造成1000%攻击伤害。准备期间可以走位，不能同时冲刺或攻击。", "cost": -1, "meta": "满400能量释放"})
+		_build_skill_upgrade_note(column)
+		return
 	if selected_character_id == &"vanilla":
 		_build_vanilla_small_skill_briefings(column)
 		big = VanillaDefs.big_definition()
@@ -878,8 +904,8 @@ func _start_run() -> void:
 		"character_id": selected_character_id,
 		# Skill variants are earned at the goddess statue after day 2/day 4.
 		# Runs begin with the base skills; variants unlock during progression.
-		"small_skill_variant": VanillaDefs.SMALL if selected_character_id == &"vanilla" else &"rush_order",
-		"big_skill_variant": VanillaDefs.BIG if selected_character_id == &"vanilla" else &"steady_pot",
+		"small_skill_variant": NefertitiDefs.SMALL if selected_character_id == &"nefertiti" else (VanillaDefs.SMALL if selected_character_id == &"vanilla" else &"rush_order"),
+		"big_skill_variant": NefertitiDefs.BIG if selected_character_id == &"nefertiti" else (VanillaDefs.BIG if selected_character_id == &"vanilla" else &"steady_pot"),
 		"start_ultimate_full": false,
 	})
 	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
@@ -967,7 +993,7 @@ func _move_prepare_focus_vertical(direction: int) -> void:
 func _activate_prepare_focus() -> void:
 	match prepare_focus_section:
 		PrepareFocusSection.CHARACTER:
-			_select_character(&"chi_baobao" if prepare_focus_index == 0 else &"vanilla", true)
+			_select_character([&"chi_baobao", &"vanilla", &"nefertiti"][prepare_focus_index], true)
 			_set_prepare_focus(PrepareFocusSection.ACTION, 1)
 		PrepareFocusSection.ACTION:
 			if prepare_focus_index == 0:
@@ -982,6 +1008,7 @@ func _refresh_prepare_focus_highlight() -> void:
 		is_character_confirmed and selected_character_id == &"chi_baobao"
 	)
 	_apply_avatar_button_style(vanilla_avatar_button, prepare_focus_section == PrepareFocusSection.CHARACTER and prepare_focus_index == 1, is_character_confirmed and selected_character_id == &"vanilla")
+	_apply_avatar_button_style(nefertiti_avatar_button, prepare_focus_section == PrepareFocusSection.CHARACTER and prepare_focus_index == 2, is_character_confirmed and selected_character_id == &"nefertiti")
 	for i in range(prepare_action_buttons.size()):
 		var button := prepare_action_buttons[i]
 		if button != null:
@@ -991,7 +1018,7 @@ func _refresh_prepare_focus_highlight() -> void:
 func _get_prepare_focus_item_count(section: PrepareFocusSection) -> int:
 	match section:
 		PrepareFocusSection.CHARACTER:
-			return 2
+			return 3
 		PrepareFocusSection.ACTION:
 			return prepare_action_buttons.size()
 	return 1

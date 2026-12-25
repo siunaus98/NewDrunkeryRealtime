@@ -36,6 +36,7 @@ const HIGH_DRINK_IDS: Array[StringName] = [
 ]
 
 var gold: int = 0
+var reputation_state := preload("res://Scripts/Progression/RunReputationState.gd").new()
 var xp: int = 0
 var level: int = 1
 var xp_for_next_level: int = 20
@@ -85,6 +86,7 @@ var _popular_preview_key := ""
 var _popular_preview: Array[StringName] = []
 
 func reset(starting_gold: int, starting_day_index: int = 0, map_mechanism_seed: int = -1) -> void:
+	reputation_state.reset()
 	gold = max(starting_gold, 0)
 	xp = 0
 	level = 1
@@ -138,6 +140,8 @@ func reset(starting_gold: int, starting_day_index: int = 0, map_mechanism_seed: 
 func apply_snapshot(snapshot: Dictionary) -> void:
 	if snapshot.is_empty():
 		return
+	# Older snapshots have no reputation balance; start them at the new maximum.
+	reputation_state.restore(Dictionary(snapshot.get("reputation", {})))
 	character_states = Dictionary(snapshot.get("character_states", character_states)).duplicate(true)
 	divine_ingredient_tokens = Dictionary(snapshot.get("divine_ingredient_tokens", divine_ingredient_tokens)).duplicate(true)
 	if snapshot.has("run_modifiers"):
@@ -223,6 +227,7 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 
 func get_snapshot() -> Dictionary:
 	return {
+		"reputation": reputation_state.snapshot(),
 		"character_states": character_states.duplicate(true),
 		"divine_ingredient_tokens": divine_ingredient_tokens.duplicate(true),
 		"run_modifiers": modifiers.snapshot(),
@@ -882,4 +887,8 @@ func _resolve_level_ups() -> void:
 		xp_for_next_level = _get_xp_requirement_for_level(level)
 
 func _get_xp_requirement_for_level(target_level: int) -> int:
-	return 20 + max(target_level - 1, 0) * 10
+	if target_level <= 4:
+		return 20 + maxi(target_level - 1, 0) * 10
+	if target_level <= 8:
+		return 50 + (target_level - 4) * 15
+	return 110 + (target_level - 8) * 20

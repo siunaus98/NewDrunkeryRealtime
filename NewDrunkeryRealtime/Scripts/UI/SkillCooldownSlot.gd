@@ -28,15 +28,26 @@ var magic_cost: int = 0
 var energy_mode: bool = false
 var action_id: StringName = &""
 var show_cost: bool = true
+var compact_mode: bool = false
 const ARTWORK_SIZE := Vector2(58, 58)
 
 func get_icon_center() -> Vector2:
+	if compact_mode: return Vector2(28, 29)
 	return Vector2(size.x * 0.5, 38)
 
 func _layout_artwork() -> void:
 	if skill_icon != null:
-		skill_icon.position = get_icon_center() - ARTWORK_SIZE * 0.5
-		skill_icon.size = ARTWORK_SIZE
+		var extent := Vector2(36, 36) if compact_mode else ARTWORK_SIZE
+		skill_icon.position = get_icon_center() - extent * 0.5
+		skill_icon.size = extent
+	if compact_mode and cooldown_label != null:
+		cooldown_label.position = Vector2(54, 2)
+		cooldown_label.size = Vector2(56, 27)
+		cooldown_label.add_theme_font_size_override("font_size", 16)
+		key_badge.position = Vector2(56, 35)
+		key_badge.size.y = 25
+		key_label.size.y = 25
+		_fit_key_label()
 	queue_redraw()
 
 func _ready() -> void:
@@ -88,6 +99,16 @@ func set_energy_state(energy_progress: float, buff_remaining: float) -> void:
 
 func _fit_key_label() -> void:
 	if key_label == null or key_badge == null: return
+	if compact_mode:
+		key_badge.size.x = 50
+		key_label.size.x = 50
+		key_label.add_theme_font_size_override("font_size", 13 if key_label_text.length() > 5 else 15)
+		if cost_label != null:
+			cost_label.position = Vector2(4, 49)
+			cost_label.size = Vector2(48, 20)
+			cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cost_label.add_theme_font_size_override("font_size", 14)
+		return
 	var width := minf(size.x - 16, maxf(40, ThemeDB.fallback_font.get_string_size(key_label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12))
 	key_badge.size.x = width
 	key_label.size.x = width
@@ -149,11 +170,11 @@ func _build_ui() -> void:
 func _draw() -> void:
 	var center := get_icon_center()
 	var color := Color("e8bd75") if energy_mode else Color("82cfdc")
-	var ring_radius := 31.0
+	var ring_radius := 23.0 if compact_mode else 31.0
 	draw_arc(center, ring_radius, 0, TAU, 64, Color("162b2d"), 4, true)
 	if progress > 0:
 		draw_arc(center, ring_radius, -PI * .5, -PI * .5 + TAU * maxf(progress, .001), 64, color, 3, true)
-	if progress >= 1:
+	if progress >= 1 and not compact_mode:
 		for x in [-1, 1]:
 			var at := center + Vector2(x * 41, 0)
 			draw_colored_polygon(PackedVector2Array([at + Vector2(0,-4), at + Vector2(3,0), at + Vector2(0,4), at + Vector2(-3,0)]), color)

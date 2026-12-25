@@ -85,6 +85,10 @@ func present(success: bool, message: String, context: Context, progression: Obje
 		summary.remove_child(child)
 		child.queue_free()
 	summary.add_child(_label("营业纪要", 20, GOLD))
+	if context != null:
+		summary.add_child(_label("上菜恢复声望 +%d · 声望跨日保留" % context.reputation_recovered, 22, Color("9ac8b1")))
+		if context.perfect_service_awarded:
+			summary.add_child(_label("完美营业 · 恢复声望 +%d（最高100，上限1000）" % context.perfect_reputation_recovered, 22, GOLD))
 	if not message.is_empty():
 		summary.add_child(_label(message, 22, Color("e4e0d5")))
 	if success and context != null and StringName(context.selected_order_group.get("reward", &"")) == &"forge":

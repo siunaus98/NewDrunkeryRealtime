@@ -45,7 +45,7 @@ func _run() -> void:
 	manager.begin_closing()
 	check(manager.customers.size() == 1 and manager.customers.has("slot:1"), "Closing keeps accepted customer and removes unaccepted customer")
 	check(manager.get_waiting_order_for_slot(2).is_empty(), "Departing customer order is removed")
-	check(flow.run_context.reputation == reputation, "Unaccepted customer departure does not cost reputation")
+	check(flow.run_context.reputation == reputation - 30 and not flow.run_context.perfect_service, "Unaccepted departure costs thirty and prevents perfect service")
 	check(manager.closing_active, "Accepted orders enter closing service")
 	var before: float = manager.customers["slot:1"].time_remaining
 	manager._process(5)

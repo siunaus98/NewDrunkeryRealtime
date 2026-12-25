@@ -141,7 +141,7 @@ func _process(delta: float) -> void:
 		return
 	if not active() or not partner.active():
 		return
-	remaining = maxf(remaining - delta, 0.0)
+	remaining = maxf(remaining - delta * penalty_efficiency(), 0.0)
 	orb.global_position = global_position.lerp(partner.global_position, clampf(1.0 - remaining / travel_time, 0, 1))
 	var exit: Vector2 = partner.output_at(partner.global_position)
 	if remaining <= 0.2 and not pushed:

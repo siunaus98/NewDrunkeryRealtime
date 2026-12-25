@@ -175,7 +175,7 @@ func _validate_settlement() -> void:
 		_check(result.panel.get_global_rect().encloses(result.stats.get_global_rect()), "Statistics stay inside panel")
 		_check(result.summary_scroll.get_v_scroll_bar().max_value > result.summary_scroll.size.y, "Long notices scroll instead of expanding the panel")
 		_check(not overlay.overlay_panel.visible and not overlay.debug_label.visible, "Settlement hides generic overlay and debug text")
-		_check(result.heading.text.contains("3") and result.stats.get_child_count() == 6, "Settlement retains day and six statistics")
+		_check(result.heading.text.contains("4") and result.stats.get_child_count() == 6, "Settlement retains one-based day and six statistics")
 		await _capture("settlement_success_%d" % viewport_size.x)
 	context.selected_order_group = {"day_index": 7, "final_boss": true}
 	overlay.show_result(true, "特殊客人已满意离席，七日盛宴圆满落幕。", context, flow.progression_state)

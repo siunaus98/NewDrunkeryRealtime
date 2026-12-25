@@ -153,7 +153,8 @@ func get_movement_speed_multiplier() -> float:
 	return 1.0
 
 func get_cook_speed_multiplier() -> float:
-	return (1.5 if not Engine.is_editor_hint() and Upgrades.has(self, &"lamp_power") else 1.25) if facility_type == TYPE_LAMP else 1.0
+	var base := (1.5 if not Engine.is_editor_hint() and Upgrades.has(self, &"lamp_power") else 1.25) if facility_type == TYPE_LAMP else 1.0
+	return 1.0 + (base - 1.0) * preload("res://Scripts/Progression/RunPenaltyRuntime.gd").factor(self, &"facility")
 
 func get_barrel_fill_speed_multiplier() -> float:
 	return get_cook_speed_multiplier()

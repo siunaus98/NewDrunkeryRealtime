@@ -450,7 +450,7 @@ func _update_current_instruction() -> void:
 		0: _guide_cooking()
 		1:
 			if info_page == 0: _guide("先看右侧发光的时间条：灰蓝是备菜，金色是营业，分别显示剩余秒数。营业时客人逐个到来；到点停止迎客，等位客人离开，在座客人耐心会越来越急。等他们吃好或离开，就能闭店啦！练习关不计时，放心学！")
-			elif info_page == 1: _guide("右侧是声望。客人等不及、服务失败会扣声望。满位还会有等位提醒，别让门口的客人白等；声望归零，整局就结束啦！")
+			elif info_page == 1: _guide("右侧是声望，初始1000，跨日保留。服务失败会扣声望，上菜可以少量恢复，完美营业额外恢复100。满位会有等位提醒；声望归零，整局结束！")
 			elif _guide_assembly_recovery(): pass
 			elif not events.has(&"order"): _guide("营业结束前客人会持续到来，一次来一位。先到外侧桌前按住 K 接单，听听这一位想吃什么。", ["ServingCounter"])
 			elif not events.has(&"serve") and _holds(Items.DIRTY_PLATE_ID):
@@ -536,7 +536,7 @@ func _update_current_instruction() -> void:
 				else:
 					_guide("幻影只剩一点血啦！靠近按 L 攻击，留意预警；打倒后 J 拿起专属食材。", [enemy] if is_instance_valid(enemy) else [])
 			elif info_page == 2:
-				_guide("正式营业结束后迎来 BOSS 客人，接单后逐道上菜。上菜和甜品能恢复耐心，归零时持续扣声望；恢复耐心可暂缓扣除，但已触发的狂暴不会取消。越快完成奖励越高。")
+				_guide("正式营业结束后迎来 BOSS 客人，接单后逐道上菜。上菜和甜品能恢复耐心；归零后持续扣声望，扣分逐次加重。恢复耐心可暂停扣分，但不会重置累计进度或狂暴。越快完成奖励越高。")
 			elif not events.has(&"phantom_service"):
 				_guide_boss_service()
 			else:

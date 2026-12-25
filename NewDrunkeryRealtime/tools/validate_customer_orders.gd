@@ -59,7 +59,7 @@ func _test_customer_clock() -> void:
 	var penalty: int = 0
 	for order: Dictionary in expired:
 		penalty += int(order.get("reputation_penalty", 0))
-	_check(expired.size() == 2 and not manager.has_active_order() and penalty == 25, "A departing customer must expire all dishes together and penalize reputation once.")
+	_check(expired.size() == 2 and not manager.has_active_order() and penalty == 30, "A departing customer must expire all dishes together and penalize reputation once.")
 	manager.free()
 
 func _test_serving_patience() -> void:
@@ -149,10 +149,10 @@ func _test_special_clock() -> void:
 	manager._process(Groups.SPECIAL_GUEST_TAKE_DURATION)
 	_check(manager.get_waiting_orders().size() == 3 and manager.special_guest_overdue and penalties.is_empty(), "Acceptance timeout must retain the guest and start gradual loss without an immediate penalty.")
 	_check(not manager.special_guest_pressure_active, "An unaccepted overdue guest must not yet accelerate ordinary customers.")
-	manager._process(4.99)
-	_check(penalties.is_empty(), "The first reputation loss must wait a full five overdue seconds.")
+	manager._process(0.99)
+	_check(penalties.is_empty(), "The first reputation loss must wait a full overdue second.")
 	manager._process(0.02)
-	_check(penalties.size() <= 1, "An overdue special guest uses the five-second penalty interval.")
+	_check(penalties == [3], "An overdue special guest starts with three reputation per second.")
 	_check(manager.take_order_at_slot(1) and manager.get_active_orders().size() == 1 and manager.get_waiting_orders().size() == 2, "A special guest must remain available for acceptance after its order timer expires.")
 	manager._process(5.0)
 	_check(manager.special_guest_time_remaining > 0.0, "Late acceptance grants cooking time while overdue pressure remains.")
@@ -168,17 +168,17 @@ func _test_special_clock() -> void:
 	manager._process(4.0)
 	_check(is_equal_approx(before - float(manager.get_active_order_for_slot(2).time_remaining), 5.0), "Half patience must accelerate ordinary cooking patience by exactly twenty-five percent.")
 	manager._process(296.0)
-	_check(manager.special_guest_overdue and penalties.is_empty(), "Cooking patience expiry must also begin a fresh five-second penalty interval.")
+	_check(manager.special_guest_overdue and penalties.is_empty(), "Cooking patience expiry starts a fresh one-second penalty interval.")
 	var unpaid := _fixture("unpaid", 3, Items.DISH_CRISP_PLATE_ID)
 	manager.add_orders([unpaid])
 	_check(int(manager.get_active_order_for_slot(2).gold_reward) == 20 and int(manager.get_waiting_order_for_slot(3).gold_reward) == 0, "Only customers arriving after the special deadline lose rewards; existing customers retain theirs.")
 	manager._process(5.0)
-	_check(penalties == [1] and manager.get_active_orders().filter(func(order: Dictionary) -> bool: return bool(order.get("special_guest", false))).size() == 1 and manager.get_waiting_orders().filter(func(order: Dictionary) -> bool: return bool(order.get("special_guest", false))).size() == 2, "Cooking expiry must retain the current course and future courses while gradually costing reputation.")
+	_check(penalties == [3, 3, 3, 3, 3] and manager.get_active_orders().filter(func(order: Dictionary) -> bool: return bool(order.get("special_guest", false))).size() == 1 and manager.get_waiting_orders().filter(func(order: Dictionary) -> bool: return bool(order.get("special_guest", false))).size() == 2, "Cooking expiry retains current and future courses; first five seconds still lose fifteen.")
 	manager.complete_current_order(1, true, "BOSS-01")
 	manager.complete_current_order(1, true, "BOSS-02")
 	manager.complete_current_order(1, true, "BOSS-03")
 	manager._process(10.0)
-	_check(penalties == [1] and not manager.special_guest_active, "Finishing all dishes must stop future overdue penalties.")
+	_check(penalties == [3, 3, 3, 3, 3] and not manager.special_guest_active, "Finishing all dishes must stop future overdue penalties.")
 	manager.clear_orders()
 	_check(not manager.special_guest_overdue and manager.get_special_guest_clock().is_empty(), "Day cleanup must reset every special deadline and penalty state.")
 	manager.free()
@@ -240,7 +240,7 @@ func _test_live_delivery_and_hud(main: Node) -> void:
 	manager.set_orders([a, b, c])
 	manager.take_order_at_slot(1)
 	manager._process(120)
-	_check(flow.run_context.failed_orders == 3 and flow.run_context.reputation == 75 and flow.run_context.current_wave_index == 0 and flow.run_context.state == Context.LevelState.WAVE_ACTIVE, "Customer timeout records all dishes and one penalty while continuous service stays open.")
+	_check(flow.run_context.failed_orders == 3 and flow.run_context.reputation == 950 and flow.run_context.current_wave_index == 0 and flow.run_context.state == Context.LevelState.WAVE_ACTIVE, "Customer timeout records all dishes and one highest-grade penalty while continuous service stays open.")
 
 func _run() -> void:
 	_test_customer_clock()

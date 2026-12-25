@@ -8,6 +8,7 @@ const Forge = preload("res://Scripts/Progression/AttributeForgeDefs.gd")
 const LABELS := {&"gold":"金币收益", &"xp":"经验收益", &"attack":"攻击力", &"work":"工作速度", &"move":"移动速度", &"energy":"大招能量获取", &"enemy_attack":"敌人伤害", &"enemy_move":"敌人速度", &"patience":"客人耐心", &"patience_decay":"耐心下降速度", &"reputation":"声望损失", &"ordinary_drop":"普通掉落"}
 const TIMER_NAMES := {"next_attack":"下次攻击强化", "invulnerable":"无敌保护", "kill_move":"击杀加速", "door_move":"跨区加速", "exact_move":"精准上菜加速", "serve_move":"上菜加速", "station_move":"换台加速", "hot_move":"热食加速", "response_move":"接单加速", "dash_move":"冲刺余势", "revive_move":"复活加速", "shared_move":"队友共享加速", "bullet_move":"弹幕加速", "assembly_work":"组合工作强化", "take_work":"取物工作强化", "manual_chain_work":"连续工作强化", "cross_station_work":"跨台工作强化", "revive_work":"复活工作强化", "kill_attack":"连斩攻击强化", "grind_rebound":"研磨反弹"}
 const CATEGORIES := ["技能", "祝福", "额外效果"]
+const PENALTY_LABELS := {&"forage": "采集效率", &"facility": "非料理设施效率", &"cooking": "料理台效率", &"magic_regen": "魔力自然恢复速度", &"dash_distance": "基础冲刺距离"}
 
 var host: Node
 var state: RefCounted
@@ -146,14 +147,16 @@ func _effect(rows: Array[Dictionary], effect: Dictionary, duration: String) -> v
 	if effect.is_empty(): return
 	var key := StringName(effect.get("key", &""))
 	var text := String(effect.get("description", ""))
-	if text.is_empty(): text = "%s %+.0f%%" % [LABELS.get(key, String(key)), (float(effect.get("multiplier", 1)) - 1) * 100]
-	_row(rows, String(effect.get("title", effect.get("text", LABELS.get(key, String(key))))), text, duration)
+	if text.is_empty(): text = "%s %+.0f%%" % [PENALTY_LABELS.get(key, LABELS.get(key, String(key))), (float(effect.get("multiplier", 1)) - 1) * 100]
+	_row(rows, String(effect.get("title", effect.get("text", PENALTY_LABELS.get(key, LABELS.get(key, String(key)))))), text, duration)
 
 func entries(index: int) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	if state == null or player == null: return rows
 	var skills: RefCounted = player.skill_controller
 	if index == 0:
+		if skills.nfertiti != null:
+			_row(rows, "平衡", "生命＞50%：每损失10%最大生命，额外恢复0.05魔力/秒。\n生命≤50%：每损失10%最大魔力，额外恢复0.3%最大生命/秒。\n按连续比例计算，小数恢复进度保留。", "角色被动")
 		if skills.divinity != null:
 			var defs = preload("res://Scripts/Player/VanillaSkillDefs.gd")
 			var description: String = skills.divinity.summary()
@@ -163,7 +166,10 @@ func entries(index: int) -> Array[Dictionary]:
 			_row(rows, "幸运骰子", preload("res://Scripts/Player/LuckyDiceDefs.gd").description(), "角色被动")
 		var small: Dictionary = skills.small.definition
 		var big: Dictionary = skills.big.definition
-		_row(rows, "U · " + String(small.name), "%s\n消耗 %d 魔力 · 冷却 %.1f 秒" % [small.detail, int(small.cost), float(small.cooldown)], "当前小技能")
+		if skills.nfertiti != null:
+			_row(rows, preload("res://Scripts/Input/GameKeys.gd").label(&"skill_small") + " · " + String(small.name), skills.small.status_text(), "当前小技能")
+		else:
+			_row(rows, "U · " + String(small.name), "%s\n消耗 %d 魔力 · 冷却 %.1f 秒" % [small.detail, int(small.cost), float(small.cooldown)], "当前小技能")
 		_row(rows, "I · " + String(big.name), String(big.detail), "当前大技能")
 	elif index == 1:
 		for id: StringName in state.get_owned_blessing_ids():
@@ -187,6 +193,7 @@ func entries(index: int) -> Array[Dictionary]:
 		for pair: Dictionary in state.modifiers.global_history:
 			_effect(rows, pair.buff, "本局强化")
 			_effect(rows, pair.debuff, "本局代价")
+		for penalty: Dictionary in state.events.permanent_penalties: _effect(rows, penalty, "恶作剧之神 · 本局代价")
 		var events: RefCounted = state.events
 		for key: StringName in events.event_multipliers:
 			_effect(rows, {"key":key, "multiplier":events.event_multipliers[key]}, "事件 · 本局")
@@ -213,6 +220,10 @@ func _append_active_effects(rows: Array[Dictionary], skills: RefCounted) -> void
 	if not state.events.investment.is_empty(): _row(rows, "游商投资", "到期可领取 %d 金币。" % int(state.events.investment.payout), "第 %d 夜到期" % (int(state.events.investment.due_day) + 1))
 	if skills.divinity != null:
 		_row(rows, "神力乍现 · 当前状态", skills.small.status_text(), "技能状态")
+	elif skills.nfertiti != null:
+		_row(rows, "平衡 · 当前状态", skills.nfertiti.summary(), "实时状态")
+		if skills.small.second_ready(): _row(rows, "回身狩猎", "再次按小技能键，免费朝首次起点冲刺。", "余 %.1f 秒" % skills.small.second_remaining)
+		if skills.big.remaining > 0.0: _row(rows, "斩 · 当前状态", skills.big.status_text(), "大招状态")
 	elif skills.small.buff_remaining > 0:
 		_row(rows, String(skills.small.definition.name), "移动速度 +%.0f%%" % (skills.small.speed_bonus * 100), "余 %.1f 秒" % skills.small.buff_remaining)
 	if skills.big.remaining > 0: _row(rows, String(skills.big.definition.name), String(skills.big.definition.detail), "余 %.1f 秒" % skills.big.remaining)

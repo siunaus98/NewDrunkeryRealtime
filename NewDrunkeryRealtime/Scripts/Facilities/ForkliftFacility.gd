@@ -107,6 +107,7 @@ func _physics_process(delta: float) -> void:
 		dash_direction = input.normalized() if not input.is_zero_approx() else direction
 		AudioCue.at(self, &"dash", -4.0)
 	var speed := 1.2 + (0.3 if Upgrades.has(self, &"forklift_speed") else 0.0) + (0.5 if driver.has_blessing_title("驾照持有者") else 0.0)
+	speed *= penalty_efficiency()
 	var motion: Vector2 = (dash_direction * 3.2 if dash_remaining > 0.0 else input) * driver.move_speed * speed * delta
 	if work_progress > 0.0:
 		motion = Vector2.ZERO

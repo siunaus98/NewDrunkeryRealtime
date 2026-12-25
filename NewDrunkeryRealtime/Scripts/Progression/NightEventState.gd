@@ -28,6 +28,7 @@ var max_health_penalty: int = 0
 var grind_yield_bonus: int = 0
 var sand_spirit_aid: bool = false
 var event_multipliers: Dictionary = {}
+var permanent_penalties: Array[Dictionary] = []
 var temporary_debuff: Dictionary = {}
 var temporary_debuff_until_day: int = -1
 
@@ -96,21 +97,28 @@ func collect_investment(day: int) -> int:
 
 func get_event_multiplier(key: StringName, day: int, include_day: bool = true) -> float:
 	var result: float = float(event_multipliers.get(key, 1.0))
+	for entry: Dictionary in permanent_penalties:
+		if StringName(entry.key) == key and float(entry.multiplier) >= 1.0: result += float(entry.multiplier) - 1.0
 	if include_day and day <= temporary_debuff_until_day:
 		var debuff_key := StringName(temporary_debuff.get("key", &""))
 		if debuff_key == key:
 			result += float(temporary_debuff.get("multiplier", 1.0)) - 1.0
 	return result
 
+func penalty_multiplier(key: StringName) -> float:
+	var result := 1.0
+	for entry: Dictionary in permanent_penalties:
+		if StringName(entry.key) == key and float(entry.multiplier) < 1.0: result *= float(entry.multiplier)
+	return result
+
 func apply_multiplier(key: StringName, multiplier: float) -> void:
 	event_multipliers[key] = float(event_multipliers.get(key, 1.0)) + multiplier - 1.0
 
-func apply_chaos(choice: Dictionary, day: int) -> void:
+func apply_chaos(choice: Dictionary, _day: int) -> void:
 	var buff: Dictionary = choice.get("buff", {})
 	apply_multiplier(StringName(buff.key), float(buff.multiplier))
-	temporary_debuff = Dictionary(choice.get("debuff", {})).duplicate(true)
-	# day is the upcoming zero-based service index, not the completed day.
-	temporary_debuff_until_day = day + 2
+	var debuff: Dictionary = choice.get("debuff", {})
+	if not debuff.is_empty(): permanent_penalties.append(debuff.duplicate(true))
 
 func apply_devil(option_id: StringName) -> void:
 	match option_id:
@@ -162,7 +170,8 @@ func snapshot() -> Dictionary:
 		"investment": investment.duplicate(true), "pending_notice": pending_notice,
 		"max_health_penalty": max_health_penalty, "grind_yield_bonus": grind_yield_bonus,
 		"sand_spirit_aid": sand_spirit_aid, "event_multipliers": event_multipliers.duplicate(true),
-		"temporary_debuff": temporary_debuff.duplicate(true), "temporary_debuff_until_day": temporary_debuff_until_day}
+		"temporary_debuff": temporary_debuff.duplicate(true), "temporary_debuff_until_day": temporary_debuff_until_day,
+		"permanent_penalties": permanent_penalties.duplicate(true)}
 
 func restore(data: Dictionary) -> void:
 	night_index = int(data.get("night_index", -1))
@@ -184,5 +193,15 @@ func restore(data: Dictionary) -> void:
 	grind_yield_bonus = int(data.get("grind_yield_bonus", 0))
 	sand_spirit_aid = bool(data.get("sand_spirit_aid", false))
 	event_multipliers = Dictionary(data.get("event_multipliers", {})).duplicate(true)
+	permanent_penalties.assign(Array(data.get("permanent_penalties", [])).duplicate(true))
 	temporary_debuff = Dictionary(data.get("temporary_debuff", {})).duplicate(true)
 	temporary_debuff_until_day = int(data.get("temporary_debuff_until_day", -1))
+	if not temporary_debuff.is_empty():
+		if night_index <= temporary_debuff_until_day:
+			permanent_penalties.append(preload("res://Scripts/Progression/RunPenaltyDefs.gd").migrate(temporary_debuff))
+		temporary_debuff.clear()
+		temporary_debuff_until_day = -1
+	if event_multipliers.has(&"patience"):
+		var legacy_duration := float(event_multipliers[&"patience"])
+		event_multipliers.erase(&"patience")
+		apply_multiplier(&"patience_decay", 1.0 / maxf(legacy_duration, 0.01))

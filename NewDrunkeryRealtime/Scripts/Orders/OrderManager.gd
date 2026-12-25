@@ -5,6 +5,7 @@ const AudioCue = preload("res://Scripts/Audio/AudioCue.gd")
 const ItemDefinitions = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const OrderGroupDefs = preload("res://Scripts/Orders/OrderGroupDefs.gd")
 const OrderSnapshot = preload("res://Scripts/Orders/OrderSnapshot.gd")
+const Reputation = preload("res://Scripts/Progression/RunReputationState.gd")
 const SERVED_DRINK_PATIENCE_FRACTION: float = 0.10
 const SERVED_DISH_PATIENCE_FRACTION: float = 0.20
 const WRONG_MATURITY_REWARD_MULTIPLIER: float = 0.75
@@ -60,7 +61,8 @@ var special_guest_time_remaining: float = 0.0
 var special_guest_patience_duration: float = 0.0
 var special_guest_pressure_active: bool = false
 var special_guest_penalty_cooldown: float = 0.0
-var special_guest_penalty_interval: float = 5.0
+var special_guest_penalty_interval: float = 1.0
+var special_guest_penalty_ticks: int = 0
 var special_guest_overdue: bool = false
 var special_guest_rage_triggered: bool = false
 var banquet_active := false
@@ -78,15 +80,13 @@ func begin_closing() -> void:
 		return
 	closing_active = true
 	closing_elapsed = 0.0
-	# Leaving at closing without accepting an order is not a service failure.
+	# Unaccepted departures are failed visits too, with a fixed 30-point cost.
 	var departing: Array[String] = []
 	for id: String in customers:
 		if not bool(customers[id].get("accepted", false)) and not bool(customers[id].get("special_guest", false)):
 			departing.append(id)
 	for id: String in departing:
-		customers.erase(id)
-		waiting_orders = waiting_orders.filter(func(order: Dictionary) -> bool: return String(order.get("customer_id", "")) != id)
-		active_orders = active_orders.filter(func(order: Dictionary) -> bool: return String(order.get("customer_id", "")) != id)
+		_expire_customer(id)
 	if not departing.is_empty():
 		_emit_waiting_orders_changed()
 		_emit_orders_changed()
@@ -158,6 +158,7 @@ func clear_orders() -> void:
 	special_guest_overdue = false
 	special_guest_rage_triggered = false
 	special_guest_penalty_cooldown = special_guest_penalty_interval
+	special_guest_penalty_ticks = 0
 	_emit_waiting_orders_changed()
 	_emit_orders_changed()
 
@@ -173,6 +174,7 @@ func begin_banquet(order_list: Array, unlocked_slot_count: int = 7) -> void:
 	special_guest_overdue = false
 	special_guest_rage_triggered = false
 	special_guest_penalty_cooldown = special_guest_penalty_interval
+	special_guest_penalty_ticks = 0
 	special_guest_patience_duration = maxf(float(order_list[0].get("special_guest_patience_duration", 180.0)), 1.0)
 	special_guest_time_remaining = special_guest_patience_duration
 	var members: Dictionary = {}
@@ -269,7 +271,10 @@ func add_orders(order_list: Array) -> void:
 				var initialize_clock := not special_guest_active
 				special_guest_active = true
 				special_guest_patience_duration = maxf(float(customer.get("special_guest_patience_duration", OrderGroupDefs.SPECIAL_GUEST_PATIENCE_DURATION)), 1.0)
-				if initialize_clock: special_guest_time_remaining = special_guest_patience_duration
+				if initialize_clock:
+					special_guest_time_remaining = special_guest_patience_duration
+					special_guest_penalty_cooldown = special_guest_penalty_interval
+					special_guest_penalty_ticks = 0
 				customer["patience_duration"] = special_guest_patience_duration
 				customer["time_remaining"] = special_guest_time_remaining
 			customers[customer_id] = customer
@@ -636,6 +641,8 @@ func offer_dessert(slot: int, dish_id: StringName, signature: String, dish_paylo
 	# Dessert has its own dish value, independent of the guest's requested dishes
 	# and boss-order bonuses. Reward eligibility is fixed when the guest arrives.
 	var reward_data: Dictionary = {
+		"order_id": "dessert:%s:%s" % [id, customer.get("day_customer_index", 0)],
+		"customer_id": id,
 		"dish_item_id": dish_id,
 		"gold_reward": 0 if bool(customer.get("rewards_disabled", false)) else ItemDefinitions.get_dish_gold_reward(dish_id),
 		"xp_reward": 0 if bool(customer.get("rewards_disabled", false)) else ItemDefinitions.get_dish_xp_reward(dish_id),
@@ -677,9 +684,7 @@ func _restore_customer_patience(customer: Dictionary, fraction: float) -> void:
 		special_guest_time_remaining = customer["time_remaining"]
 		for member: Dictionary in customers.values():
 			if bool(member.get("special_guest", false)): member["time_remaining"] = special_guest_time_remaining
-		# Restoration pauses zero-patience penalties but never clears rage.
-		if special_guest_time_remaining > 0.0:
-			special_guest_penalty_cooldown = special_guest_penalty_interval
+		# Positive patience pauses penalties. Keep the escalation and partial tick.
 
 func _apply_served_dish_facility_rewards(dish_data: Dictionary, dish_payload: Dictionary) -> void:
 	var tokens := preload("res://Scripts/Player/VanillaServiceRules.gd").collect_tokens(dish_payload)
@@ -720,6 +725,7 @@ func offer_water_to_customer(customer_id: String, payload: Dictionary = {}) -> b
 	var customer: Dictionary = customers[customer_id]
 	var lost := maxf(float(customer.patience_duration) - float(customer.time_remaining), 0)
 	var restored := float(customer.patience_duration) * 0.5 if bool(payload.get("max_patience_water", false)) else lost * 0.5
+	restored *= float(payload.get("recovery_multiplier", 1.0))
 	customer["time_remaining"] = minf(float(customer.time_remaining) + restored, float(customer.patience_duration))
 	customer["water_received"] = true
 	_publish_customer_progress(customer_id)
@@ -733,18 +739,20 @@ func can_offer_water_customer(customer_id: String, expected_day_customer_index: 
 
 func _expire_customer(customer_id: String) -> void:
 	AudioCue.play_sfx(&"warning", -5.0)
+	var customer: Dictionary = customers.get(customer_id, {})
 	var expired: Array[Dictionary] = []
 	for orders: Array[Dictionary] in [waiting_orders, active_orders]:
 		for index in range(orders.size() - 1, -1, -1):
 			if String(orders[index].customer_id) == customer_id:
 				expired.push_front(_order_snapshot(orders[index]))
 				orders.remove_at(index)
+	var penalty := preload("res://Scripts/Progression/RunReputationState.gd").failure_penalty(expired, bool(customer.get("accepted", false)), bool(customer.get("elite_customer", false)))
 	customers.erase(customer_id)
 	for index in range(expired.size()):
 		# Resolve every outstanding dish, but charge one lost customer once.
 		expired[index]["customer_resolved"] = index == expired.size() - 1
-		if index > 0:
-			expired[index]["reputation_penalty"] = 0
+		expired[index]["customer_failure_charge"] = index == 0
+		expired[index]["reputation_penalty"] = penalty if index == 0 else 0
 		order_expired.emit(expired[index])
 	_emit_waiting_orders_changed()
 	_emit_orders_changed()
@@ -769,17 +777,14 @@ func _process_special_guest(delta: float) -> void:
 			previous_remaining = float(customer.order_take_time_remaining)
 			customer["order_take_time_remaining"] = maxf(previous_remaining - elapsed, 0.0)
 		break
-	var overdue_elapsed := elapsed if special_guest_overdue else maxf(elapsed - previous_remaining, 0.0)
+	var overdue_elapsed := maxf(elapsed - previous_remaining, 0.0)
 	if previous_remaining <= elapsed:
 		special_guest_overdue = true
 	special_guest_rage_triggered = special_guest_rage_triggered or (special_guest_accepted and special_guest_time_remaining <= special_guest_patience_duration * 0.5)
 	special_guest_pressure_active = special_guest_accepted and special_guest_rage_triggered
-	if not special_guest_overdue or special_guest_time_remaining > 0.0:
+	if not special_guest_overdue or previous_remaining > elapsed:
 		return
-	special_guest_penalty_cooldown -= overdue_elapsed
-	while special_guest_penalty_cooldown <= 0.0 and special_guest_active:
-		special_guest_penalty_cooldown += special_guest_penalty_interval
-		special_guest_penalty_tick.emit(1)
+	_tick_special_guest_penalty(overdue_elapsed)
 
 func _process_banquet_clock(delta: float) -> void:
 	var elapsed := maxf(delta, 0.0)
@@ -799,10 +804,15 @@ func _process_banquet_clock(delta: float) -> void:
 	if special_guest_time_remaining > 0.0: return
 	special_guest_overdue = true
 	var overdue_elapsed := maxf(delta - real_seconds_to_zero, 0.0)
-	special_guest_penalty_cooldown -= overdue_elapsed
-	while special_guest_penalty_cooldown <= 0.0 and special_guest_active:
+	_tick_special_guest_penalty(overdue_elapsed)
+
+func _tick_special_guest_penalty(overdue_elapsed: float) -> void:
+	special_guest_penalty_cooldown -= maxf(overdue_elapsed, 0.0)
+	while special_guest_penalty_cooldown <= 0.000001 and special_guest_active:
 		special_guest_penalty_cooldown += special_guest_penalty_interval
-		special_guest_penalty_tick.emit(1)
+		var loss := Reputation.boss_penalty(special_guest_penalty_ticks)
+		special_guest_penalty_ticks += 1
+		special_guest_penalty_tick.emit(loss)
 
 func get_special_guest_clock() -> Dictionary:
 	if banquet_active:

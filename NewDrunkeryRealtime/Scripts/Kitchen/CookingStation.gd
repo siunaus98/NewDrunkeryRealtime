@@ -589,12 +589,14 @@ func _advance_processing(delta: float, other_player: Node, is_tap: bool = false)
 	if cooking_process_mode == PROCESS_MODE_AUTO:
 		facility_multipliers.append(NightEventEffects.multiplier(self, &"roast"))
 		process_gain *= maxf(preload("res://Scripts/Core/AttributeMath.gd").add(facility_multipliers), 0.01)
+		process_gain *= preload("res://Scripts/Progression/RunPenaltyRuntime.gd").factor(self, &"cooking")
 	elif other_player != null and other_player.has_method("get_station_cook_progress_multiplier"):
 		process_gain *= float(other_player.get_station_cook_progress_multiplier(output_process_state, facility_multipliers))
 	else:
 		if other_player != null and other_player.has_method("get_cook_progress_multiplier"):
 			facility_multipliers.append(other_player.get_cook_progress_multiplier())
 		process_gain *= maxf(preload("res://Scripts/Core/AttributeMath.gd").add(facility_multipliers), 0.01)
+		process_gain *= preload("res://Scripts/Progression/RunPenaltyRuntime.gd").factor(self, &"cooking")
 	# Instant work must preserve the grind station's two-step choice. The first
 	# instant action stops exactly at the coarse threshold even when a facility,
 	# blessing, or another multiplier would otherwise push it into fine grind.

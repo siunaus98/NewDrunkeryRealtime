@@ -1,5 +1,7 @@
 extends RefCounted
 
+signal order_effects_changed()
+
 const Defs = preload("res://Scripts/Player/VanillaSkillDefs.gd")
 const Items = preload("res://Scripts/Kitchen/ItemDefinitions.gd")
 const Service = preload("res://Scripts/Player/VanillaServiceRules.gd")
@@ -28,6 +30,7 @@ var instant_enhanced: bool = false
 var instant_random: bool = false
 var instant_bill: Dictionary = {}
 var token_sequence: int = 0
+var last_reroll_seconds: int = 0
 
 func setup(host: CharacterBody2D, _config: Dictionary = {}) -> void:
 	player = host
@@ -73,6 +76,10 @@ func _advance_card() -> void:
 	current_card = bag.pop_front()
 
 func tick(delta: float, cooldown_rate: float) -> void:
+	var reroll_seconds := reroll_reward_seconds()
+	if reroll_seconds != last_reroll_seconds:
+		last_reroll_seconds = reroll_seconds
+		order_effects_changed.emit()
 	cooldown_remaining = maxf(cooldown_remaining - delta * cooldown_rate, 0.0)
 	buff_remaining = maxf(buff_remaining - delta, 0.0)
 	flash_remaining = maxf(flash_remaining - delta, 0.0)
@@ -142,6 +149,7 @@ func try_activate(_cooldown_multiplier: float = 1.0) -> bool:
 			instant_enhanced = enhanced()
 			instant_random = random_upgrade()
 	_complete_cast()
+	order_effects_changed.emit()
 	return true
 
 func _complete_cast() -> void:
@@ -211,6 +219,7 @@ func consume_category_bonus(dish: StringName) -> float:
 	if category == &"": return 0.0
 	var matches := Items.get_item_category(dish) == category
 	category = &""
+	order_effects_changed.emit()
 	if not matches: return 0.0
 	category_power += (15.0 + (6.0 if category_random else 0.0)) if category_enhanced else 0.0
 	return 0.35 if category_enhanced else 0.2
@@ -223,6 +232,11 @@ func on_served(order: Dictionary, _actor: Node) -> void:
 	if String(order.get("customer_id", "")) != String(reroll_target.customer) or int(order.get("day_customer_index", -2)) != int(reroll_target.visit): return
 	if bool(reroll_target.enhanced) and divinity().clock <= float(reroll_target.until): divinity().add_power(15.0 + (6.0 if bool(reroll_target.random) else 0.0))
 	reroll_target.clear()
+	order_effects_changed.emit()
+
+func reroll_reward_seconds() -> int:
+	if reroll_target.is_empty() or not bool(reroll_target.get("enhanced", false)): return 0
+	return maxi(ceili(float(reroll_target.until) - divinity().clock), 0)
 
 func try_instant_work(base_seconds: float) -> bool:
 	if buff_remaining <= 0.0 or not instant_bill.is_empty(): return false
@@ -266,6 +280,7 @@ func reset_temporary_state() -> void:
 	reroll_target.clear()
 	instant_bill.clear()
 	flash_remaining = 0.0
+	order_effects_changed.emit()
 	if is_instance_valid(player) and divinity() != null and divinity().progression() != null:
 		for token: String in divinity().progression().divine_ingredient_tokens:
 			if token.begins_with(str(player.get_instance_id()) + ":"): divinity().progression().divine_ingredient_tokens[token].claimed = true

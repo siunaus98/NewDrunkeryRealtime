@@ -218,13 +218,14 @@ func try_dash(input_direction: Vector2, aim_direction: Vector2) -> bool:
 		dash_direction = aim_direction
 
 	var dash_distance_multiplier: float = float(blessing_controller.get_next_dash_distance_multiplier()) if blessing_controller != null else 1.0
-	dash_time_remaining = dash_duration * dash_distance_multiplier
+	dash_time_remaining = dash_duration * dash_distance_multiplier * player.get_run_modifier_multiplier(&"dash_distance")
 	var cooldown_multiplier: float = float(blessing_controller.on_dash_started()) if blessing_controller != null else 1.0
 	dash_cooldown_remaining = get_current_dash_cooldown() * cooldown_multiplier
 	cancel_attack_charge(true)
 	return true
 
 func take_damage(damage: int, hit_direction: Vector2 = Vector2.ZERO, damage_type: StringName = &"special") -> bool:
+	if preload("res://Scripts/Player/NefertitiRules.gd").protected(player): return false
 	if is_downed() or revive_immunity_remaining > 0.0:
 		return false
 	if is_dash_active() and damage_type in [&"special", &"projectile", &"dash", &"slam", &"bullet"] and blessing_controller != null and blessing_controller.has_title("优雅"):

@@ -20,7 +20,7 @@ signal order_exclusions_changed()
 @export var dessert_recipe_card_size: Vector2 = Vector2(216.0, 214.0)
 const DESSERT_EMPTY_CARD_SIZE := Vector2(144.0, 80.0)
 @export var magic_bar_size: Vector2 = Vector2(28.0, 244.0)
-@export var skill_slot_size: Vector2 = Vector2(112.0, 128.0)
+@export var skill_slot_size: Vector2 = Vector2(112.0, 70.0)
 @export var skill_slot_gap: float = 14.0
 @export var skill_bar_bottom_margin: float = 52.0
 @export var skill_bar_left_gap_after_gold: float = 18.0
@@ -64,8 +64,11 @@ var skill_slot_small: Control
 var skill_slot_big: Control
 var skill_stack: VBoxContainer
 var small_skill_words: Label
+var pending_skill_words: Label
 var big_skill_words: Label
 var divinity_words: Label
+var passive_panel: PanelContainer
+var passive_progress: ProgressBar
 var day_clock: Control
 var popular_strip: PanelContainer
 var boss_panel: Control
@@ -301,7 +304,7 @@ func clear_status() -> void:
 	set_level(1)
 	set_blessing_points(0)
 	set_xp(0, 0.0)
-	set_reputation(0, 100, false)
+	set_reputation(0, 1000, false)
 	set_magic(0, 10)
 	set_dessert_recipe(&"")
 	set_magic_recovery_progress(0.0)
@@ -394,7 +397,9 @@ func set_reputation(current: int, maximum: int, danger_active: bool = false) -> 
 		reputation_value_label.text = "%d / %d" % [max(current, 0), max(maximum, 1)]
 	if reputation_state_label != null:
 		reputation_state_label.text = "危险" if danger_active else ""
-		reputation_state_label.tooltip_text = "声望：%d / %d" % [max(current, 0), max(maximum, 1)]
+		reputation_state_label.tooltip_text = "声望：%d / %d\n跨日保留；上菜可恢复，完美营业额外恢复100。归零则本局结束。" % [max(current, 0), max(maximum, 1)]
+	if reputation_panel != null:
+		reputation_panel.tooltip_text = "声望跨日保留；上菜恢复2—8点，BOSS招牌菜恢复12点。完美营业额外恢复100点。"
 
 	if reputation_fill != null and reputation_fill_holder != null:
 		var clamped_ratio: float = clampf(float(max(current, 0)) / float(max(maximum, 1)), 0.0, 1.0)
@@ -657,6 +662,7 @@ func _build_ui() -> void:
 
 	action_slot_dash = load("res://Scripts/UI/SkillCooldownSlot.gd").new()
 	action_slot_dash.slot_size = skill_slot_size
+	action_slot_dash.compact_mode = true
 	action_slot_dash.ready_text = "就绪"
 	action_slot_dash.show_cost = true
 	action_slot_dash.ready_ring_color = Color(0.44, 0.88, 1.0, 0.95)
@@ -669,6 +675,7 @@ func _build_ui() -> void:
 	skill_slot_small = load("res://Scripts/UI/SkillCooldownSlot.gd").new()
 	skill_slot_small.scale = Vector2.ONE
 	skill_slot_small.slot_size = skill_slot_size
+	skill_slot_small.compact_mode = true
 	skill_slot_small.ready_text = "就绪"
 	skill_slot_small.action_id = &"skill_small"
 	skill_slot_small.set_key_label(preload("res://Scripts/Input/GameKeys.gd").label(&"skill_small"))
@@ -680,42 +687,70 @@ func _build_ui() -> void:
 	skill_slot_big.energy_mode = true
 	skill_slot_big.progress = 0.0
 	skill_slot_big.slot_size = skill_slot_size
+	skill_slot_big.compact_mode = true
 	skill_slot_big.ready_text = ""
 	skill_slot_big.action_id = &"skill_big"
 	skill_slot_big.set_key_label(preload("res://Scripts/Input/GameKeys.gd").label(&"skill_big"))
 	skill_bar_root.add_child(skill_slot_big)
 	skill_stack = VBoxContainer.new()
-	skill_stack.add_theme_constant_override("separation", 10)
+	skill_stack.add_theme_constant_override("separation", 6)
 	skill_bar_root.add_child(skill_stack)
 	for slot: Control in [skill_slot_small, skill_slot_big]:
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
+		row.add_theme_constant_override("separation", 8)
 		skill_stack.add_child(row)
 		slot.reparent(row)
 		var panel := PanelContainer.new()
-		panel.custom_minimum_size = Vector2(365, skill_slot_size.y)
+		panel.custom_minimum_size = Vector2(360, skill_slot_size.y)
 		panel.add_theme_stylebox_override("panel", preload("res://Scripts/UI/AtelierStyle.gd").panel())
 		row.add_child(panel)
 		slot.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		var margin := MarginContainer.new()
-		for edge: String in ["left", "right", "top", "bottom"]: margin.add_theme_constant_override("margin_" + edge, 10)
+		for edge: String in ["left", "right"]: margin.add_theme_constant_override("margin_" + edge, 10)
+		for edge: String in ["top", "bottom"]: margin.add_theme_constant_override("margin_" + edge, 5)
 		panel.add_child(margin)
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation", 3)
+		margin.add_child(column)
 		var words := Label.new()
-		words.custom_minimum_size.x = 345
+		words.custom_minimum_size.x = 340
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		words.add_theme_font_size_override("font_size", 19)
-		margin.add_child(words)
-		if slot == skill_slot_small: small_skill_words = words
+		words.add_theme_font_size_override("font_size", 17)
+		column.add_child(words)
+		if slot == skill_slot_small:
+			small_skill_words = words
+			pending_skill_words = Label.new()
+			pending_skill_words.name = "PendingSkillEffect"
+			pending_skill_words.add_theme_font_size_override("font_size", 17)
+			pending_skill_words.add_theme_color_override("font_color", Color("f5d88a"))
+			pending_skill_words.tooltip_text = "下次本人上菜时消耗；类型相符则提高收益。"
+			pending_skill_words.hide()
+			column.add_child(pending_skill_words)
 		else: big_skill_words = words
 		slot.visibility_changed.connect(_sync_skill_row_visibility.bind(slot, row))
+	passive_panel = PanelContainer.new()
+	passive_panel.name = "CharacterPassiveStatus"
+	passive_panel.custom_minimum_size = Vector2(218, 110)
+	passive_panel.add_theme_stylebox_override("panel", preload("res://Scripts/UI/AtelierStyle.gd").panel())
+	skill_bar_root.add_child(passive_panel)
+	var passive_margin := MarginContainer.new()
+	for edge: String in ["left", "right", "top", "bottom"]: passive_margin.add_theme_constant_override("margin_" + edge, 10)
+	passive_panel.add_child(passive_margin)
+	var passive_column := VBoxContainer.new()
+	passive_column.add_theme_constant_override("separation", 7)
+	passive_margin.add_child(passive_column)
 	divinity_words = Label.new()
-	divinity_words.custom_minimum_size = Vector2(190, 130)
+	divinity_words.custom_minimum_size.x = 198
 	divinity_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	divinity_words.add_theme_font_size_override("font_size", 20)
+	divinity_words.add_theme_font_size_override("font_size", 17)
 	divinity_words.add_theme_color_override("font_color", Color("e4caff"))
-	divinity_words.add_theme_color_override("font_outline_color", Color("18252c"))
-	divinity_words.add_theme_constant_override("outline_size", 6)
-	skill_bar_root.add_child(divinity_words)
+	passive_column.add_child(divinity_words)
+	passive_progress = ProgressBar.new()
+	passive_progress.custom_minimum_size.y = 7
+	passive_progress.show_percentage = false
+	passive_progress.max_value = 1.0
+	passive_progress.step = 0.001
+	passive_column.add_child(passive_progress)
 	skill_stack.minimum_size_changed.connect(_layout_ui.call_deferred)
 
 	day_clock = load("res://Scripts/UI/DayClock.gd").new()
@@ -809,8 +844,7 @@ func _layout_ui() -> void:
 	var bottom_y: float = viewport_size.y - bottom_margin - bottom_safe_padding
 	gold_panel.position = Vector2(side_margin, bottom_y - gold_panel_size.y)
 	if popular_strip != null:
-		var stack_height := maxf(skill_stack.get_combined_minimum_size().y, 2 * skill_slot_size.y + 10) if skill_stack != null else 266.0
-		popular_strip.layout_in(viewport_size, bottom_y - stack_height - 18, side_margin)
+		popular_strip.layout_in(viewport_size, bottom_y - gold_panel_size.y - 12, side_margin)
 	var current_xp_panel_size := Vector2(xp_panel_width, xp_panel_size.y)
 	xp_panel.position = Vector2(viewport_size.x - side_margin - current_xp_panel_size.x, bottom_y - current_xp_panel_size.y)
 	xp_panel.size = current_xp_panel_size
@@ -858,11 +892,11 @@ func _layout_ui() -> void:
 		skill_slot_small.size = skill_slot_size
 		skill_slot_big.size = skill_slot_size
 		action_slot_dash.position = Vector2(start_x, skill_y)
-		var stack_y := bottom_y - maxf(skill_stack.get_combined_minimum_size().y, 2 * skill_slot_size.y + 10)
+		var stack_y := bottom_y - maxf(skill_stack.get_combined_minimum_size().y, 2 * skill_slot_size.y + 6)
 		skill_stack.size = skill_stack.get_combined_minimum_size()
-		skill_stack.position = Vector2(start_x + skill_slot_size.x + skill_slot_gap, stack_y)
-		divinity_words.position = Vector2(side_margin, stack_y)
-		divinity_words.size = Vector2(190, 190)
+		skill_stack.position = Vector2(438, stack_y)
+		passive_panel.position = Vector2(skill_stack.position.x + skill_stack.size.x + 12, bottom_y - passive_panel.get_combined_minimum_size().y)
+		passive_panel.size = passive_panel.get_combined_minimum_size()
 
 func set_day_clock(remaining: float, total_duration: float, prepare_duration: float, phase_text: String, is_visible: bool = true, boss_day: bool = false, inactive: bool = false, phase_remaining: float = -1.0) -> void:
 	if day_clock != null and day_clock.has_method("set_schedule"):
@@ -898,16 +932,30 @@ func sync_skill_states(player: Node) -> void:
 	if is_instance_valid(player) and player.get("skill_controller") != null and small_skill_words != null:
 		var skills: RefCounted = player.skill_controller
 		var small_data: Dictionary = player.get_small_skill_display_data()
+		var brief = preload("res://Scripts/UI/SkillHudText.gd")
+		small_skill_words.text = brief.small(skills)
+		pending_skill_words.text = brief.pending(skills)
+		pending_skill_words.visible = not pending_skill_words.text.is_empty()
+		big_skill_words.text = brief.big(skills)
+		divinity_words.text = brief.passive(skills)
+		divinity_words.visible = true
+		passive_progress.visible = skills.divinity != null
 		if skills.divinity != null:
-			small_skill_words.text = skills.small.status_text()
-			divinity_words.text = skills.divinity.summary()
-			divinity_words.visible = true
-			if skill_slot_small.skill_icon != null: skill_slot_small.skill_icon.texture = load(preload("res://Scripts/Player/VanillaSkillDefs.gd").icon_path(skills.small.current_card))
-			if skill_slot_big.skill_icon != null: skill_slot_big.skill_icon.texture = load(preload("res://Scripts/Player/VanillaSkillDefs.gd").icon_path(0))
-		else:
-			small_skill_words.text = String(small_data.get("name", "")) + "\n" + preload("res://Scripts/Player/SmallSkillDefs.gd").get_description(StringName(small_data.get("id", &"")))
-			divinity_words.visible = false
-		big_skill_words.text = String(skills.big.definition.get("name", "")) + "\n" + String(skills.big.definition.get("detail", ""))
+			var defs = preload("res://Scripts/Player/VanillaSkillDefs.gd")
+			if skill_slot_small.skill_icon != null: skill_slot_small.skill_icon.texture = load(defs.icon_path(skills.small.current_card))
+			if skill_slot_big.skill_icon != null: skill_slot_big.skill_icon.texture = load(defs.icon_path(0))
+			var stage: int = skills.divinity.stage()
+			var power: float = skills.divinity.state().get("power", 0.0)
+			var previous: float = defs.THRESHOLDS[stage - 1] if stage > 0 else 0.0
+			var next: float = defs.THRESHOLDS[stage] if stage < 7 else (1500 + (floori((power - 1500) / 100) + 1) * 100)
+			if stage == 7: previous = next - 100
+			passive_progress.value = clampf((power - previous) / maxf(next - previous, 1.0), 0.0, 1.0)
+		elif skills.nfertiti != null:
+			var defs = preload("res://Scripts/Player/NefertitiSkillDefs.gd")
+			if skill_slot_small.skill_icon != null: skill_slot_small.skill_icon.texture = load(defs.icon_path(&"small", skills.small.index()))
+			if skill_slot_big.skill_icon != null: skill_slot_big.skill_icon.texture = load(defs.icon_path(&"big", skills.big.index()))
+		passive_panel.tooltip_text = skills.divinity.summary() if skills.divinity != null else (skills.nfertiti.summary() if skills.nfertiti != null else "每次上菜掷骰，详细效果可在祝福与效果界面查看。")
+
 	if player == null:
 		return
 	var small_progress: float = 1.0
@@ -953,6 +1001,15 @@ func sync_skill_states(player: Node) -> void:
 			last_small_skill_id = skill_id
 			tooltip_changed = true
 	set_big_skill_state(big_progress, big_remaining, preload("res://Scripts/Input/GameKeys.gd").label(&"skill_big"))
+	if player.skill_controller.nfertiti != null:
+		var small: RefCounted = player.skill_controller.small
+		var free: bool = small.free_cast() or small.second_ready()
+		if skill_slot_small.cost_label != null:
+			skill_slot_small.cost_label.text = "免费" if free else ("−2" if small.index() == 5 else "−8%")
+			skill_slot_small.cost_label.modulate = Color("8ed8f1") if small.index() == 5 else Color("efa6a1")
+			skill_slot_small.cost_label.tooltip_text = "本次无消耗" if free else ("消耗2魔力" if small.index() == 5 else "消耗%d生命；不会致死" % small.health_cost())
+		if player.skill_controller.big.recast_ready():
+			skill_slot_big.cooldown_label.text = "再斩 ×%d" % player.skill_controller.big.casts_left
 	var practice: bool = player.has_method("is_night_skill_practice") and player.is_night_skill_practice()
 	tooltip_changed = tooltip_changed or last_skill_practice_mode != int(practice)
 	last_skill_practice_mode = int(practice)
@@ -964,6 +1021,9 @@ func sync_skill_states(player: Node) -> void:
 		if tooltip_changed:
 			skill_slot_small.tooltip_text = preload("res://Scripts/Input/GameKeys.gd").text(preload("res://Scripts/Player/SmallSkillDefs.gd").get_description(skill_id))
 			skill_slot_big.tooltip_text = "大技能：通过工作、采集、击杀和上菜充能。"
+	if player.skill_controller.nfertiti != null:
+		skill_slot_small.tooltip_text = player.skill_controller.small.status_text()
+		skill_slot_big.tooltip_text = player.skill_controller.big.status_text()
 
 func _create_panel(panel_size: Vector2) -> Panel:
 	var panel := Panel.new()

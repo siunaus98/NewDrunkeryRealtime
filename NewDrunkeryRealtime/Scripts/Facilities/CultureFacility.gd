@@ -13,7 +13,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	super._process(delta)
 	if active() and is_day() and seed != &"" and stock < CAPACITY:
-		growth += delta * maxf(efficiency() + (0.5 if _seed_blessing("化肥知识") else 0.0) + (0.5 if Upgrades.has(self, &"culture_speed") else 0.0), 0.01)
+		growth += delta * maxf(efficiency() / maxf(penalty_efficiency(), 0.01) + (0.5 if _seed_blessing("化肥知识") else 0.0) + (0.5 if Upgrades.has(self, &"culture_speed") else 0.0), 0.01) * penalty_efficiency()
 		while growth >= GROW_SECONDS and stock < CAPACITY:
 			growth -= GROW_SECONDS
 			stock += 1

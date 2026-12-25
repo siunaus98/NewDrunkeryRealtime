@@ -80,12 +80,17 @@ func _run() -> void:
 	var boss_card: Panel = hud.order_cards.get("slot:1")
 	if boss_card != null:
 		_check(not boss_card.has_node("AcceptPrompt") and boss_card.get_node("Dishes").get_child_count() == 1, "Acceptance reveals only the boss's current course.")
-		var recipe_rows := boss_card.get_node("Dishes").get_children()
+		# Boss courses now start with a small plate. Probe an explicit drink
+		# recipe rather than assuming that the first boss course is a drink.
+		var drink_recipe := Control.new()
+		drink_recipe.size = Vector2(200, 78)
+		drink_recipe.set_meta("dish_id", Items.DRINK_GOLD_ALE_ID)
+		hud._rebuild_recipe_icons(drink_recipe, Items.get_display_recipe_for_dish(Items.DRINK_GOLD_ALE_ID))
 		var has_brew_source := false
-		for recipe_row: Node in recipe_rows:
-			for panel: Node in recipe_row.get_node("RecipeIconsRow").get_children():
-				has_brew_source = has_brew_source or (not panel.has_node("DrinkIcon") and panel.has_node("IngredientIcon/BrewBadge") and int(panel.get_meta("slot_span", 1)) == 1)
+		for panel: Node in drink_recipe.get_children():
+			has_brew_source = has_brew_source or (not panel.has_node("DrinkIcon") and panel.has_node("IngredientIcon/BrewBadge") and int(panel.get_meta("slot_span", 1)) == 1)
 		_check(has_brew_source, "A standalone drink shows its brewing source without duplicating the dish icon")
+		drink_recipe.free()
 		await _capture("boss_accepted")
 		var boss_id := boss_card.get_instance_id()
 		hud.set_visibility_mode(false)

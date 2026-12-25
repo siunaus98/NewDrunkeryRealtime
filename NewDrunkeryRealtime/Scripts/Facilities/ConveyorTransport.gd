@@ -247,6 +247,7 @@ static func velocity_for(body: Node2D, at: Vector2, delta: float, state: Diction
 		return Vector2.ZERO
 	state["belt"] = weakref(belt)
 	var speed: float = belt.conveyor_speed * (1.25 if Upgrades.has(belt, &"conveyor_speed") else 1.0) * Aura.get_cook_multiplier(body.get_tree(), at)
+	speed *= preload("res://Scripts/Progression/RunPenaltyRuntime.gd").factor(belt, &"facility")
 	var forward := direction(belt)
 	if not centre_items and Upgrades.has(belt, &"conveyor_reverse") and body.movement_input_direction.dot(forward) < -0.01:
 		return Vector2.ZERO

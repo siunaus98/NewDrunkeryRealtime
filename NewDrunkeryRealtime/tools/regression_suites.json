@@ -1,5 +1,6 @@
 [
   {"suite": "validate_vanilla_character", "category": "characters"},
+  {"suite": "validate_nefertiti_character", "category": "characters"},
   {"suite": "audit_resources", "category": "resources"},
   {"suite": "validate_normal_demo_entry", "category": "flow"},
   {"suite": "validate_banquet_and_popular", "category": "orders"},
@@ -22,5 +23,9 @@
   {"suite": "validate_conveyor_auto_feed", "category": "kitchen"},
   {"suite": "validate_facility_item_inputs", "category": "kitchen"},
   {"suite": "validate_dish_presentation", "category": "resources"},
-  {"suite": "validate_responsibility_boundaries", "category": "architecture"}
+  {"suite": "validate_responsibility_boundaries", "category": "architecture"},
+  {"suite": "validate_penalty_offers", "category": "progression"},
+  {"suite": "validate_penalty_runtime", "category": "progression"},
+  {"suite": "validate_persistent_reputation", "category": "progression"},
+  {"suite": "validate_boss_overtime", "category": "boss"}
 ]

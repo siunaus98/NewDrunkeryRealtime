@@ -37,6 +37,14 @@ class TrackedHud extends "res://Scripts/UI/RunStatusHud.gd":
 		super._set_magic_segment_fill(segment, fraction)
 
 class HudPlayer extends Node:
+	var skill_controller := preload("res://Scripts/Player/PlayerSkillController.gd").new()
+	func _init() -> void:
+		skill_controller.small = preload("res://Scripts/Player/PlayerSmallSkillController.gd").new()
+		skill_controller.small.definition = SmallSkills.get_definition(SmallSkills.BASE)
+		skill_controller.big = preload("res://Scripts/Player/PlayerBigSkillController.gd").new()
+		skill_controller.big.definition = preload("res://Scripts/Player/BigSkillDefs.gd").get_definition(&"steady_pot")
+	func get_small_skill_display_data() -> Dictionary:
+		return skill_controller.small.definition
 	var preview_cost: int = 0
 	var dash_progress: float = 1.0
 	var dash_remaining: float = 0.0
@@ -142,7 +150,7 @@ func _run() -> void:
 	player.preview_cost = 0
 	hud.update_run_status(context, progress, player, 4, 100)
 	await process_frame
-	check(hud.magic_segments.size() == 100 and hud.magic_segment_fills.size() == 100 and hud.magic_fill_holder.get_child_count() == 100, "Capacity changes replace mana geometry without retaining old nodes.")
+	check(hud.magic_segments.size() == 100 and hud.magic_segment_fills.size() == 100 and hud.magic_fill_holder.get_children().filter(func(node: Node) -> bool: return node is ColorRect).size() == 100, "Capacity changes replace mana segments without retaining old segments; outline is separate.")
 	check(hud.magic_segment_fills[0].color == Color(0.24, 0.72, 1.0, 1.0), "Cancelling preview restores the normal mana color.")
 	player.dash_progress = 0.5
 	player.dash_remaining = 0.25

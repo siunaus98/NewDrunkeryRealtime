@@ -124,7 +124,7 @@ func open_dialogue(id: StringName = &"") -> void:
 	flow.run_context.state = Context.LevelState.NIGHT_EVENT
 	get_tree().paused = true
 	page = &"offer"
-	options = Defs.chaos_choices(hash("chaos:%d:%d" % [flow.progression_state.modifiers.run_seed, flow.progression_state.events.night_index])) if active_id == &"prankster" else Defs.choices(active_id)
+	options = flow.progression_state.modifiers.show_chaos_offers(flow.progression_state.events.night_index) if active_id == &"prankster" else Defs.choices(active_id)
 	for option: Dictionary in options:
 		option["disabled"] = not _can_choose(StringName(option.id))
 	_append_decline_option()

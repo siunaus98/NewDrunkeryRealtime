@@ -1,16 +1,19 @@
 extends RefCounted
 
 ## Every arrival is admitted or joins FIFO; every queued guest has a clock.
-const LOST_REPUTATION: int = 8
+const LOST_REPUTATION: int = 30
 var waiting_guests: Array[Dictionary] = []
 var visits: int = 0
+var unserved_at_closing: bool = false
 
 func reset() -> void:
 	close()
 	visits = 0
+	unserved_at_closing = false
 
 func close() -> void:
 	# Closing releases waiting visitors without a service-failure penalty.
+	unserved_at_closing = unserved_at_closing or not waiting_guests.is_empty()
 	waiting_guests.clear()
 
 func snapshot() -> Dictionary:

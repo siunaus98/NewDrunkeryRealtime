@@ -133,7 +133,7 @@ func take_item_to_player(player: Node) -> bool:
 				return false
 			if player.combat_controller.current_health >= player.get_current_max_health() or not pay(player, _magic_cost(player)):
 				return false
-			player.combat_controller.heal(roundi(player.get_current_max_health() * (1.0 if Upgrades.has(self, &"spring_heal") else 0.5)))
+			player.combat_controller.heal(roundi(player.get_current_max_health() * (1.0 if Upgrades.has(self, &"spring_heal") else 0.5) * penalty_efficiency()))
 			healing_cooldowns[id] = 180.0
 			return true
 	return false
@@ -222,7 +222,7 @@ func _tick_water_delivery(delta: float) -> void:
 	var reference: Node = refs()
 	var manager: Node = reference.get_order_manager() if reference != null else null
 	if manager != null:
-		manager.offer_water_to_customer(water_delivery_customer_id, {"max_patience_water": Upgrades.has(self, &"water_power"), "day_customer_index": water_delivery_day_customer_index})
+		manager.offer_water_to_customer(water_delivery_customer_id, {"max_patience_water": Upgrades.has(self, &"water_power"), "day_customer_index": water_delivery_day_customer_index, "recovery_multiplier": penalty_efficiency()})
 	water_delivery_sprite.queue_free()
 	water_delivery_sprite = null
 	water_delivery_customer_id = ""
@@ -247,7 +247,7 @@ func _regenerate_kitchen(delta: float) -> void:
 	var reference: Node = refs()
 	var map: Node = reference.get_prototype_map() if reference != null else null
 	if map == null: return
-	regeneration_tick += delta
+	regeneration_tick += delta * penalty_efficiency()
 	if regeneration_tick < 1.0: return
 	var seconds := floori(regeneration_tick)
 	regeneration_tick -= seconds

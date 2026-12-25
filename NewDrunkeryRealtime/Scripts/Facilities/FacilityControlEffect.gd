@@ -48,14 +48,14 @@ static func speed(target: Node) -> float:
 static func get_damage_multiplier(target: Node) -> float:
 	var effect: Node = target.get_node_or_null("FacilityControlEffect")
 	var vulnerable: float = effect.vulnerable_multiplier if effect != null and not effect.is_queued_for_deletion() and effect.vulnerable_remaining > 0 else 1.0
-	return vulnerable + preload("res://Scripts/Progression/BlessingExposure.gd").multiplier(target) - 1.0
+	return vulnerable + preload("res://Scripts/Progression/BlessingExposure.gd").multiplier(target) - 1.0 + preload("res://Scripts/Player/NefertitiRules.gd").damage_multiplier(target) - 1.0
 
 static func damage(target: Node, amount: int) -> int:
 	return roundi(amount * maxf(get_damage_multiplier(target), 0.01))
 
 static func hit_weight(target: Node) -> float:
 	var effect: Node = target.get_node_or_null("FacilityControlEffect")
-	return effect.vulnerable_multiplier if effect != null and not effect.is_queued_for_deletion() and effect.vulnerable_remaining > 0 else 1.0
+	return (effect.vulnerable_multiplier if effect != null and not effect.is_queued_for_deletion() and effect.vulnerable_remaining > 0 else 1.0) + preload("res://Scripts/Player/NefertitiRules.gd").damage_multiplier(target) - 1.0
 
 func _process(delta: float) -> void:
 	root_remaining = maxf(root_remaining - delta, 0)

@@ -10,13 +10,13 @@ func open_offers(offers: Array[Dictionary]) -> void:
 	mode = &"offer"
 	var cards: Array[Dictionary] = []
 	for buff in offers:
-		cards.append({"display_name": buff.title, "description": buff.description,
+		cards.append({"display_name": buff.title, "description": "强化：%s\n\n代价：%s" % [buff.description, buff.debuff.description],
 			"badge_text": "%s强度 · 持续整局" % Defs.tier_name(int(buff.tier)),
-			"detail_text": "确认后随机附加一个同强度的全局负面效果。\n\n代价未知，选择不可撤销。"})
+			"detail_text": "收益与代价均持续到本局结束。选择不可撤销。"})
 	set_order_groups(cards)
 	prepare_for_open()
-	overlay_title_label.text = "全局强化 · 未知的代价"
-	overlay_body_label.text = "选择一项强化，随后揭示随机代价。强化与代价都会保留到本局结束。"
+	overlay_title_label.text = "全局强化与代价"
+	overlay_body_label.text = "从三份契约中选择一份。收益和代价已列出，确认后共同生效。"
 	overlay_hint_label.text = preload("res://Scripts/Input/GameKeys.gd").text("J/Space 确认")
 
 func show_reveal(pair: Dictionary) -> void:

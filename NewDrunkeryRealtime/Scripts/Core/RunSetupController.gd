@@ -117,6 +117,7 @@ func _is_magic_net_item(item: Variant) -> bool:
 func build_progression_snapshot(run_context: LevelContext, current_day_index: int, progression_state: Object = null, advance_day: bool = true) -> Dictionary:
 	if progression_state == null:
 		return {
+			"reputation": run_context.reputation_state.snapshot() if run_context != null else {},
 			"gold": 0,
 			"xp": 0,
 			"level": 1,
@@ -150,6 +151,7 @@ func build_progression_snapshot(run_context: LevelContext, current_day_index: in
 	# Keep the authoritative snapshot schema in RunProgressionState. New state
 	# must survive day transitions without duplicating every field here.
 	var snapshot: Dictionary = progression_state.get_snapshot()
+	if run_context != null: snapshot["reputation"] = run_context.reputation_state.snapshot()
 	snapshot["day_index"] = current_day_index + 1 if run_context != null and advance_day else current_day_index
 	return snapshot
 

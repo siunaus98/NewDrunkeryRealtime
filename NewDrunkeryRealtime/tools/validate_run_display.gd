@@ -4,6 +4,9 @@ const Context = preload("res://Scripts/Core/LevelContext.gd")
 var failures: Array[String] = []
 
 class CostPlayer extends Node:
+	var skill_controller: RefCounted
+	func get_small_skill_display_data() -> Dictionary:
+		return skill_controller.small.definition
 	var cost: int = 0
 	func get_carried_facility_magic_cost() -> int:
 		return cost
@@ -47,6 +50,7 @@ func _run() -> void:
 	flow.magic_current = 2
 	flow.magic_max = 8
 	var cost_player := CostPlayer.new()
+	cost_player.skill_controller = main.get_node("Player").skill_controller
 	main.add_child(cost_player)
 	cost_player.cost = 3
 	flow.player = cost_player

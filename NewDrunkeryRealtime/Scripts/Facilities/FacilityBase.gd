@@ -88,7 +88,10 @@ func active() -> bool:
 func efficiency() -> float:
 	if preload("res://Scripts/Facilities/FacilityWorkPause.gd").is_paused(self):
 		return 0.0
-	return maxf(preload("res://Scripts/Core/AttributeMath.gd").add([Aura.get_cook_multiplier(get_tree(), global_position), Boost.get_multiplier(self)]), 0.01)
+	return maxf(preload("res://Scripts/Core/AttributeMath.gd").add([Aura.get_cook_multiplier(get_tree(), global_position), Boost.get_multiplier(self)]), 0.01) * penalty_efficiency()
+
+func penalty_efficiency() -> float:
+	return preload("res://Scripts/Progression/RunPenaltyRuntime.gd").factor(self, &"facility")
 
 func set_aura_multiplier(multiplier: float) -> void:
 	aura_multiplier = maxf(multiplier, 0.01)
@@ -198,7 +201,7 @@ func work(player: Node, delta: float, seconds: float) -> bool:
 	if (work_progress <= 0.0 or player.has_divine_instant_work()) and player.consume_instant_work(&"collect", &"", {}, seconds - work_progress):
 		work_progress = seconds
 	else:
-		work_progress += delta * player.get_work_progress_multiplier(&"collect", [efficiency()])
+		work_progress += delta * player.get_work_progress_multiplier(&"collect", [efficiency() / maxf(penalty_efficiency(), 0.01)]) * penalty_efficiency()
 	if work_progress < seconds:
 		return false
 	work_progress = 0.0

@@ -238,6 +238,7 @@ func _advance_fill(delta: float) -> void:
 	# small number of pooled voices even during long brews.
 	AudioCue.work(self, &"brew")
 	var speed := maxf(preload("res://Scripts/Core/AttributeMath.gd").add([_get_nearby_support_fill_multiplier(), UltimateBoost.get_multiplier(self)]), 0.01)
+	speed *= preload("res://Scripts/Progression/RunPenaltyRuntime.gd").factor(self, &"facility")
 	fill_progress = minf(fill_progress + maxf(delta, 0.0) * speed, maxf(fill_duration, 0.01))
 	queue_redraw()
 	if fill_progress < fill_duration:

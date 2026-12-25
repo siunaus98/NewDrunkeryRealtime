@@ -321,6 +321,9 @@ func _process(delta: float) -> void:
 	if skill_controller.divinity != null and skill_controller.small.aiming:
 		queue_redraw()
 		return
+	if skill_controller.nfertiti != null and (skill_controller.nfertiti.motion_active() or skill_controller.big.windup_remaining > 0.0):
+		queue_redraw()
+		return
 	if facility_carry_controller != null:
 		facility_carry_controller.tick(is_carrying_facility() and _is_facility_rearrange_allowed())
 	if interaction_controller != null:
@@ -413,6 +416,8 @@ func _physics_process(_delta: float) -> void:
 			sprite.scale = wind_jump_base_sprite_scale
 			held_item_sprite.scale = wind_jump_base_held_scale
 		velocity = Vector2.ZERO
+		return
+	if skill_controller != null and skill_controller.nfertiti != null and skill_controller.nfertiti.process_motion(_delta):
 		return
 	if not quicksand_spawn_motion.is_zero_approx():
 		move_and_collide(quicksand_spawn_motion)
@@ -573,6 +578,15 @@ func select_character(id: StringName) -> void:
 	if id == &"vanilla":
 		sprite.texture = load("res://ArtResource/Player/VanillaPlaceholder.svg")
 		if is_instance_valid(lucky_dice_hud): lucky_dice_hud.visible = false
+	elif id == &"nefertiti":
+		sprite.texture = load("res://ArtResource/Player/NefertitiPlaceholder.svg")
+		if is_instance_valid(lucky_dice_hud): lucky_dice_hud.visible = false
+
+func grant_nfertiti_immunity(duration: float) -> void:
+	if skill_controller != null and skill_controller.nfertiti != null:
+		skill_controller.nfertiti.grant_immunity(duration)
+	elif combat_controller != null:
+		combat_controller.revive_immunity_remaining = maxf(combat_controller.revive_immunity_remaining, duration)
 
 func set_small_skill_variant(id: StringName) -> void:
 	if skill_controller != null:
@@ -815,12 +829,13 @@ func get_current_move_speed() -> float:
 		_get_support_facility_move_multiplier(),
 		blessing_controller.get_ordinary_move_multiplier() if blessing_controller != null else 1.0,
 		lucky_dice.get_move_multiplier() if lucky_dice != null else 1.0,
-		get_run_modifier_multiplier(&"move")])
+		get_run_modifier_multiplier(&"move") / maxf(get_run_penalty_multiplier(&"move"), 0.01)])
 	var total := AttributeMath.add([
 		combat_controller.total_move_speed_multiplier if combat_controller != null else 1.0,
 		1.0 + skill_controller.divinity.total_move_bonus() if skill_controller != null and skill_controller.divinity != null else 1.0,
 		blessing_controller.get_total_move_multiplier() if blessing_controller != null else 1.0])
 	var base_speed := AttributeMath.value(combat_controller.move_speed_base if combat_controller != null else move_speed, 0.0, ordinary, total)
+	base_speed *= get_run_penalty_multiplier(&"move")
 	# Action/terrain penalties are independent of additive stat bonuses.
 	if combat_controller != null: base_speed *= combat_controller.get_attack_charge_move_multiplier()
 	base_speed *= preload("res://Scripts/Facilities/FacilityControlEffect.gd").speed(self)
@@ -832,6 +847,10 @@ func get_current_move_speed() -> float:
 func get_run_modifier_multiplier(key: StringName) -> float:
 	var flow: Node = level_refs.get_level_flow_controller() if is_instance_valid(level_refs) else null
 	return float(flow.get_run_modifier_multiplier(key)) if flow != null and flow.has_method("get_run_modifier_multiplier") else 1.0
+
+func get_run_penalty_multiplier(key: StringName) -> float:
+	var flow: Node = level_refs.get_level_flow_controller() if is_instance_valid(level_refs) else null
+	return float(flow.get_run_penalty_multiplier(key)) if flow != null and flow.has_method("get_run_penalty_multiplier") else 1.0
 
 func get_facility_carry_move_multiplier() -> float:
 	return carried_facility_move_speed_multiplier if is_carrying_facility() and not _is_night_rest_active() else 1.0
@@ -875,7 +894,7 @@ func get_work_progress_multiplier(event: StringName = &"", facility_multipliers:
 	return AttributeMath.value(1.0, 0.0, ordinary, total_work)
 
 func get_station_cook_progress_multiplier(station_state: StringName, facility_multipliers: Array = []) -> float:
-	return get_work_progress_multiplier(station_state, facility_multipliers)
+	return get_work_progress_multiplier(station_state, facility_multipliers) * get_run_modifier_multiplier(&"cooking")
 
 func get_facility_work_multiplier(target: Node2D) -> float:
 	return skill_controller.get_facility_work_multiplier(target) if skill_controller != null and skill_controller.has_method("get_facility_work_multiplier") else 1.0
@@ -911,6 +930,8 @@ func reduce_dash_cooldown_fraction(fraction: float) -> void:
 func award_ultimate_energy(event: StringName, quality: Dictionary = {}) -> void:
 	if skill_controller != null and skill_controller.divinity != null:
 		skill_controller.divinity.on_energy_event(event, quality)
+	if skill_controller != null and skill_controller.nfertiti != null and event == &"kill":
+		skill_controller.nfertiti.on_kill(quality)
 	var tutorial := get_parent().get_node_or_null("TutorialController")
 	if tutorial != null:
 		tutorial.record_event(event)
@@ -929,7 +950,7 @@ func is_night_skill_practice() -> bool:
 	return _is_night_rest_active()
 
 func is_control_immune() -> bool:
-	return is_downed() or (skill_controller != null and skill_controller.has_method("is_control_immune") and skill_controller.is_control_immune())
+	return is_downed() or preload("res://Scripts/Player/NefertitiRules.gd").protected(self) or (skill_controller != null and skill_controller.has_method("is_control_immune") and skill_controller.is_control_immune())
 
 func clear_hostile_control() -> void:
 	var facility_effect: Node = get_node_or_null("FacilityControlEffect")

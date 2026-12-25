@@ -85,6 +85,7 @@ func run() -> void:
 	flow.run_context.reputation = 25
 	flow._process(2)
 	check(flow.run_context.state == Context.LevelState.WAVE_ACTIVE, "Low reputation has no hidden timed defeat")
+	flow.run_context.reputation = 300
 	manager.add_orders([Groups._order("last_seated", 1, Items.DISH_CRISP_PLATE_ID, 300)])
 	manager.take_order_at_slot(1, flow.player)
 	flow.day_time_remaining = 0.1

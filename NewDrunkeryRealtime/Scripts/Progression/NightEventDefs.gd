@@ -44,18 +44,13 @@ static func choices(id: StringName) -> Array[Dictionary]:
 			return chaos_choices(0)
 	return []
 
-static func chaos_choices(seed_value: int) -> Array[Dictionary]:
+static func chaos_choices(seed_value: int, seen: Dictionary = {}) -> Array[Dictionary]:
 	var buffs: Array[Dictionary] = [
 		{"key": &"gold", "text": "金币收益", "values": [1.05, 1.10, 1.20]}, {"key": &"xp", "text": "经验收益", "values": [1.15, 1.30, 1.50]},
 		{"key": &"attack", "text": "攻击伤害", "values": [1.20, 1.40, 1.65]}, {"key": &"move", "text": "玩家移动速度", "values": [1.12, 1.24, 1.36]},
 		{"key": &"work", "text": "手动工作速度", "values": [1.20, 1.40, 1.60]}, {"key": &"energy", "text": "大招能量获取", "values": [1.15, 1.30, 1.50]},
 		{"key": &"patience_decay", "text": "客人耐心下降速度", "values": [0.90, 0.80, 0.65]},
 		{"key": &"ordinary_drop", "text": "普通战斗食材掉落数量", "values": [1.20, 1.40, 1.60]}]
-	var debuffs: Array[Dictionary] = [
-		{"key": &"enemy_attack", "text": "敌人攻击力", "values": [1.40, 1.65, 1.90], "title": "凶敌的契约"}, {"key": &"enemy_move", "text": "敌人移动速度", "values": [1.18, 1.35, 1.55], "title": "躁动的沙丘"},
-		{"key": &"attack", "text": "玩家攻击力", "values": [0.85, 0.70, 0.55], "title": "钝刃的代价"}, {"key": &"patience_decay", "text": "客人耐心下降速度", "values": [1.15, 1.30, 1.50], "title": "急客的契约"},
-		{"key": &"reputation", "text": "声望损失", "values": [1.30, 1.55, 1.85], "title": "坏名声的预言"}, {"key": &"move", "text": "玩家移动速度", "values": [0.90, 0.80, 0.70], "title": "沉重的脚步"},
-		{"key": &"work", "text": "手动工作速度", "values": [0.82, 0.65, 0.50], "title": "手忙脚乱"}]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var result: Array[Dictionary] = []
@@ -68,25 +63,16 @@ static func chaos_choices(seed_value: int) -> Array[Dictionary]:
 		var buff_index: int = rng.randi_range(0, available_buffs.size() - 1)
 		var buff: Dictionary = available_buffs[buff_index].duplicate(true)
 		available_buffs.remove_at(buff_index)
-		var available_debuffs: Array[Dictionary] = []
-		for candidate: Dictionary in debuffs:
-			if used_debuff_keys.has(candidate.key) or StringName(candidate.key) == StringName(buff.key):
-				continue
-			available_debuffs.append(candidate)
-		# There are more debuff axes than offers, so this fallback is only a
-		# defensive guard for future pool edits.
-		if available_debuffs.is_empty():
-			for candidate: Dictionary in debuffs:
-				if StringName(candidate.key) != StringName(buff.key):
-					available_debuffs.append(candidate)
-		var debuff: Dictionary = available_debuffs[rng.randi_range(0, available_debuffs.size() - 1)].duplicate(true)
-		used_debuff_keys[debuff.key] = true
 		var tier_index: int = rng.randi_range(0, available_tiers.size() - 1)
 		var tier: int = available_tiers[tier_index]
 		available_tiers.remove_at(tier_index)
+		var excluded: Array = used_debuff_keys.keys()
+		excluded.append(StringName(buff.key))
+		var debuff := preload("res://Scripts/Progression/RunPenaltyDefs.gd").draw(tier, rng, seen, false, 2.0, excluded)
+		if debuff.is_empty(): continue
+		used_debuff_keys[debuff.key] = true
 		buff["multiplier"] = float(buff.values[tier - 1])
-		debuff["multiplier"] = float(debuff.values[tier - 1])
-		result.append({"id": StringName("chaos_%d" % index), "text": "%s · %s强度" % [debuff.title, ["低", "中", "高"][tier - 1]], "detail": "本局永久：%s %s\n接下来三次营业：%s %s" % [buff.text, _percent(float(buff.multiplier)), debuff.text, _percent(float(debuff.multiplier))], "buff": buff, "debuff": debuff, "tier": tier})
+		result.append({"id": StringName("chaos_%d" % index), "text": "%s · %s强度" % [debuff.title, ["低", "中", "高"][tier - 1]], "detail": "本局永久：%s %s\n本局永久：%s" % [buff.text, _percent(float(buff.multiplier)), debuff.description], "buff": buff, "debuff": debuff, "tier": tier})
 	return result
 
 static func _percent(multiplier: float) -> String:

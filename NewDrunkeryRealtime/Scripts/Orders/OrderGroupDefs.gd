@@ -488,7 +488,7 @@ static func _order(order_id: String, target_slot: int, dish_item_id: StringName,
 		"patience_duration": ItemDefinitions.get_dish_patience_duration(dish_item_id),
 		"gold_reward": ItemDefinitions.get_dish_gold_reward(dish_item_id),
 		"xp_reward": ItemDefinitions.get_dish_xp_reward(dish_item_id),
-		"reputation_penalty": clampi(18 + difficulty * 4, 20, 42),
+		"reputation_penalty": [30, 40, 50][clampi(difficulty, 1, 3) - 1],
 		"recipe_items": ItemDefinitions.instantiate_order_recipe_for_dish(dish_item_id)
 	}
 

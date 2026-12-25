@@ -26,6 +26,62 @@ func stop_ticks(node: Node) -> void:
 	node.set_physics_process(false)
 	for child: Node in node.get_children(): stop_ticks(child)
 
+func check_order_effect_hud(main: Node, player: Node, flow: Node) -> void:
+	var small: RefCounted = player.skill_controller.small
+	var manager: Node = main.get_node("OrderManager")
+	var orders: Node = main.get_node("OrderHud")
+	var hud: Node = main.get_node("RunStatusHud")
+	small.set_variant(Defs.SMALL)
+	small.reset_temporary_state()
+	small.current_card = 2
+	small.bag.assign([1, 3, 4, 5])
+	flow.magic_current = flow.magic_max
+	check(small.try_activate(), "Menu cast succeeds and publishes its pending type")
+	var category: StringName = small.category
+	var matching: StringName = &""
+	for dish: StringName in flow.progression_state.get_menu_dish_ids():
+		if Items.get_item_category(dish) == category: matching = dish
+	var other: StringName = Items.DRINK_OASIS_WINE_ID if category != &"drink" else Items.DISH_CRISP_PLATE_ID
+	manager.clear_orders()
+	manager.add_orders([Groups._order("hud-other", 1, other, 0)])
+	manager.take_order_at_slot(1)
+	hud.sync_skill_states(player)
+	check(hud.pending_skill_words.visible and hud.pending_skill_words.text == "御定菜单 · " + small.category_name(category), "Pending type stays visible with no matching customer, after card rotation")
+	check(orders.order_cards["slot:1"].get_meta("effect_tags", []).is_empty(), "Unmatched order has no menu bonus tag")
+	manager.add_orders([Groups._order("hud-match", 2, matching, 0)])
+	manager.take_order_at_slot(2)
+	var card: Panel = orders.order_cards["slot:2"]
+	check(card.get_meta("effect_tags", []).has("御定加成"), "Later matching order gains a tag without recasting")
+	small.buff_remaining = 5
+	small.current_card = 2
+	hud.sync_skill_states(player)
+	check(hud.pending_skill_words.visible and hud.small_skill_words.text.contains("瞬间工作待触发"), "Menu status coexists with instant-work buff and a locked menu card")
+	var order: Dictionary = manager.get_active_order_for_slot(2)
+	small.reroll_target = {"customer": order.customer_id, "visit": order.day_customer_index, "until": small.divinity().clock + 25, "enhanced": true, "random": false}
+	small.tick(0, 1)
+	check(card.get_meta("effect_tags", []).size() == 2, "Customer-specific reward and category tags coexist")
+	orders.set_visibility_mode(false, true)
+	var column: Control = card.get_node("OrderEffectTags")
+	check(column.visible and column.position.y + column.size.y <= card.get_node("PatienceBarFrame").position.y, "Compact card keeps reward tags above patience bar")
+	orders.set_visibility_mode(true, true)
+	check(column.position.y >= card.get_node("Dishes").get_child(0).position.y + card.get_node("Dishes").get_child(0).size.y, "Expanded reward tags stay below the recipe")
+	small.divinity().clock += 26
+	small.tick(0, 1)
+	check(card.get_meta("effect_tags", []).size() == 1, "Expired reroll reward disappears without an order mutation")
+	small.consume_category_bonus(other)
+	hud.sync_skill_states(player)
+	check(not hud.pending_skill_words.visible and card.get_meta("effect_tags", []).is_empty(), "Even a mismatched personal serving clears consumed status and all category tags")
+	small.category = category
+	small.order_effects_changed.emit()
+	small.consume_category_bonus(matching)
+	check(card.get_meta("effect_tags", []).is_empty(), "Matching personal serving also clears category tags immediately")
+	small.category = category
+	small.order_effects_changed.emit()
+	small.reset_temporary_state()
+	hud.sync_skill_states(player)
+	check(not hud.pending_skill_words.visible and card.get_meta("effect_tags", []).is_empty(), "Day reset clears both pending type and order tags")
+	manager.clear_orders()
+
 func run() -> void:
 	set_meta("run_setup", {"character_id": &"vanilla", "small_skill_variant": Defs.SMALL, "big_skill_variant": Defs.BIG})
 	var main: Node = load("res://Scenes/Main/main.tscn").instantiate()
@@ -336,6 +392,7 @@ func run() -> void:
 			check(flow.magic_current == 6, "Mana conversion consumes feast extra power only, capped at six")
 		big.tick(100)
 		check(big.stacks == 0 and big.remaining == 0, "Feast expiry clears all stacks")
+	check_order_effect_hud(main, player, flow)
 	# The real effects panel can inspect every Vanilla state while paused.
 	small.buff_remaining = 5
 	main.run_effects_panel.open_effects(main)

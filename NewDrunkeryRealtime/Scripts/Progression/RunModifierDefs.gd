@@ -1,27 +1,24 @@
 extends RefCounted
 
+const Penalties = preload("res://Scripts/Progression/RunPenaltyDefs.gd")
+
 ## Content and tuning only. Offers are generated once per night by RunModifierState.
 const BUFFS := {
 	&"gold": ["生意兴隆", "上菜金币收益", [0.05, 0.10, 0.15]],
-	&"xp": ["声名远播", "上菜经验收益", [0.15, 0.30, 0.45]],
+	&"xp": ["声名远播", "上菜经验收益", [0.10, 0.20, 0.30]],
 	&"work": ["熟能生巧", "手动工作速度", [0.10, 0.20, 0.30]],
 	&"attack": ["磨砺锋刃", "玩家攻击力", [0.10, 0.20, 0.30]],
 	&"move": ["脚下生风", "玩家移动速度", [0.05, 0.10, 0.15]]
-}
-const DEBUFFS := {
-	&"enemy_move": ["躁动兽群", "敌人移动速度", [0.10, 0.20, 0.30]],
-	&"enemy_attack": ["凶猛兽群", "敌人攻击伤害", [0.15, 0.30, 0.45]],
-	&"patience": ["急性子客人", "普通与精英客人耐心总量", [-0.05, -0.10, -0.15]],
-	&"reputation": ["苛刻评价", "客人造成的声望损失", [0.20, 0.40, 0.60]],
-	&"move": ["沉重步伐", "玩家移动速度", [-0.04, -0.08, -0.12]],
-	&"work": ["手忙脚乱", "手动工作速度", [-0.08, -0.16, -0.24]]
 }
 
 static func tier_name(tier: int) -> String:
 	return ["低", "中", "高"][clampi(tier - 1, 0, 2)]
 
 static func effect(key: StringName, tier: int, positive: bool) -> Dictionary:
-	var row: Array = (BUFFS if positive else DEBUFFS)[key]
+	if not positive:
+		var penalty_key: StringName = &"patience_decay" if key == &"patience" else (&"cooking" if key == &"work" else key)
+		return Penalties.effect(penalty_key, tier)
+	var row: Array = BUFFS[key]
 	var amount := float(row[2][clampi(tier - 1, 0, 2)])
 	return {"key": key, "tier": tier, "title": row[0], "multiplier": 1.0 + amount,
 		"description": "%s %s%d%%" % [row[1], "+" if amount > 0 else "", roundi(amount * 100)]}
@@ -44,11 +41,9 @@ static func global_offers(rng: RandomNumberGenerator) -> Array[Dictionary]:
 	return result
 
 static func random_debuff(tier: int, rng: RandomNumberGenerator, excluded_key: StringName = &"") -> Dictionary:
-	# A reward never rolls its own direct opposite and cancels itself on selection.
-	var keys := DEBUFFS.keys().filter(func(key: StringName) -> bool: return key != excluded_key)
-	return effect(StringName(keys[rng.randi_range(0, keys.size() - 1)]), tier, false)
+	return Penalties.draw(tier, rng, {}, false, 1.0, [excluded_key])
 
-static func difficulty_offers(day_index: int, rng: RandomNumberGenerator) -> Array[Dictionary]:
+static func difficulty_offers(day_index: int, rng: RandomNumberGenerator, seen: Dictionary = {}) -> Array[Dictionary]:
 	var basic := {"difficulty": 0, "tier": 0, "display_name": "简单 · 稳妥营业",
 		"description": "基础收益，没有额外的当日难题。", "debuff": {}, "reward": &""}
 	if day_index in [3, 6]:
@@ -62,9 +57,10 @@ static func difficulty_offers(day_index: int, rng: RandomNumberGenerator) -> Arr
 	for index in range(2):
 		var tier := rng.randi_range(1, 2) if index == 0 else 3
 		var reward := StringName(rewards[index])
-		var debuff := random_debuff(tier, rng)
+		var debuff := Penalties.draw(index + 1, rng, seen, true)
+		if debuff.is_empty(): continue
 		var reward_text := ""
-		var bonus: float = float([0.25, 0.50, 0.75][tier - 1])
+		var bonus: float = float([0.15, 0.30, 0.45][tier - 1])
 		if reward == &"gold":
 			bonus = float([0.10, 0.20, 0.30][tier - 1])
 		if reward == &"forge":

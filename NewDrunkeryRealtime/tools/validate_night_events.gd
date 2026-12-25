@@ -230,9 +230,9 @@ func run() -> void:
 	next.reputation_penalty = 10
 	flow.order_manager.add_orders([next])
 	flow.order_manager._expire_customer("slot:1")
-	check(flow.run_context.reputation == 90, "A later visitor to the protected window still loses reputation")
+	check(flow.run_context.reputation == 70, "A later unaccepted visitor to the protected window loses thirty reputation")
 	flow._on_special_guest_penalty_tick(2)
-	check(flow.run_context.reputation == 88, "Special guest pressure is never covered by the charm")
+	check(flow.run_context.reputation == 68, "Special guest pressure is never covered by the charm")
 	flow._apply_served_dish_rewards({"gold_reward": 80, "xp_reward": 0})
 	check(int(events.wager.income) == 80, "Actual dish reward application records wager income")
 	check(events.settle_wager(6) == -40, "Real customer expirations trigger the wager's income loss")

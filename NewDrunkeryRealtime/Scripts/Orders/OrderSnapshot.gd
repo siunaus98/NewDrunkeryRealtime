@@ -11,6 +11,7 @@ static func build(order: Dictionary, customer: Dictionary, special_remaining: fl
 			result["time_remaining"] = special_remaining
 			result["banquet_completed"] = banquet_completed
 	if not customer.is_empty():
+		result["rewards_disabled"] = bool(customer.get("rewards_disabled", result.get("rewards_disabled", false)))
 		result["elite_customer"] = bool(customer.get("elite_customer", result.get("elite_customer", false)))
 		result["special_guest"] = bool(customer.get("special_guest", result.get("special_guest", false)))
 	result["customer_order_index"] = sequence_index

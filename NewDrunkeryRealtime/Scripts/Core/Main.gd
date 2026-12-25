@@ -396,6 +396,9 @@ func _consume_run_setup() -> void:
 		if StringName(run_setup.character_id) == &"vanilla":
 			level_flow_controller.progression_state.small_skill_variant = &"vanilla_revelation"
 			level_flow_controller.progression_state.big_skill_variant = &"vanilla_feast"
+		elif StringName(run_setup.character_id) == &"nefertiti":
+			level_flow_controller.progression_state.small_skill_variant = &"nefertiti_hunt"
+			level_flow_controller.progression_state.big_skill_variant = &"nefertiti_slash"
 	if run_setup.has("small_skill_variant"):
 		player.set_small_skill_variant(StringName(run_setup.small_skill_variant))
 	if run_setup.has("big_skill_variant"):

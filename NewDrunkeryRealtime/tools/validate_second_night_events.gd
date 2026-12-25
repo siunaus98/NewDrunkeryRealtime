@@ -87,13 +87,13 @@ func run() -> void:
 			found_drop = found_drop or choice.buff.key == &"ordinary_drop"
 	check(found_drop, "Ordinary ingredient drops are included in the benefit pool")
 	var event_state := State.new()
-	var sample := {"buff": {"key": &"work", "multiplier": 1.4}, "debuff": {"key": &"attack", "multiplier": 0.7}}
+	var sample := {"buff": {"key": &"work", "multiplier": 1.4}, "debuff": {"key": &"enemy_attack", "multiplier": 1.8}}
 	event_state.apply_chaos(sample, 1)
 	for day in [1, 2, 3]:
-		check(is_equal_approx(event_state.get_event_multiplier(&"attack", day), 0.7), "Penalty applies during exactly the next three services")
-	check(is_equal_approx(event_state.get_event_multiplier(&"attack", 4), 1.0), "Penalty expires on the fourth service")
+		check(is_equal_approx(event_state.get_event_multiplier(&"enemy_attack", day), 1.8), "Prankster penalty applies permanently")
+	check(is_equal_approx(event_state.get_event_multiplier(&"enemy_attack", 6), 1.8), "Prankster penalty remains through the final service")
 	check(is_equal_approx(event_state.get_event_multiplier(&"work", 4), 1.4), "Permanent benefit remains after penalty expiry")
-	check(is_equal_approx(event_state.get_event_multiplier(&"attack", 1, false), 1.0), "Service penalties do not apply at night")
+	check(is_equal_approx(event_state.get_event_multiplier(&"enemy_attack", 1, false), 1.8), "Permanent penalties do not expire at night")
 	var restored := State.new()
 	restored.restore(event_state.snapshot())
 	check(restored.snapshot() == event_state.snapshot(), "Permanent bonuses and three-day penalties survive snapshots")
@@ -252,8 +252,8 @@ func run() -> void:
 	choose(StringName(chosen.id))
 	var events = flow.progression_state.events
 	check(is_equal_approx(events.get_event_multiplier(chosen.buff.key, 1), chosen.buff.multiplier), "Chosen chaos benefit takes effect")
-	check(is_equal_approx(events.get_event_multiplier(chosen.debuff.key, 3), chosen.debuff.multiplier), "Chosen penalty persists for the third service")
-	check(is_equal_approx(events.get_event_multiplier(chosen.debuff.key, 4), 1.0), "Chosen penalty expires after three services")
+	check(is_equal_approx(events.get_event_multiplier(chosen.debuff.key, 3) * events.penalty_multiplier(chosen.debuff.key), chosen.debuff.multiplier), "Chosen penalty is applied using the correct additive or efficiency product layer")
+	check(is_equal_approx(events.get_event_multiplier(chosen.debuff.key, 6) * events.penalty_multiplier(chosen.debuff.key), chosen.debuff.multiplier), "Chosen penalty remains active through the final service")
 	controller.close_dialogue()
 	await check_aid_support()
 	var battle: Node = flow.battle_manager

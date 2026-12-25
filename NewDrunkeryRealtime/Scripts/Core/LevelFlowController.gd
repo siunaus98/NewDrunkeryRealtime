@@ -53,7 +53,7 @@ const SKILL_UPGRADE_PLAYTEST_TAKE_DURATION: float = 30.0
 @export var prepare_phase_duration: float = 60.0
 @export var service_phase_duration: float = 180.0
 @export var regular_service_duration: float = 180.0
-@export var danger_threshold: int = 30
+@export var danger_threshold: int = 300
 @export var danger_duration: float = 18.0
 @export var wave_break_duration_default: float = 4.0
 @export var blessing_select_duration: float = 30.0
@@ -526,8 +526,9 @@ func _connect_existing_signals() -> void:
 			order_manager.orders_changed.connect(_on_orders_changed)
 		if order_manager.has_signal("waiting_orders_changed") and not order_manager.waiting_orders_changed.is_connected(_on_waiting_orders_changed):
 			order_manager.waiting_orders_changed.connect(_on_waiting_orders_changed)
-		if order_manager.has_signal("special_guest_penalty_tick") and not order_manager.special_guest_penalty_tick.is_connected(_on_special_guest_penalty_tick):
-			order_manager.special_guest_penalty_tick.connect(_on_special_guest_penalty_tick)
+		var penalty_callback := _on_special_guest_penalty_tick.bind(true)
+		if order_manager.has_signal("special_guest_penalty_tick") and not order_manager.special_guest_penalty_tick.is_connected(penalty_callback):
+			order_manager.special_guest_penalty_tick.connect(penalty_callback)
 		if order_manager.has_signal("special_guest_completed") and not order_manager.special_guest_completed.is_connected(_on_special_guest_completed):
 			order_manager.special_guest_completed.connect(_on_special_guest_completed)
 	if progression_state != null and progression_state.has_signal("level_up_reached") and not progression_state.level_up_reached.is_connected(_on_level_up_reached):
@@ -697,9 +698,9 @@ func _enter_night_rest() -> void:
 	run_context.current_wave_index = 0
 	run_context.completed_orders = 0
 	run_context.failed_orders = 0
-	run_context.reputation_max = 100
-	run_context.reputation = 100
-	run_context.danger_active = false
+	run_context.reputation_state = progression_state.reputation_state
+	run_context.reset_reputation_tracking()
+	_refresh_reputation_warning()
 	run_context.danger_time_remaining = 0.0
 	_refill_magic()
 	prepare_time_remaining = 0.0
@@ -768,14 +769,15 @@ func _enter_order_group_select() -> void:
 	if not _validate_menu_for_business(): return
 	if run_context == null:
 		run_context = LevelContext.new()
+	progression_state.modifiers.show_daily_offers(progression_state.day_index)
 	_refresh_order_groups_for_current_day()
 	run_context.state = LevelContext.LevelState.ORDER_GROUP_SELECT
 	run_context.selected_order_group.clear()
 	run_context.completed_orders = 0
 	run_context.failed_orders = 0
 	run_context.current_wave_index = 0
-	run_context.reputation = run_context.reputation_max
-	run_context.danger_active = false
+	run_context.reputation_state = progression_state.reputation_state
+	_refresh_reputation_warning()
 	run_context.danger_time_remaining = 0.0
 	prepare_time_remaining = 0.0
 	wave_break_time_remaining = 0.0
@@ -809,7 +811,9 @@ func _confirm_selected_group() -> void:
 	run_context = LevelContext.new()
 	progression_state.modifiers.choose_day(active_group_index, progression_state.day_index)
 	var menu_group := _build_order_group_for_current_menu(order_groups[active_group_index])
-	run_context.initialize(menu_group, 100)
+	run_context.initialize(menu_group)
+	run_context.reputation_state = progression_state.reputation_state
+	_refresh_reputation_warning()
 	if run_setup_controller != null and run_setup_controller.has_method("reset_for_selected_group"):
 		run_setup_controller.reset_for_selected_group(run_context)
 	_sync_storage_cabinets_to_current_menu()
@@ -995,13 +999,11 @@ func _on_customer_queue_lost(visit: int) -> void:
 	var protected: bool = progression_state.events.on_customer_expired(progression_state.day_index, "queue:%d:%d" % [progression_state.day_index, visit])
 	if protected:
 		penalty = 0
-	run_context.record_order_failed({"reputation_penalty": penalty})
+	run_context.record_order_failed({"reputation_penalty": penalty, "reputation_failure_key": "queue:%d" % visit})
 	AudioCue.play_sfx(&"failure", -7.0)
 	if is_instance_valid(customer_queue_hud):
 		customer_queue_hud.announce_loss(penalty, protected)
-	if run_context.reputation <= danger_threshold:
-		run_context.danger_active = true
-		run_context.danger_time_remaining = danger_duration
+	_refresh_reputation_warning()
 	if run_context.reputation <= 0:
 		_enter_result(false, "等位客人不断离开，声望已降到 0。")
 
@@ -1068,7 +1070,7 @@ func _finish_banquet_arrival() -> void:
 func _on_order_completed(order_data: Dictionary) -> void:
 	if run_context == null or _get_state() != LevelContext.LevelState.WAVE_ACTIVE:
 		return
-	_apply_served_dish_rewards(order_data)
+	if not _apply_served_dish_rewards(order_data): return
 	run_context.record_order_completed(order_data)
 	_handle_wave_order_resolution()
 
@@ -1077,7 +1079,10 @@ func _on_dessert_served(dish_data: Dictionary) -> void:
 		return
 	_apply_served_dish_rewards(dish_data)
 
-func _apply_served_dish_rewards(order_data: Dictionary) -> void:
+func _apply_served_dish_rewards(order_data: Dictionary) -> bool:
+	# Claim the actual serving before applying any character or income modifiers.
+	if not run_context.claim_serving(order_data): return false
+	_refresh_reputation_warning()
 	var rewarded_order := order_data.duplicate(true)
 	var serving_player: Node = player
 	if order_data.has("serving_player_id"):
@@ -1111,6 +1116,7 @@ func _apply_served_dish_rewards(order_data: Dictionary) -> void:
 		if run_status_hud != null and run_status_hud.has_method("show_service_rewards"):
 			var origin: Vector2 = rewarded_order.get("reward_world_position", player.global_position + Vector2(0, -48) if is_instance_valid(player) else Vector2.ZERO)
 			run_status_hud.show_service_rewards(origin, int(rewarded_order.get("gold_reward", 0)), int(rewarded_order.get("xp_reward", 0)))
+	return true
 
 func _on_orders_changed(order_list: Array) -> void:
 	_update_serving_counter_target_from_orders(order_list, "get_waiting_orders")
@@ -1148,9 +1154,7 @@ func _on_order_expired(order_data: Dictionary) -> void:
 	if not bool(order_data.get("special_guest", false)) and progression_state.events.on_customer_expired(progression_state.day_index, customer_key):
 		penalized_order["reputation_penalty"] = 0
 	run_context.record_order_failed(penalized_order)
-	if run_context.reputation <= danger_threshold and not run_context.danger_active:
-		run_context.danger_active = true
-		run_context.danger_time_remaining = danger_duration
+	_refresh_reputation_warning()
 
 	if run_context.reputation <= 0:
 		_enter_result(false, "声望已降到 0。")
@@ -1158,14 +1162,25 @@ func _on_order_expired(order_data: Dictionary) -> void:
 	if bool(order_data.get("customer_resolved", true)):
 		_handle_wave_order_resolution()
 
-func _on_special_guest_penalty_tick(amount: int) -> void:
+func _on_special_guest_penalty_tick(amount: int, scheduled: bool = false) -> void:
 	if run_context == null or _get_state() != LevelContext.LevelState.WAVE_ACTIVE:
 		return
-	run_context.reputation = maxi(run_context.reputation - ceili(maxi(amount, 0) * get_run_modifier_multiplier(&"reputation")), 0)
+	var multiplier := get_run_modifier_multiplier(&"reputation")
+	var loss := ceili(maxi(amount, 0) * multiplier)
+	if scheduled and order_manager != null:
+		loss = preload("res://Scripts/Progression/RunReputationState.gd").boss_modified_penalty(order_manager.special_guest_penalty_ticks - 1, multiplier)
+	run_context.reputation = maxi(run_context.reputation - loss, 0)
+	if amount > 0: run_context.perfect_service = false
+	_refresh_reputation_warning()
 	if run_context.reputation <= 0:
 		_enter_result(false, "特殊客人失望，店铺声望归零。")
 	else:
 		_update_run_status_hud()
+
+func _refresh_reputation_warning() -> void:
+	if run_context == null: return
+	run_context.danger_active = run_context.reputation <= danger_threshold
+	run_context.danger_time_remaining = 0.0
 
 func _on_special_guest_completed() -> void:
 	if tutorial_mode:
@@ -1383,7 +1398,7 @@ func _open_global_modifier_overlay(history_only: bool = false) -> void:
 		overlay_controller.ensure_card_count(maxi(3, progression_state.modifiers.global_history.size()))
 		global_modifier_select_controller.show_history(progression_state.modifiers.global_history)
 	else:
-		global_modifier_select_controller.open_offers(progression_state.modifiers.global_choices)
+		global_modifier_select_controller.open_offers(progression_state.modifiers.show_global_offers(progression_state.day_index))
 
 func _confirm_global_modifier() -> void:
 	if not global_modifier_select_controller.mark_confirmed_this_frame():
@@ -1410,7 +1425,12 @@ func get_run_modifier_multiplier(key: StringName) -> float:
 	var include_day := _get_state() in [LevelContext.LevelState.PREPARE_PHASE, LevelContext.LevelState.WAVE_ACTIVE, LevelContext.LevelState.WAVE_BREAK]
 	var result: float = progression_state.modifiers.multiplier(key, progression_state.day_index, include_day)
 	result += progression_state.events.get_event_multiplier(key, progression_state.day_index, include_day) - 1.0
-	return result
+	return result * get_run_penalty_multiplier(key)
+
+func get_run_penalty_multiplier(key: StringName) -> float:
+	if progression_state == null: return 1.0
+	var include_day := _get_state() in [LevelContext.LevelState.PREPARE_PHASE, LevelContext.LevelState.WAVE_ACTIVE, LevelContext.LevelState.WAVE_BREAK]
+	return progression_state.modifiers.penalty_multiplier(key, progression_state.day_index, include_day) * progression_state.events.penalty_multiplier(key)
 
 func is_patience_speed_playtest_active() -> bool:
 	return PATIENCE_SPEED_PLAYTEST > 1.0 and progression_state != null and progression_state.events.INITIAL_NIGHT_PLAYTEST and progression_state.day_index == 0
@@ -1435,6 +1455,10 @@ func _enter_result(success: bool, message: String) -> void:
 	AudioCue.play_sfx(&"success" if success else &"failure", -2.0)
 	AudioCue.play_music_once(&"success" if success else &"end")
 	if run_context != null:
+		var all_served: bool = not customer_traffic.unserved_at_closing and customer_traffic.waiting_guests.is_empty() and order_manager != null and order_manager.customers.is_empty() and not order_manager.has_active_order()
+		var boss_finished: bool = not bool(run_context.selected_order_group.get("boss_special_guest", false)) or (run_context.special_guest_arrived and order_manager != null and not order_manager.special_guest_active)
+		run_context.settle_reputation(success, all_served, boss_finished)
+		_refresh_reputation_warning()
 		if success and progression_state != null:
 			progression_state.add_gold(progression_state.events.settle_wager(progression_state.day_index))
 			progression_state.modifiers.settle_success(progression_state.day_index)
@@ -2055,7 +2079,7 @@ func get_effective_magic_regen_interval() -> float:
 	# Ordinary natural-regen speed increases share the additive pool.
 	var base_interval := magic_regen_interval * magic_regen_speed_multiplier
 	var speed := magic_regen_speed_multiplier + float(get_final_menu_flavor_percent()) / 100.0
-	return maxf(base_interval / maxf(speed, 0.01), 0.5)
+	return maxf(base_interval / maxf(speed, 0.01), 0.5) / maxf(get_run_modifier_multiplier(&"magic_regen"), 0.01)
 
 func add_support_facility_aura_multiplier(multiplier: float) -> void:
 	support_facility_aura_multiplier += multiplier - 1.0

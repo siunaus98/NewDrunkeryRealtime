@@ -28,7 +28,8 @@ func run() -> void:
 		var preserved: Array = modifiers.day_offers.duplicate(true)
 		modifiers.ensure_offers(day)
 		check(modifiers.day_offers == preserved, "Reopening does not reroll daily risks or rewards")
-		if day == 0:
+		if day not in [1, 3, 5]:
+			check(not modifiers.needs_global_choice(day), "Only first, third and fifth nights require contracts")
 			continue
 		check(modifiers.global_choices.size() == 3, "Each night offers three global buffs")
 		var pair: Dictionary = modifiers.choose_global(1, day)
@@ -41,7 +42,8 @@ func run() -> void:
 			modifiers.choose_day(2, day)
 			var key := StringName(modifiers.selected_day.debuff.key)
 			var global_value: float = modifiers.multiplier(key, day, false)
-			check(is_equal_approx(modifiers.multiplier(key, day), global_value + float(modifiers.selected_day.debuff.multiplier) - 1.0), "Daily and global modifiers add")
+			var daily_value: float = float(modifiers.selected_day.debuff.multiplier)
+			check(is_equal_approx(modifiers.multiplier(key, day), global_value + (daily_value - 1.0 if daily_value >= 1.0 else 0.0)), "Harmful increases add while efficiency reductions use a separate product")
 			check(is_equal_approx(modifiers.multiplier(key, day + 1), global_value), "Daily risks expire across days")
 			modifiers.settle_success(day)
 			var forge_count: int = modifiers.pending_forges.size()
@@ -55,7 +57,7 @@ func run() -> void:
 	var snapshot: Dictionary = setup.build_progression_snapshot(null, 6, state, false)
 	restored.apply_snapshot(snapshot)
 	check(restored.modifiers.snapshot() == modifiers.snapshot(), "All contracts, offers and forge rewards survive the actual day snapshot")
-	check(restored.modifiers.global_history.size() == 6, "Six night contracts persist")
+	check(restored.modifiers.global_history.size() == 3, "Three night contracts persist")
 	var reset_copy := State.new()
 	reset_copy.reset(0)
 	check(reset_copy.modifiers.global_history.is_empty() and reset_copy.modifiers.pending_forges.is_empty(), "A new run clears all contract effects and rewards")
@@ -108,7 +110,7 @@ func run() -> void:
 		{"day_index": 4, "buff": Defs.effect(&"gold", 2, true), "debuff": Defs.effect(&"reputation", 2, false)}]
 	runtime_modifiers.restore(runtime_snapshot)
 	check(is_equal_approx(flow.player.get_work_progress_multiplier(), flow.player.skill_controller.get_work_progress_multiplier() + flow.get_run_modifier_multiplier(&"work") - 1.0), "Actual manual work receives the additive run speed modifier")
-	check(is_equal_approx(flow.player.get_station_cook_progress_multiplier(&"cut"), flow.player.get_cook_progress_multiplier()), "Cooking work uses the same modifier without applying it twice")
+	check(is_equal_approx(flow.player.get_station_cook_progress_multiplier(&"cut"), flow.player.get_cook_progress_multiplier() * flow.get_run_modifier_multiplier(&"cooking")), "Cooking cost applies once after ordinary work bonuses")
 	var attack_before: int = flow.player.combat_controller.get_current_attack_damage()
 	var move_before: float = flow.player.get_current_move_speed()
 	runtime_modifiers.global_multipliers[&"attack"] *= 2
