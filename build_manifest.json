@@ -1,21 +1,21 @@
 {
   "schema_version": 2,
-  "version": "0.1.0-playtest.4",
-  "source_commit": "50a26f4d8c020be8b0147766d5902168a60a7242",
-  "source_tree": "aa0bc5858dc2eee80fbc7d96590f64ef44cec7f3",
+  "version": "0.1.0-playtest.5",
+  "source_commit": "7cf0d9bba3ffb9a1de81f24a24a63e9405349336",
+  "source_tree": "a33557ae96fccbb3469e48654519c93958d2c126",
   "status": "ready",
   "release_ready": true,
-  "generated_at_utc": "2026-12-22T09:25:17.5583098Z",
+  "generated_at_utc": "2026-12-25T12:34:44.1908693Z",
   "artifacts": [
     {
       "file": "NewDrunkeryRealtime.exe",
       "bytes": 104403968,
-      "sha256": "1617D69D67797F4F4AADB7DA4B2BD13B40896459DA31BC0CAE2115D945DDDB0B"
+      "sha256": "3CAD7829884C7B1E971251E220AE0D62BCD781291FC104D6FA256EC44FE3C9C4"
     },
     {
       "file": "NewDrunkeryRealtime.pck",
-      "bytes": 36095988,
-      "sha256": "DBC42CD993108B416616F1EE35A0EFD540282ADE1E517B380AF55355835E102F"
+      "bytes": 36202612,
+      "sha256": "A85BED3FCF8452161432DE89DF03B662920C3BF4642EA9F2DD5B77E5BDD6A31F"
     }
   ]
 }
