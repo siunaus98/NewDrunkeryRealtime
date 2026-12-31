@@ -119,7 +119,8 @@ func run() -> void:
 			break
 	check(flow.customer_visit >= 6 and flow.customer_visit <= 9 and flow.run_context.state == Context.LevelState.LEVEL_SUCCESS, "Whole-day arrivals follow the configured rate with multi-course spacing and close successfully: %d visits" % flow.customer_visit)
 	paused = false
-	# Boss days keep ordinary arrivals until the special guest is fully served.
+	# The five-second cutoff also stops new arrivals in legacy BOSS finales.
+	# Previously seated ordinary visitors stay until their own service resolves.
 	var boss_group := Groups.append_boss_special_orders(group, &"scarab")
 	flow.run_context.initialize(boss_group)
 	flow._enter_prepare_phase()
@@ -129,12 +130,16 @@ func run() -> void:
 	check(flow.run_context.state == Context.LevelState.WAVE_ACTIVE and flow.run_context.special_guest_arrived, "Boss day keeps special-guest finale after closing")
 	var visits: int = flow.customer_visit
 	flow._process(60)
-	check(flow.customer_visit > visits and flow.can_summon_flyer_customer() and not manager.closing_active, "Ordinary and flyer arrivals continue during the BOSS finale")
+	check(flow.customer_visit == visits and not flow.can_summon_flyer_customer(), "Scheduled and flyer arrivals stop after the last-call cutoff during the BOSS finale")
 	manager._process(60)
 	manager.take_order_at_slot(1)
 	for course: int in range(3):
 		manager.complete_current_order(1)
-	check(flow.run_context.state == Context.LevelState.LEVEL_SUCCESS, "Special guest completion settles boss day")
+	check(flow.run_context.state == Context.LevelState.WAVE_ACTIVE and manager.customers.size() > 0, "Special guest completion still waits for retained ordinary visits")
+	for slot in range(2, flow._get_unlocked_serving_counter_count() + 1):
+		manager.take_order_at_slot(slot)
+		while manager.has_active_order_for_slot(slot): manager.complete_current_order(slot)
+	check(flow.run_context.state == Context.LevelState.LEVEL_SUCCESS, "Boss day settles once special and ordinary guests are all served")
 	paused = false
 	# Generated elite visits keep the entire course sequence in one slot and
 	# receive a combined cooking allowance, while desserts remain hospitality.
