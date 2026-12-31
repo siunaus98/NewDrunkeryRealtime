@@ -56,7 +56,8 @@ func tick(
 	return traffic.tick(delta, schedule,
 		_can_seat.bind(manager, context, unlocked_count),
 		seat_customer.bind(manager, context, progression, unlocked_count),
-		wait_duration, decay_multiplier)
+		wait_duration, decay_multiplier, maxf(day_remaining - CustomerArrivalTraffic.LAST_CALL_SECONDS, 0.0),
+		func() -> bool: return not manager.has_active_order() and manager.customers.is_empty())
 
 func seat_customer(guest: Dictionary, manager: Node, context: LevelContext, progression: RunProgressionState, unlocked_count: int) -> int:
 	var slot: int = get_free_slot(manager, context, unlocked_count)
@@ -79,6 +80,7 @@ func seat_customer(guest: Dictionary, manager: Node, context: LevelContext, prog
 	return orders.size()
 
 func can_summon_flyer(manager: Node, state: int, day_remaining: float, context: LevelContext = null) -> bool:
+	if traffic.arrivals_closed or day_remaining <= CustomerArrivalTraffic.LAST_CALL_SECONDS: return false
 	if context != null:
 		return state == LevelContext.LevelState.WAVE_ACTIVE and is_accepting_customers(manager, context, day_remaining)
 	return is_instance_valid(manager) and state == LevelContext.LevelState.WAVE_ACTIVE and day_remaining > 0.0

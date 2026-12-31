@@ -225,7 +225,7 @@ func run() -> void:
 	check(stock.get_fresh_stock(Items.MEAT_WHITE_ID) == meat_before + 1, "Boss finale drops still replenish stock")
 	var before_visits: int = flow.customer_visit
 	flow._tick_customer_arrivals(0)
-	check(flow.customer_visit == before_visits and flow.can_summon_flyer_customer(), "Legacy individual BOSS service keeps arrivals available until closing")
+	check(flow.customer_visit == before_visits and not flow.can_summon_flyer_customer(), "Last-call cutoff prevents flyer arrivals during legacy BOSS service too")
 	for slot: int in range(2, flow._get_unlocked_serving_counter_count() + 1):
 		manager.take_order_at_slot(slot)
 	manager.take_order_at_slot(1)

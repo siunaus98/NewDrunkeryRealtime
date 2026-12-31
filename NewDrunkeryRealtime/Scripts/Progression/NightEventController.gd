@@ -295,10 +295,7 @@ func _can_choose(id: StringName) -> bool:
 				return false
 			if id == &"buy":
 				return state.can_afford(Defs.PLATE_COST)
-			var total := 0
-			for assembly: Node in get_tree().get_nodes_in_group("assembly_stations"):
-				total += assembly.STARTING_PLATES
-			total += state.events.extra_plates
+			var total: int = state.get_plate_capacity()
 			return total > 2 and host_facility.has_available_clean_plate()
 		&"gambler":
 			if state.events.daily_charm:

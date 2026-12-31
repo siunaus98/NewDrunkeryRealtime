@@ -230,7 +230,7 @@ func _page_entries() -> Array:
 			rows.append({"icon":"res://ArtResource/UI/customer_order.svg", "title":"精英客人", "text":"接单一次，逐道上菜；菜品越多，等餐时间越长。上菜恢复部分耐心。Tab 收起后保留桌号和当前菜品。"})
 			rows.append({"icon":"res://ArtResource/UI/customer_order.svg", "title":"上菜口", "text":"统一位于料理区下方。开局三个，第三天开放第四个，第五天开放第五个。金色桌号对应上菜口，顶部数字是当日订单序号。"})
 			rows.append({"icon":"res://ArtResource/UI/service_clock.svg", "title":"等位", "text":"满座仍会来客，独立提示显示首位客人的耐心；等位超时会损失声望。"})
-			rows.append({"icon":"res://ArtResource/UI/service_clock.svg", "title":"闭店收尾", "text":"普通营业日到点停止迎客和传单招客，未接单客人直接离开。已接单客人耐心流失逐渐加快，全部服务完或离店后闭店。"})
+			rows.append({"icon":"res://ArtResource/UI/service_clock.svg", "title":"闭店收尾", "text":"最后5秒有未完成服务时停止新增来客；否则将原定这5秒内到达的最后一位客人提前至剩余5秒。闭店后所有已入座客人保留，仍可点单和上菜，耐心流失逐渐加快；自然超时照常扣声望。"})
 		if topic == 4:
 			rows[0].text = "初始上限10点；每日备菜开始时为上限的50%。冲刺、小技能和部分设施消耗魔力；大技能使用独立能量。"
 			rows.append({"icon":"res://ArtResource/UI/forage_point.svg", "title":"恢复与成长", "text":"采集、击杀与时间回魔；升级增加上限，商店和祝福也能强化魔力。"})
@@ -262,7 +262,7 @@ func _page_entries() -> Array:
 			rows[0].text = "备菜开始时 BOSS 就会出现；击败后带回专属食材，并提前准备其他配料。"
 			rows[1].text = "营业结束后先有30秒收尾时间，现有普通订单保留。BOSS团体客人随后入场，共享一条耐心；没有空桌的成员会候场，但耐心仍持续流失。各桌独立推进菜品，全部订单完成后宴会结束。"
 			rows.append({"icon":"res://ArtResource/Restaurant/goddess_statue.svg", "title":"女神像传送", "text":"BOSS 存活时，面对女神像按 J 传送到战斗区安全入口；先放下搬运的设施。食材可以随身携带，回程步行。"})
-			rows.append({"icon":"res://ArtResource/UI/service_clock.svg", "title":"BOSS宴会", "text":"营业结束并收尾30秒后，团体客人到来，停止普通迎客与传单招客。右侧时间条显示共享耐心、已完成菜数和候场人数。小BOSS宴会3位、7道菜、180秒；最终宴会5位、10道菜、240秒。全部完成后闭店，剩余耐心越多，额外奖励越高。"})
+			rows.append({"icon":"res://ArtResource/UI/service_clock.svg", "title":"BOSS宴会", "text":"营业结束并收尾30秒后，团体客人到来，停止普通迎客与传单招客，保留现有普通客人。右侧时间条显示共享耐心、已完成菜数和候场人数。小BOSS宴会3位、7道菜、210秒；最终宴会5位、10道菜、240秒。全部完成后闭店，剩余耐心越多，额外奖励越高。"})
 			rows.append({"icon":"res://ArtResource/UI/reputation.svg", "title":"共享耐心", "text":"团体拒绝冰水，接受甜品；耐心恢复仅发挥理论效果的10%。降至50%触发狂暴，耐心下降加快25%，恢复后也不取消。归零后每秒扣声望，最初每秒3点，每累计5秒提高1点，累计超时60秒基础扣510点。恢复耐心会暂停累计，重新归零后延续进度。"})
 		return rows
 	if topic == 9:

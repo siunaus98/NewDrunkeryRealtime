@@ -460,14 +460,15 @@ func _process(delta: float) -> void:
 				_update_run_status_hud()
 				_update_debug_label()
 				return
+			if customer_arrival_controller.is_accepting_customers(order_manager, run_context, day_time_remaining):
+				_tick_customer_arrivals(minf(delta, day_time_remaining))
+				if _get_state() != LevelContext.LevelState.WAVE_ACTIVE: return
 			day_time_remaining = maxf(day_time_remaining - delta, 0.0)
 			if day_time_remaining <= 0.0:
 				_begin_service_closing()
 				_handle_wave_order_resolution()
 				if _get_state() != LevelContext.LevelState.WAVE_ACTIVE:
 					return
-			if customer_arrival_controller.is_accepting_customers(order_manager, run_context, day_time_remaining):
-				_tick_customer_arrivals(delta)
 			# Low reputation is a warning, not a second hidden failure timer.
 			# Reputation reaching zero still fails through the expiry handler.
 		LevelContext.LevelState.WAVE_BREAK:
@@ -651,6 +652,8 @@ func _initialize_persistent_progression() -> void:
 		progression_state = RunProgressionState.new()
 	test_start_day_index = _read_test_start_day_index()
 	progression_state.reset(starting_gold, test_start_day_index if test_start_day_index >= 0 else 0)
+	var party_setup: Dictionary = get_tree().get_meta("run_setup", {})
+	progression_state.party_size = maxi(int(party_setup.get("player_count", 1)), maxi(get_tree().get_nodes_in_group("player").size(), 1))
 	if is_instance_valid(player) and player.get("blessing_controller") != null: player.blessing_controller.reset_run()
 	progression_state.set_menu_max_size(menu_max_size)
 	if progression_state.has_signal("level_up_reached") and not progression_state.level_up_reached.is_connected(_on_level_up_reached):
@@ -1037,7 +1040,7 @@ func _begin_service_closing() -> void:
 		customer_queue_hud.clear_notice()
 	if order_manager != null:
 		order_manager.begin_closing()
-	if overlay_controller != null:
+	if overlay_controller != null and order_manager != null and not order_manager.customers.is_empty():
 		overlay_controller.show_toast("停止迎客 · 请服务余下客人，耐心流失正在加快", 5.0)
 
 func _arrive_special_guest() -> void:

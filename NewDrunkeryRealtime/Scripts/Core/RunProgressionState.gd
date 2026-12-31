@@ -36,6 +36,7 @@ const HIGH_DRINK_IDS: Array[StringName] = [
 ]
 
 var gold: int = 0
+var party_size: int = 1
 var reputation_state := preload("res://Scripts/Progression/RunReputationState.gd").new()
 var xp: int = 0
 var level: int = 1
@@ -86,6 +87,7 @@ var _popular_preview_key := ""
 var _popular_preview: Array[StringName] = []
 
 func reset(starting_gold: int, starting_day_index: int = 0, map_mechanism_seed: int = -1) -> void:
+	party_size = 1
 	reputation_state.reset()
 	gold = max(starting_gold, 0)
 	xp = 0
@@ -142,6 +144,7 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		return
 	# Older snapshots have no reputation balance; start them at the new maximum.
 	reputation_state.restore(Dictionary(snapshot.get("reputation", {})))
+	party_size = maxi(int(snapshot.get("party_size", party_size)), 1)
 	character_states = Dictionary(snapshot.get("character_states", character_states)).duplicate(true)
 	divine_ingredient_tokens = Dictionary(snapshot.get("divine_ingredient_tokens", divine_ingredient_tokens)).duplicate(true)
 	if snapshot.has("run_modifiers"):
@@ -227,6 +230,7 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 
 func get_snapshot() -> Dictionary:
 	return {
+		"party_size": party_size,
 		"reputation": reputation_state.snapshot(),
 		"character_states": character_states.duplicate(true),
 		"divine_ingredient_tokens": divine_ingredient_tokens.duplicate(true),
@@ -270,6 +274,15 @@ func get_snapshot() -> Dictionary:
 
 func can_afford(cost: int) -> bool:
 	return gold >= cost
+
+func get_base_plate_count() -> int:
+	return 3 + maxi(party_size - 1, 0)
+
+func get_plate_capacity() -> int:
+	return maxi(get_base_plate_count() + get_stat_purchase_count(&"extra_plate") + events.extra_plates, 0)
+
+func get_next_plate_price() -> int:
+	return 150 + get_stat_purchase_count(&"extra_plate") * 100
 
 func spend_gold(cost: int) -> bool:
 	if cost <= 0:

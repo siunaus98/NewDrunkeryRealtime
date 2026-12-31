@@ -12,7 +12,7 @@ static func build(source: Array, final_boss: bool, available_tables: int) -> Arr
 	if regular.is_empty() or signature.is_empty(): return []
 	var members := mini(5 if final_boss else 3, available_tables)
 	var rounds := 3 if final_boss else 2
-	var duration := 240.0 if final_boss else 180.0
+	var duration := 240.0 if final_boss else 210.0
 	var result: Array[Dictionary] = []
 	for repeat in range(rounds):
 		for template: Dictionary in regular:

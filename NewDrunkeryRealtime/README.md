@@ -42,6 +42,6 @@ $godotExe = 'D:\steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.e
 
 教学回归使用 `validate_tutorial_all_lessons_input.gd` 和 `validate_tutorial_continuity.gd`；旧的 `validate_tutorial.gd` 已清理。详细范围见 [清理记录](Docs/临时试玩入口与旧测试清理_2026-12-18.md)。
 
-当前程序版本为 `0.1.0-playtest.5`，包含梵倪拉与纳芙蒂蒂（临时美术）、精简技能HUD与订单效果标签、明示难度契约，以及跨日声望与BOSS逐秒递增扣分。主菜单会显示版本号。交付前可运行 `tools/build_release.ps1`，它会执行29套回归、导出、独立启动和哈希检查。具体规则见[开发文档索引](Docs/README.md)。
+当前程序版本为 `0.1.0-playtest.6`，包含梵倪拉与纳芙蒂蒂（临时美术）、技能HUD与订单效果标签、明示难度契约、跨日声望与BOSS逐秒递增扣分，以及闭店留客／最后5秒来客限制、第四日210秒耐心、商人递增购盘与无盘垃圾。主菜单会显示版本号。交付前可运行 `tools/build_release.ps1`，它会执行30套回归、导出、独立启动和哈希检查。具体规则见[开发文档索引](Docs/README.md)。
 
 更新于 2026-12-20。

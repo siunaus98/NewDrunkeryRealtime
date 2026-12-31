@@ -43,9 +43,9 @@ func _run() -> void:
 	manager.take_order_at_slot(1, flow.player)
 	var reputation: int = flow.run_context.reputation
 	manager.begin_closing()
-	check(manager.customers.size() == 1 and manager.customers.has("slot:1"), "Closing keeps accepted customer and removes unaccepted customer")
-	check(manager.get_waiting_order_for_slot(2).is_empty(), "Departing customer order is removed")
-	check(flow.run_context.reputation == reputation - 30 and not flow.run_context.perfect_service, "Unaccepted departure costs thirty and prevents perfect service")
+	check(manager.customers.size() == 2 and manager.customers.has("slot:1"), "Closing keeps accepted and unaccepted customers")
+	check(not manager.get_waiting_order_for_slot(2).is_empty(), "Unaccepted customer can still be served after closing")
+	check(flow.run_context.reputation == reputation and flow.run_context.perfect_service, "Closing itself causes no failed service")
 	check(manager.closing_active, "Accepted orders enter closing service")
 	var before: float = manager.customers["slot:1"].time_remaining
 	manager._process(5)

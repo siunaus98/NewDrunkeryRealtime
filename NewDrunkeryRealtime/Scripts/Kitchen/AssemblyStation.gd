@@ -407,7 +407,7 @@ func get_interaction_button_prompt(other_player: Node) -> String:
 	if can_take_item(other_player):
 		if stored_items.is_empty():
 			return "J 取净盘"
-		if _is_tutorial_unplated_trash(StringName(_get_nearest_item_for_player(other_player).get("item_id", &""))):
+		if StringName(_get_nearest_item_for_player(other_player).get("item_id", &"")) == ItemDefinitions.TRASH_ID:
 			return "J 清理"
 		if not stored_items.is_empty() and _has_only_assembly_components():
 			return "J 取食材 / K 组合"
@@ -614,7 +614,7 @@ func reset_state() -> void:
 		var refs := preload("res://Scripts/Core/LevelRefs.gd").find_from(self)
 		var flow: Node = refs.get_level_flow_controller() if refs != null else null
 		if flow != null and flow.progression_state != null:
-			clean_plates += int(flow.progression_state.events.extra_plates)
+			clean_plates = flow.progression_state.get_plate_capacity()
 	clean_plates = maxi(clean_plates, 0)
 	is_highlighted = false
 	set_pickup_drop_highlight(false)

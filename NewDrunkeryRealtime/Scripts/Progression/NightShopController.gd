@@ -331,6 +331,8 @@ func purchase_selected() -> bool:
 		return false
 
 	var item_data: Dictionary = merchant_shop_items[target_index]
+	# Reprice repeat purchases at commit, including stale cards after a restore.
+	if StringName(item_data.get("type", &"")) == &"plate": item_data = _build_plate_shop_item()
 	var previous_local_index: int = _get_shop_item_indices_for_category(selected_shop_category_index).find(target_index)
 	if StringName(item_data.get("type", &"")) == &"forklift_repair":
 		# Price the current damage at commit, not the old card's snapshot.
@@ -353,6 +355,8 @@ func purchase_selected() -> bool:
 
 	var purchased: bool = false
 	match StringName(item_data.get("type", &"")):
+		&"plate":
+			purchased = _purchase_plate()
 		&"stat":
 			purchased = _purchase_forge(item_data)
 		&"frozen_food":
@@ -450,6 +454,7 @@ func _rebuild_merchant_shop_items() -> void:
 	merchant_shop_items.clear()
 	merchant_shop_items.append(_build_stat_shop_item(&"random_forge", "随机属性锻造器", "随机获得一项属性强化。", 45, "锻造"))
 	merchant_shop_items.append(_build_stat_shop_item(&"diamond_forge", "钻石属性锻造器", "获得高品质属性强化。", 120, "锻造"))
+	merchant_shop_items.append(_build_plate_shop_item())
 	_append_facility_upgrades()
 	# Facility cards are intentionally grouped in the same page: general
 	# kitchen helpers first, magic facilities in the middle, outdoor tools last.
@@ -521,6 +526,25 @@ func _build_stat_shop_item(stat_id: StringName, title: String, description: Stri
 		"cost": cost,
 		"state_text": "已购 %d" % purchase_count
 	}
+
+func _build_plate_shop_item() -> Dictionary:
+	var count: int = progression_state.get_stat_purchase_count(&"extra_plate") if progression_state != null else 0
+	return {"id": &"extra_plate", "type": &"plate", "category": &"facilities", "facility_group": &"general",
+		"title": "额外瓷盘", "description": "本局盘子总数+1，干净盘子放入组合台。每次购买后价格增加100金币。",
+		"cost": progression_state.get_next_plate_price() if progression_state != null else 150, "state_text": "已购 %d · 本局永久" % count}
+
+func _purchase_plate() -> bool:
+	if progression_state == null or not is_inside_tree(): return false
+	var refs := preload("res://Scripts/Core/LevelRefs.gd").find_from(self)
+	var scene_root: Node = refs.get_scene_root() if refs != null else null
+	for assembly: Node in get_tree().get_nodes_in_group("assembly_stations"):
+		if scene_root != null and not scene_root.is_ancestor_of(assembly): continue
+		progression_state.increment_stat_purchase_count(&"extra_plate")
+		assembly.clean_plates += 1
+		assembly._update_item_visual()
+		return true
+	pending_shop_message = "暂无组合台存放瓷盘。"
+	return false
 
 func _open_reward_forge_if_available() -> void:
 	if progression_state == null or has_pending_forge() or progression_state.modifiers.pending_forges.is_empty():

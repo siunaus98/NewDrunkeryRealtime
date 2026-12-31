@@ -27,5 +27,6 @@
   {"suite": "validate_penalty_offers", "category": "progression"},
   {"suite": "validate_penalty_runtime", "category": "progression"},
   {"suite": "validate_persistent_reputation", "category": "progression"},
-  {"suite": "validate_boss_overtime", "category": "boss"}
+  {"suite": "validate_boss_overtime", "category": "boss"},
+  {"suite": "validate_closing_and_plate_revision", "category": "orders"}
 ]

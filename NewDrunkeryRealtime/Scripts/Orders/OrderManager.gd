@@ -80,16 +80,8 @@ func begin_closing() -> void:
 		return
 	closing_active = true
 	closing_elapsed = 0.0
-	# Unaccepted departures are failed visits too, with a fixed 30-point cost.
-	var departing: Array[String] = []
-	for id: String in customers:
-		if not bool(customers[id].get("accepted", false)) and not bool(customers[id].get("special_guest", false)):
-			departing.append(id)
-	for id: String in departing:
-		_expire_customer(id)
-	if not departing.is_empty():
-		_emit_waiting_orders_changed()
-		_emit_orders_changed()
+	# Every seated visit survives closing, including customers not yet accepted.
+	# Their normal take-order deadline still applies; closing is not an expiry.
 
 func _process(delta: float) -> void:
 	if is_inside_tree() and get_tree().paused:

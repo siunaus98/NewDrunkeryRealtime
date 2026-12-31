@@ -18,7 +18,7 @@ static func can_collect(plate_payload: Dictionary, item_id: StringName, state: S
 	return Items.is_ingredient(item_id) and not Items.is_raw_state(state) and state != Items.PROCESS_STATE_BURNT
 
 static func needs_plate(item_id: StringName) -> bool:
-	return (Items.is_dish(item_id) and not Items.is_drink(item_id)) or item_id == Items.TRASH_ID
+	return Items.is_dish(item_id) and not Items.is_drink(item_id)
 
 static func can_load_dish(plate_payload: Dictionary, item_id: StringName, payload: Dictionary) -> bool:
 	return needs_plate(item_id) and not bool(payload.get("uses_plate", false)) and Array(plate_payload.get("items", [])).is_empty()
